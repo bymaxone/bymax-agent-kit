@@ -803,9 +803,11 @@ class PersonCutoutTests(unittest.TestCase):
             ran.append(command)
             return subprocess.CompletedProcess(command, 0, '{"frames": []}', '')
         for rate in ('-1', '0', 'nan', 'inf'):
-            with self.subTest(rate), mock.patch.object(cutout, 'vision_missing', lambda: None), \
+            with self.subTest(rate), tempfile.TemporaryDirectory() as folder, \
+                    mock.patch.object(cutout, 'vision_missing', lambda: None), \
                     contextlib.redirect_stderr(io.StringIO()) as err:
-                self.assertEqual(cutout.main(['track', 'take.mp4', '--out', 'unused.json', f'--fps={rate}'], run), 2)
+                out = str(Path(folder) / 'track.json')
+                self.assertEqual(cutout.main(['track', 'take.mp4', '--out', out, f'--fps={rate}'], run), 2)
                 self.assertIn('--fps', err.getvalue())
         self.assertEqual(ran, [])
         program = (SCRIPTS / 'video-track.swift').read_text()
@@ -819,9 +821,11 @@ class PersonCutoutTests(unittest.TestCase):
             ran.append(command)
             return subprocess.CompletedProcess(command, 0, '{"frames": []}', '')
         for scene in ('1080', '0x1920', 'widexhigh'):
-            with self.subTest(scene), mock.patch.object(cutout, 'vision_missing', lambda: None), \
+            with self.subTest(scene), tempfile.TemporaryDirectory() as folder, \
+                    mock.patch.object(cutout, 'vision_missing', lambda: None), \
                     contextlib.redirect_stderr(io.StringIO()) as err:
-                self.assertEqual(cutout.main(['track', 'take.mp4', '--out', 'unused.json', '--scene', scene], run), 2)
+                out = str(Path(folder) / 'track.json')
+                self.assertEqual(cutout.main(['track', 'take.mp4', '--out', out, '--scene', scene], run), 2)
                 self.assertIn('--scene', err.getvalue())
         self.assertEqual(ran, [])
 
