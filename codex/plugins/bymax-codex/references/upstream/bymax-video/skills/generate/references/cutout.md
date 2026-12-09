@@ -54,7 +54,7 @@ audit sheets.
 ## The audit
 
 `audit` measures three defects and writes the sheets that show the rest. It
-exits 1 when a number fails.
+exits 1 when a number fails or a sheet could not be written.
 
 | Row | What it is | Limit |
 | --- | --- | --- |

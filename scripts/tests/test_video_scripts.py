@@ -731,6 +731,100 @@ class PersonCutoutTests(unittest.TestCase):
         self.assertIn('the numbers fail', out.getvalue())
         self.assertEqual(out.getvalue().count('look at '), 3)
 
+    def audit_runner(self, fails):
+        """A stand-in for ffmpeg during an audit; `fails(command)` gives the exit status of a command that writes nothing."""
+        sky, hand = (240, 230, 200), (40, 30, 20)
+        clean = self.laid({(x, y): (hand, hand, sky, 255, 255, 200) for x in range(4) for y in range(2)}, 6, 5)
+
+        def run(command, **_):
+            if command[0] == 'ffprobe':
+                return subprocess.CompletedProcess(command, 0, '12,10,30/1\n', '')
+            if '-filter_complex' in command and command[command.index('-filter_complex') + 1].endswith('format=rgb24'):
+                return subprocess.CompletedProcess(command, 0, clean, b'')
+            if command[-1] == '-':
+                return subprocess.CompletedProcess(command, 0, b''.join(self.body()) * 2, b'')
+            status = fails(command)
+            if status is not None:
+                return subprocess.CompletedProcess(command, status, b'', b'')
+            Path(command[-1]).write_bytes(b'picture')
+            return subprocess.CompletedProcess(command, 0, b'', b'')
+        return run
+
+    def run_audit(self, fails, track=None):
+        """Exit status, saved report and printed text of an audit whose numbers all pass."""
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(cutout, 'EDGE_WIDTH', 12), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            extra = []
+            if track is not None:
+                (Path(folder) / 'track.json').write_text(json.dumps(track))
+                extra = ['--track', str(Path(folder) / 'track.json')]
+            status = cutout.main(['audit', 'take.mp4', 'p.webm', '--out', folder, *extra], self.audit_runner(fails))
+            saved = json.loads((Path(folder) / 'audit.json').read_text())
+        return status, saved, out.getvalue()
+
+    def test_a_clean_cut_out_with_every_sheet_written_passes(self):
+        """Scenario: the numbers pass and the three sheets exist. Exit 0, each sheet named once."""
+        status, saved, text = self.run_audit(lambda command: None)
+        self.assertEqual((status, len(saved['sheets']), saved['unwritten']), (0, 3, []))
+        self.assertEqual(text.count('look at '), 3)
+
+    def test_a_sheet_that_was_not_written_is_not_named_and_fails_the_audit(self):
+        """Scenario: stacking the hands sheet fails. Rule: only a file that exists is named, and a missing sheet is no pass."""
+        for exit_status in (1, 0):
+            with self.subTest(exit_status):
+                status, saved, text = self.run_audit(
+                    lambda command: exit_status if command[-1].endswith('audit-hands.jpg') else None)
+                self.assertEqual(status, 1)
+                self.assertEqual(saved['unwritten'], ['hands'])
+                self.assertEqual(sorted(Path(sheet).name for sheet in saved['sheets']),
+                                 ['audit-feet.jpg', 'audit-head.jpg'])
+                self.assertNotIn('audit-hands.jpg', text)
+                self.assertIn('the hands sheet could not be written', text)
+
+    def test_an_audit_with_no_sheet_at_all_does_not_look_like_a_clean_one(self):
+        """Scenario: every crop fails, so no region has a row. The numbers pass and the audit still exits 1."""
+        status, saved, text = self.run_audit(lambda command: 1 if command[-1].endswith('.png') else None)
+        self.assertEqual((status, saved['sheets']), (1, []))
+        self.assertEqual(saved['unwritten'], ['head', 'hands', 'feet'])
+        self.assertNotIn('look at ', text)
+
+    def test_a_part_the_shot_does_not_show_is_not_a_missing_sheet(self):
+        """Scenario: a track with a head and no hands or feet (a close shot). One sheet, nothing missing, exit 0."""
+        track = {'frames': [{'t': 0.0, 'joints': {'head_joint': [0.5, 0.3]}}]}
+        status, saved, _ = self.run_audit(lambda command: None, track)
+        self.assertEqual((status, saved['unwritten']), (0, []))
+        self.assertEqual([Path(sheet).name for sheet in saved['sheets']], ['audit-head.jpg'])
+
+    def test_a_sampling_rate_that_is_not_above_zero_is_refused_before_anything_runs(self):
+        """Scenario: track --fps -1, 0, nan, inf. A negative rate would step backwards through the footage forever."""
+        ran = []
+
+        def run(command, **_):
+            ran.append(command)
+            return subprocess.CompletedProcess(command, 0, '{"frames": []}', '')
+        for rate in ('-1', '0', 'nan', 'inf'):
+            with self.subTest(rate), mock.patch.object(cutout, 'vision_missing', lambda: None), \
+                    contextlib.redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(cutout.main(['track', 'take.mp4', '--out', 'unused.json', f'--fps={rate}'], run), 2)
+                self.assertIn('--fps', err.getvalue())
+        self.assertEqual(ran, [])
+        program = (SCRIPTS / 'video-track.swift').read_text()
+        self.assertIn('guard rate.isFinite, rate > 0', program)
+
+    def test_a_scene_size_that_cannot_be_read_is_refused_before_anything_runs(self):
+        """Scenario: track --scene 1080 or 0x1920. The footage is not tracked for a form that cannot be printed."""
+        ran = []
+
+        def run(command, **_):
+            ran.append(command)
+            return subprocess.CompletedProcess(command, 0, '{"frames": []}', '')
+        for scene in ('1080', '0x1920', 'widexhigh'):
+            with self.subTest(scene), mock.patch.object(cutout, 'vision_missing', lambda: None), \
+                    contextlib.redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(cutout.main(['track', 'take.mp4', '--out', 'unused.json', '--scene', scene], run), 2)
+                self.assertIn('--scene', err.getvalue())
+        self.assertEqual(ran, [])
+
     def test_a_joint_lost_for_a_frame_keeps_its_last_place(self):
         """Scenario: the hand is seen, lost, seen again. The scene form never sends it to a corner."""
         found = {'fps': 10, 'frames': [

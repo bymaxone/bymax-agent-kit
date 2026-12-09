@@ -9,6 +9,7 @@ let args = CommandLine.arguments
 guard args.count >= 2 else { FileHandle.standardError.write("usage: video-track.swift <video> [fps]\n".data(using: .utf8)!); exit(2) }
 let url = URL(fileURLWithPath: args[1])
 let rate = args.count > 2 ? Double(args[2]) ?? 10 : 10
+guard rate.isFinite, rate > 0 else { FileHandle.standardError.write("the sampling rate is a number above zero\n".data(using: .utf8)!); exit(2) }
 let asset = AVURLAsset(url: url)
 let sem = DispatchSemaphore(value: 0)
 var track: AVAssetTrack?

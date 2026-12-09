@@ -30,7 +30,9 @@ Usage: video-cutout.py key <green.mp4> --out <subject.webm> [--colour 0x00ff00]
 """
 import argparse
 import json
+import math
 import pathlib
+import re
 import platform
 import shutil
 import subprocess
@@ -263,17 +265,20 @@ def audit(footage, cutout, folder, track, runner):
     folder = pathlib.Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     times = [index / fps for index in range(0, len(shares), step)][:AUDIT_FRAMES][::2]
-    found['sheets'] = []
+    found['sheets'], found['unwritten'] = [], []
     for name, cells in boxes(track, times, width, height).items():
+        if not cells:
+            continue
         rows = []
         for index, (time, crop) in enumerate(cells):
             row = folder / f'.{name}-{index}.png'
             if runner(sheet_command(footage, cutout, time, crop, row), check=False).returncode == 0:
                 rows.append(row)
-        if rows:
-            sheet = folder / f'audit-{name}.jpg'
-            runner(stack_command(rows, sheet), check=False)
+        sheet = folder / f'audit-{name}.jpg'
+        if rows and runner(stack_command(rows, sheet), check=False).returncode == 0 and sheet.is_file():
             found['sheets'].append(str(sheet))
+        else:
+            found['unwritten'].append(name)
         for row in rows:
             row.unlink(missing_ok=True)
     (folder / 'audit.json').write_text(json.dumps(found, indent=1) + '\n')
@@ -291,6 +296,7 @@ def audit_lines(found):
     lines.append('the numbers pass' if found['ok'] else
                  'the numbers fail: cut it again another way before it goes into a film')
     lines += [f'look at {sheet}' for sheet in found.get('sheets', [])]
+    lines += [f'the {name} sheet could not be written: the audit is incomplete' for name in found.get('unwritten', [])]
     return lines
 
 
@@ -453,6 +459,13 @@ def main(argv=None, runner=subprocess.run):
     track.add_argument('--fps', type=float, default=10)
     track.add_argument('--scene', help='WIDTHxHEIGHT: also print the compact pixel form a scene embeds')
     args = parser.parse_args(argv)
+    if args.command == 'track':
+        if not (math.isfinite(args.fps) and args.fps > 0):
+            print('--fps is a number above zero', file=sys.stderr)
+            return 2
+        if args.scene and not re.fullmatch(r'[1-9]\d*x[1-9]\d*', args.scene.lower()):
+            print('--scene is WIDTHxHEIGHT in pixels, such as 1080x1920', file=sys.stderr)
+            return 2
     if args.command in ('person', 'track'):
         missing = vision_missing()
         if missing:
@@ -464,7 +477,7 @@ def main(argv=None, runner=subprocess.run):
         track = json.loads(pathlib.Path(args.track).read_text()) if args.track else None
         found = audit(args.footage, args.cutout, args.out, track, runner)
         print(json.dumps(found) if args.json else '\n'.join(audit_lines(found)))
-        return 0 if found['ok'] else 1
+        return 0 if found['ok'] and not found['unwritten'] else 1
     if args.command == 'edges':
         probe = picture(args.source, runner)
         height = max(int(round(EDGE_WIDTH * probe[1] / probe[0] / 2)) * 2, 2)
