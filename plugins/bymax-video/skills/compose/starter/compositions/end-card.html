@@ -1,0 +1,68 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Brand";
+      font-weight: 800;
+      src: url("assets/fonts/brand.ttf");
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Brand";
+      font-weight: 800;
+      color: var(--text);
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+    }
+    .end-column {
+      position: absolute;
+      left: 120px;
+      top: 430px;
+      width: 840px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 34px;
+      text-align: center;
+    }
+    #end-logo {
+      width: 220px;
+      height: 220px;
+      border-radius: 50px;
+      object-fit: cover;
+    }
+    #end-headline {
+      font-size: 104px;
+      line-height: 112px;
+    }
+    #end-line {
+      font-size: 42px;
+      line-height: 54px;
+      color: var(--soft);
+    }
+    #end-pill {
+      margin-top: 18px;
+      padding: 26px 58px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--ink);
+      font-size: 50px;
+    }
+  </style>
+  <div id="root" data-composition-id="end-card" data-width="1080" data-height="1920">
+    <div class="end-column">
+      <img id="end-logo" src="assets/logo.png" alt="" />
+      <div id="end-headline">Headline</div>
+      <div id="end-line">One line that says what to do next</div>
+      <div id="end-pill">example.com</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#end-logo", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: "back.out(1.6)" }, 0.05);
+    tl.fromTo("#end-headline", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: "power2.out" }, 0.25);
+    tl.fromTo("#end-line", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: "power2.out" }, 0.4);
+    tl.fromTo("#end-pill", { scale: 0.8, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: "back.out(1.8)" }, 0.6);
+    tl.set("#root", {}, 3);
+    window.__timelines["end-card"] = tl;
+  </script>
+</template>

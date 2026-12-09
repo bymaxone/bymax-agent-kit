@@ -1,0 +1,26 @@
+{
+  "name": "bymax-video",
+  "description": "Short-video production as a guided procedure. /bymax-video:video is the one entry point: it reads the material you sent, checks which tools the session can reach, interviews you about whatever you left open with suggested answers, asks permission before any paid or external tool with its estimate, writes a brief of the whole film for approval, then routes to the other skills and delivers a measured file. /bymax-video:compose builds and renders the film from HTML scenes on a pinned local engine (HyperFrames), /bymax-video:edit cuts a recording of someone talking, /bymax-video:voice makes narration, word timings and the mix, /bymax-video:generate gates paid generation through Runway, ElevenLabs or Buzzy, /bymax-video:effects is the catalogue of effects with what each one needs, /bymax-video:reference breaks down a video sent as a model (hook, beats, speech, cuts, animation points) into a blueprint, and /bymax-video:trends researches what performs on a subject on TikTok and Instagram: a measured sample, a ranked shortlist with each video's link and the reason it was chosen, read without a sign-in wherever the platforms allow. The default film is a 9:16 reel with the presenter beside the app in a phone frame, glass cards, word-by-word captions and an end card, laid out inside the area the platforms leave clear. No effect is dropped silently and no credit is spent unasked. Depends on ffmpeg; whisper.cpp, Node 22.19+ with HyperFrames and the connectors are used when present and asked for when missing; never bundles them.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Bymax One",
+    "email": "support@bymax.one",
+    "url": "https://github.com/bymaxone"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/bymaxone/bymax-agent-kit/tree/main/plugins/bymax-video",
+  "keywords": [
+    "video",
+    "reels",
+    "video-editing",
+    "captions",
+    "motion-graphics",
+    "hyperframes",
+    "ffmpeg",
+    "runway",
+    "elevenlabs",
+    "trends",
+    "instagram",
+    "tiktok"
+  ]
+}

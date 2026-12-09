@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* Brand values live here and nowhere else: every scene reads these variables. */
+      :root {
+        --bg-top: #2e1c68;
+        --bg-bottom: #100a26;
+        --accent: #ffcc70;
+        --text: #ffffff;
+        --ink: #1b1436;
+        --soft: rgba(255, 255, 255, 0.82);
+        --kicker: #cdbdff;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--bg-bottom);
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Every data-duration on this page is the film's length or a scene's share of it. -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="9" data-width="1080" data-height="1920">
+      <div
+        id="scene"
+        class="clip"
+        data-composition-id="scene"
+        data-composition-src="compositions/scene.html"
+        data-start="0"
+        data-duration="6"
+        data-track-index="0"
+      ></div>
+      <div
+        id="end-card"
+        class="clip"
+        data-composition-id="end-card"
+        data-composition-src="compositions/end-card.html"
+        data-start="6"
+        data-duration="3"
+        data-track-index="1"
+      ></div>
+      <!-- The captions scene written by video-captions.py mounts here, above every scene. -->
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.set("#root", {}, 9);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

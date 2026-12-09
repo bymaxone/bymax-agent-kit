@@ -1,0 +1,131 @@
+---
+name: compose
+description: 'Builds and renders a short video from an approved brief: scenes written as HTML and animated on a timeline, rendered by a pinned local engine (HyperFrames), with the audio mix joined afterwards and the result measured. The house style is the default: a 9:16 reel with the presenter''s face in a tile beside the app playing inside a phone frame, glass cards timed to the words, two-word captions with the spoken word lit, and an end card; every element sits inside the area the platforms leave clear. Other looks and effects come from /bymax-video:effects. Runs the engine''s layout check and the delivery check before anything is handed over. Usually invoked by /bymax-video:video; on its own it asks for the brief. Triggers: "compose the video", "render the reel", "build the scenes", "montar o vídeo", "renderizar o reel", "montar as cenas", "/bymax-video:compose".'
+user-invocable: true
+argument-hint: "[setup | build | check | render] [the film folder]"
+allowed-tools:
+  - Bash
+  - Read
+  - Write
+  - Edit
+  - Glob
+  - Grep
+  - AskUserQuestion
+  - Skill
+---
+
+# Compose — scenes, render, check
+
+A film is a small web project: HTML for what is on screen, a paused timeline
+for when, and an engine that seeks that timeline frame by frame in a headless
+browser. That makes a film editable (move a card, change a word, re-render)
+and checkable (the engine reports text outside the safe area, overlaps and
+empty frames before anyone watches).
+
+Two rules hold everywhere in this skill:
+
+- **The brief is the scope.** Build what the approved `brief.md` says. A
+  scene, an effect or a line that is not in it goes back to
+  `/bymax-video:video` first.
+- **Audio never rides the render.** The engine changes the loudness of audio
+  it carries (measured: −14.5 LUFS in, −11.6 out). The film is rendered
+  silent, or with audio only as a timing guide, and the mix from
+  `/bymax-video:voice` is copied onto it afterwards.
+
+## Reference routing
+
+| Doing | Read |
+| --- | --- |
+| installing or calling the engine, its contract, what it must never be asked to do | `references/hyperframes.md` |
+| the house style: geometry, type, cards, captions, the end card | `references/house-style.md` |
+| checking and delivering | `references/delivery.md` |
+| an effect that is not in the house style | `/bymax-video:effects` |
+
+## Modes
+
+| Invocation | Does |
+| --- | --- |
+| `setup` | Installs the engine under `.claude/video/engine/` after asking (`references/hyperframes.md`). |
+| `build` | Writes the film's `project/` from the brief: starter, assets, scenes, captions. |
+| `check` | Runs the engine's check and reads its findings. |
+| `render` | Renders, joins the mix, runs the delivery check, delivers. |
+| no mode, called by the director | `build` → `check` → `render`, stopping at the first thing only the user can decide. |
+
+## Build
+
+1. **Engine.** The `hyperframes` row of `.claude/video/tools.json` must be
+   usable. When it is not, run `setup`: it asks first, because it downloads.
+2. **Project.** Copy the starter (`starter/` beside this file) to
+   `<film>/project/` and set the brand kit's colours in the `:root` block of
+   `index.html`. That block is the only place a brand colour is written.
+3. **Assets.** Into `<film>/project/assets/`: the font file as
+   `fonts/brand.ttf`, the logo, and every clip, each prepared with ffmpeg so
+   the browser plays it without help: H.264, 30 fps, no audio track, and no
+   larger than it is shown. A phone recording shown 350 px wide is scaled to
+   about 830 px wide (2× for sharpness), not left at its native size. The
+   app is a recording of its use wherever something on its screen moves, a
+   still only where nothing does, and both go inside the iPhone frame. The
+   backdrop is footage or artwork of this film, never a flat gradient
+   (`references/house-style.md`, "Backdrop" and "A new look per film").
+   A cut-out with transparency is a VP9 WebM with alpha
+   (`/bymax-video:generate`).
+4. **Scenes.** One file per scene under `compositions/`, each a `<template>`
+   whose timeline covers that scene only. Times come from `words.json` and
+   the brief's beats: a card appears on the word that names it, never on a
+   round number picked by eye. Follow the engine's contract
+   (`references/hyperframes.md`, "The contract") to the letter.
+5. **Captions.** Generate the captions scene from the film's `words.json`:
+
+   ```text
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-captions.py" <film>/audio/words.json --out <film>/project/compositions/captions.html --duration <seconds> --font-file assets/fonts/brand.ttf --font-family Brand --centre-y 1170 --size 96
+   ```
+
+   It prints the element that mounts the scene; put it in `index.html` above
+   every other scene. Colours, group size and position come from the brand
+   kit (`--active`, `--base`, `--stroke`, `--max-words`, `--centre-y`,
+   `--centre-x`, `--fit`).
+6. **Durations.** The root's duration, each scene's `data-duration` and the
+   `tl.set("#root", {}, <end>)` line of each timeline agree with the brief.
+
+## Check
+
+Run the engine's check (`references/hyperframes.md`, "Commands"), with the
+safe area of the brand kit's platform, and read every finding:
+
+| Finding | Meaning | Do |
+| --- | --- | --- |
+| an error | the film is broken | fix it |
+| `outside_safe_zone` | text or the product sits where the platform draws its interface | move it inside; text that is decoration on purpose is marked `data-layout-allow-safe-zone` and named in the report |
+| `content_overlap`, `container_overflow` | two things collide, or text runs out of its box | fix the geometry or the timing |
+| `first_frame_empty` | frame 0 is the thumbnail and it shows nothing | put the hook's picture or headline on screen at 0 s |
+| `text_below_floor` | text under 28 px | enlarge it or cut it |
+| `line_unread` | a line leaves before it can be read | hold it longer, or cut words |
+| `timeline_track_too_dense` on the captions scene | one timed element per caption group | expected for captions; report it as accepted |
+
+Then take snapshots at the middle of every beat and **look at them**: the
+check measures boxes, not whether a card covers the face or a caption sits on
+the app's button. A problem you can see and the check did not report is still
+a problem. Two to look for on every sheet: a subject smaller than the house
+sizes (the phone, a mascot, the headline), and a third of the frame left to
+the bare backdrop.
+
+## Render and deliver
+
+`references/delivery.md` holds the steps: render, join the mix without
+re-encoding, run the delivery check with a frame sheet, read the sheet, and
+write the file to `.claude/video/<slug>-<format>.mp4`. The cover the brief
+names is written beside it as `.claude/video/<slug>-cover.jpg`
+(`references/house-style.md`, "Cover"), and looked at before it is reported.
+The film is then added to `.claude/video/films.json` with its wash, accent
+and backdrop, so the next film does not repeat them.
+
+A machine shared with other heavy work renders slowly and starves the other
+work: when the project documents a lock or a queue for heavy jobs, honour it
+before rendering.
+
+## Report
+
+The delivered file and its measured numbers; every engine warning left, each
+with the reason it was accepted; the beats you looked at; what you did not
+verify (how the audio sounds, whether each caption matches its word by ear);
+and the one-line command that re-renders the film after an edit.

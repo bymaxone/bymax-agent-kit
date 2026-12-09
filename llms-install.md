@@ -58,6 +58,7 @@ Default when the human didn't specify: install the **core pair** plus whatever t
 | `bymax-pm` | the human coordinates multiple Claude Code sessions, or wants a weekly portfolio focus and review across many repositories (the review also needs `bymax-report`) | `claude plugin install bymax-pm@bymax-agent-kit` |
 | `bymax-qa` | the human wants a whole-system QA / security audit, persona-based usability testing on a simulator or browser, Cloudflare's source-first `security-audit` skill (included unchanged, MIT), or defensive hardening playbooks from Anthropic-Cybersecurity-Skills (included unchanged, Apache-2.0) | `claude plugin install bymax-qa@bymax-agent-kit` |
 | `bymax-report` | the human writes a weekly standup or progress report | `claude plugin install bymax-report@bymax-agent-kit` |
+| `bymax-video` | the human makes short videos (reels, app demos, talking-head edits) | `claude plugin install bymax-video@bymax-agent-kit` |
 
 ⚠️ **Do NOT install `bymax-all`** — it is a documentation index; it installs no commands.
 
@@ -91,6 +92,7 @@ Say that to the human when they decline, and never record an incomplete campaign
 | Tool | Check | Install | Verify |
 |---|---|---|---|
 | `gh` (for `bymax-pr`, `bymax-qa` and `bymax-report`) | `command -v gh` | `brew install gh` | `gh auth status` |
+| `ffmpeg` (for `bymax-video`) | `command -v ffmpeg ffprobe` | `brew install ffmpeg` | `ffmpeg -version` |
 | Security scanners — **all optional** (for `bymax-qa`) | `bash ${CLAUDE_PLUGIN_ROOT}/scripts/qa-tools.sh` inside an audit | install per tool as needed, e.g. `brew install semgrep gitleaks osv-scanner trivy` | `/bymax-qa:audit` records any absent tool as a coverage gap — none is required |
 | `gh` auth | `gh auth status` | **HUMAN HANDOFF:** `gh auth login` is an interactive OAuth flow — the human must run it | `gh auth status` exits 0 |
 | pnpm (pnpm repos) | `command -v pnpm` | `corepack enable pnpm` | `pnpm --version` |

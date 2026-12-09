@@ -1,0 +1,65 @@
+# The brief — what the film will be, before any of it is made
+
+Written to `.claude/video/<slug>/brief.md` and shown to the user whole, in the
+language of the conversation. It is the contract of the production: a skill
+downstream builds what the brief says and nothing else.
+
+## Sections, in this order
+
+1. **What you asked.** The request in the user's own words, then what you took
+   as given and what the interview decided, one line each.
+2. **What I read.** The intake table: file, what it is, length, what will be
+   used from it, what has to be fixed.
+3. **The film.** Format (size, rate, length with where the number came
+   from: the example, the script or the kind of film), platform, language,
+   the goal, the look (the backdrop, where it comes from and how soft it is, the wash and
+   the accent, and what the last two films in `.claude/video/films.json`
+   used, so this one differs). Then three things in a line each: **the call to action** (the
+   words, and the time it falls on), **the last screen** (every element on
+   it and how long it holds), and **the cover** (its source: which frame,
+   which assets or which tool; the text on it). When the film starts from a
+   reference or a research report, a fourth line says what was kept from it
+   (the kind of hook, the kind of call) and the number that backs keeping it.
+4. **Script.** Every word that will be spoken or shown, beat by beat, with
+   start and end times. For a script cut from a recording, the kept sentences
+   with their source times and what is cut.
+5. **Storyboard.** One row per beat:
+
+   | Beat | Time | On screen | Effect | Needs |
+   | --- | --- | --- | --- | --- |
+   | Hook | 0.0–4.3 | presenter full screen, headline "…" | `kinetic-title`, `punch-in` | local |
+
+   The "Needs" column uses the catalogue's words: `local`, `matte`,
+   `generated`. Every effect the user asked for appears in a row, or in
+   section 7.
+6. **Sound.** Whose voice and how it is produced, music, sound effects, the
+   loudness target.
+7. **Tools and cost.** One row per tool: reachable or not, what it does in
+   this film, the estimate and the balance, what was approved. Then **every
+   effect that will not be made as asked**, with the reason and what replaces
+   it. This list is never empty by omission: when everything asked for is in
+   the storyboard, write "Nothing was left out."
+8. **How it will be checked.** The delivery target and what a person has to
+   confirm by watching: how the audio sounds, whether each caption matches the
+   word, whether text sits where it reads well.
+9. **Open points.** Anything still undecided, with your recommendation.
+
+## Rules
+
+- State only what you can back: a time comes from a transcript or a probe, a
+  price from the tool's own answer, a capability from the catalogue.
+- No row promises an effect whose tool is unreachable or unapproved.
+- The brief names what leaves the machine and to which provider.
+- Keep it to what the user needs to say yes: the storyboard is a table, not
+  prose.
+
+## Approval
+
+Ask one question: approve the brief, or change something. Production starts
+only on an approval. A change request edits the brief and asks again. When a
+change adds a paid use, the permission question comes first.
+
+During production, anything that would make the film differ from the brief (a
+generation that failed twice, an effect that does not read on screen, a line
+that runs long) is brought to the user with a recommendation before the film
+changes. The brief is updated in the same step.
