@@ -197,16 +197,17 @@ def leak_report(counts):
 def boxes(track, times, width, height):
     """Where to look closely: per region, a crop around each tracked joint at each time.
 
-    Without a track file the regions are the top, middle and bottom thirds of the frame's
-    central half, which is where a standing person's head, hands and feet usually are.
+    Without a track file, or with one that holds none of these joints at any of the times,
+    the regions are the top, middle and bottom thirds of the frame's central half, which
+    is where a standing person's head, hands and feet usually are.
     """
     scale = width / 1080
-    found = {}
+    third = height // 3
+    fixed = {name: [(time, (width // 2, third, width // 4, top)) for time in times]
+             for name, top in (('head', 0), ('hands', third), ('feet', height - third))}
     if not track:
-        third = height // 3
-        for name, top in (('head', 0), ('hands', third), ('feet', height - third)):
-            found[name] = [(time, (width // 2, third, width // 4, top)) for time in times]
-        return found
+        return fixed
+    found = {}
     frames = track.get('frames', [])
     for name, (joints, wide, high) in REGIONS.items():
         w, h = int(wide * scale) // 2 * 2, int(high * scale) // 2 * 2
@@ -220,7 +221,7 @@ def boxes(track, times, width, height):
                     y = min(max(int(point[1] * height) - h // 2, 0), height - h)
                     cells.append((time, (w, h, x, y)))
         found[name] = cells
-    return found
+    return found if any(found.values()) else fixed
 
 
 def sheet_command(footage, cutout, time, crop, out):

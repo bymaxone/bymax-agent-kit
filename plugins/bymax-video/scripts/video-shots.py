@@ -115,9 +115,13 @@ def main(argv=None, runner=subprocess.run):
     report = {'duration': round(duration, 3), 'fps': round(fps, 3),
               'pacing': {**pacing(found), 'changes': len(moved)}, 'shots': found, 'changes': moved}
     pathlib.Path(args.out).write_text(json.dumps(report, indent=1) + '\n')
-    if args.sheet:
-        runner(sheet_command(args.video, args.sheet, found, fps), check=False)
     print(json.dumps(report['pacing']))
+    if args.sheet:
+        sheet = pathlib.Path(args.sheet)
+        made = runner(sheet_command(args.video, sheet, found, fps), check=False).returncode == 0
+        if not (made and sheet.is_file()):
+            print(f'the sheet {sheet} could not be written', file=sys.stderr)
+            return 1
     return 0
 
 

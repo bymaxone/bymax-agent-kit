@@ -484,12 +484,63 @@ class CloseUpTests(unittest.TestCase):
 
         def run(command, **_):
             seen.append(Path(command[-1]).name)
+            Path(command[-1]).write_bytes(b'picture')
             return subprocess.CompletedProcess(command, 0, b'', b'')
         with tempfile.TemporaryDirectory() as folder:
-            written = check.write_closeups('f.mp4', folder, {'duration': 6.0, 'height': 1920}, 3.0, run)
+            written = check.write_closeups('f.mp4', folder, {'duration': 6.0, 'height': 1920}, 3.0, run)[0]
         self.assertEqual(seen, ['closeup-001.500-upper.jpg', 'closeup-001.500-lower.jpg',
                                 'closeup-004.500-upper.jpg', 'closeup-004.500-lower.jpg'])
         self.assertEqual(len(written), 4)
+
+    def run_check(self, fails, *options):
+        """Exit status, JSON report and plain text of a check whose numbers all pass; `fails(name)` gives a picture's exit status when it is not written."""
+        def run(command, **_):
+            status = fails(Path(command[-1]).name)
+            if status is None:
+                Path(command[-1]).write_bytes(b'picture')
+            return subprocess.CompletedProcess(command, status or 0, b'', b'')
+        facts = {**DeliveryCheckTests.FACTS, 'duration': 6.0, 'empty': {}}
+        found = []
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(check, 'measure', lambda video, runner: facts):
+            asked = ['f.mp4', '--sheet', str(Path(folder) / 'sheet.jpg'), '--closeups', str(Path(folder) / 'near')]
+            for more in (['--json'], []):
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    found.append(check.main(asked + list(options) + more, runner=run))
+                found.append(out.getvalue())
+        return found[0], json.loads(found[1]), found[2], found[3]
+
+    def test_a_check_with_every_picture_written_passes_and_names_them(self):
+        """Scenario: the numbers pass, the sheet and four close-ups exist. Exit 0 and a line that says to read them."""
+        status, report, plain_status, text = self.run_check(lambda name: None)
+        self.assertEqual((status, plain_status, len(report['closeups']), report['unwritten']), (0, 0, 4, []))
+        self.assertIn('LOOK  4 close-up(s)', text)
+        self.assertNotIn('FAIL', text)
+
+    def test_a_close_up_that_was_not_written_fails_the_check(self):
+        """Scenario: one close-up fails, with exit 1 or with exit 0 and no file. Rule: a picture to read that is missing is no pass."""
+        for exit_status in (1, 0):
+            with self.subTest(exit_status):
+                status, report, plain_status, text = self.run_check(
+                    lambda name: exit_status if name == 'closeup-004.500-lower.jpg' else None)
+                self.assertEqual((status, plain_status), (1, 1))
+                self.assertEqual([Path(path).name for path in report['unwritten']], ['closeup-004.500-lower.jpg'])
+                self.assertEqual(len(report['closeups']), 3)
+                self.assertNotIn('closeup-004.500-lower.jpg', ' '.join(report['closeups']))
+                self.assertIn('FAIL  pictures to read', text)
+                self.assertIn('closeup-004.500-lower.jpg', text)
+
+    def test_no_close_up_at_all_does_not_look_like_a_clean_check(self):
+        """Scenario: every close-up fails. The text still says what is missing instead of dropping the line."""
+        status, report, plain_status, text = self.run_check(lambda name: 1 if name.startswith('closeup') else None)
+        self.assertEqual((status, plain_status, report['closeups'], len(report['unwritten'])), (1, 1, [], 4))
+        self.assertIn('FAIL  pictures to read', text)
+
+    def test_a_frame_sheet_that_was_not_written_fails_the_check(self):
+        """Scenario: the sheet is asked for and ffmpeg does not write it. The film is not passed unseen."""
+        status, report, plain_status, text = self.run_check(lambda name: 1 if name == 'sheet.jpg' else None)
+        self.assertEqual((status, plain_status), (1, 1))
+        self.assertEqual([Path(path).name for path in report['unwritten']], ['sheet.jpg'])
+        self.assertIn('sheet.jpg', text)
 
 
 class EffectTemplateTests(unittest.TestCase):
@@ -788,6 +839,17 @@ class PersonCutoutTests(unittest.TestCase):
         self.assertEqual(saved['unwritten'], ['head', 'hands', 'feet'])
         self.assertNotIn('look at ', text)
 
+    def test_a_track_that_holds_no_joint_is_audited_on_the_fixed_thirds(self):
+        """Scenario: a track of an object, or of a pose that was not found. Rule: no audit passes with nothing to look at."""
+        for track in ({'frames': [{'t': 0.0, 'joints': {}}]}, {'frames': []}):
+            with self.subTest(track):
+                status, saved, text = self.run_audit(lambda command: None, track)
+                self.assertEqual((status, saved['unwritten']), (0, []))
+                self.assertEqual(sorted(Path(sheet).name for sheet in saved['sheets']),
+                                 ['audit-feet.jpg', 'audit-hands.jpg', 'audit-head.jpg'])
+                self.assertEqual(text.count('look at '), 3)
+                self.assertEqual(cutout.boxes(track, [0.0, 0.5], 1080, 1920), cutout.boxes(None, [0.0, 0.5], 1080, 1920))
+
     def test_a_part_the_shot_does_not_show_is_not_a_missing_sheet(self):
         """Scenario: a track with a head and no hands or feet (a close shot). One sheet, nothing missing, exit 0."""
         track = {'frames': [{'t': 0.0, 'joints': {'head_joint': [0.5, 0.3]}}]}
@@ -967,6 +1029,22 @@ class ShotTests(unittest.TestCase):
         text = ('frame:0    pts:100    pts_time:1.5\nlavfi.scene_score=0.412000\n'
                 'frame:1 pts:200 pts_time:3\nlavfi.scene_score=0.09\n')
         self.assertEqual(shots.parse_scores(text), [(1.5, 0.412), (3.0, 0.09)])
+
+    def test_a_shot_sheet_that_was_not_written_fails_the_report(self):
+        """Scenario: the sheet is asked for and is not written, with exit 1 or with exit 0 and no file. The shots are still saved."""
+        for exit_status in (1, 0, None):
+            def run(command, **_):
+                if command[-1].endswith('.jpg') and exit_status is None:
+                    Path(command[-1]).write_bytes(b'picture')
+                return subprocess.CompletedProcess(command, exit_status or 0, '', '')
+            with self.subTest(exit_status), tempfile.TemporaryDirectory() as folder, \
+                    mock.patch.object(shots, 'probe', lambda video, runner: (3.0, 10.0)), \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+                out, sheet = Path(folder) / 'shots.json', Path(folder) / 'sheet.jpg'
+                status = shots.main(['c.mp4', '--out', str(out), '--sheet', str(sheet)], run)
+                self.assertEqual(status, 0 if exit_status is None else 1)
+                self.assertEqual('sheet.jpg' in err.getvalue(), exit_status is not None)
+                self.assertTrue(out.is_file())
 
     @unittest.skipUnless(HAS_FFMPEG, 'ffmpeg is not installed')
     def test_a_clip_of_three_plain_frames_has_two_cuts(self):

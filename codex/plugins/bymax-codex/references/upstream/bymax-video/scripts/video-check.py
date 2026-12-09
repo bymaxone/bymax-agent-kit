@@ -18,7 +18,8 @@ the same half one frame later, every `--closeup-every` seconds: what the sheet i
 small to show (an outline, a hand, small text) and what flickers between two frames.
 `--allow-empty` accepts a film that leaves a third of the frame flat on purpose.
 `--audio-only` measures a mix that has no picture: only the audio rows are checked.
-Exit status: 0 when every check passes, 1 when one fails, 2 when the file cannot be read.
+Exit status: 0 when every check passes, 1 when one fails or a picture asked for could not
+be written, 2 when the file cannot be read.
 """
 import argparse
 import json
@@ -199,16 +200,16 @@ def closeup_command(video, out, time, half, height):
 
 
 def write_closeups(video, folder, facts, every, runner):
-    """Write the close-ups into `folder` and return their paths."""
+    """Write the close-ups into `folder`; return the paths that exist and the paths that could not be written."""
     folder = pathlib.Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    written = []
+    written, missing = [], []
     for time in closeup_times(facts['duration'], every):
         for half in ('upper', 'lower'):
             out = folder / f'closeup-{time:07.3f}-{half}.jpg'
-            if runner(closeup_command(video, out, time, half, facts['height']), check=False).returncode == 0:
-                written.append(str(out))
-    return written
+            made = runner(closeup_command(video, out, time, half, facts['height']), check=False).returncode == 0
+            (written if made and out.is_file() else missing).append(str(out))
+    return written, missing
 
 
 def main(argv=None, runner=subprocess.run):
@@ -236,13 +237,21 @@ def main(argv=None, runner=subprocess.run):
         print(f'{want.video}: no video stream could be read', file=sys.stderr)
         return 2
     rows = verdicts(facts, want)
+    unwritten = []
     if want.sheet and facts['has_picture']:
-        runner(sheet_command(want.video, want.sheet, want.every, facts['duration']), check=False)
+        sheet = pathlib.Path(want.sheet)
+        made = runner(sheet_command(want.video, sheet, want.every, facts['duration']), check=False).returncode == 0
+        if not (made and sheet.is_file()):
+            unwritten.append(str(sheet))
     closeups = []
     if want.closeups and facts['has_picture']:
-        closeups = write_closeups(want.video, want.closeups, facts, max(want.closeup_every, 0.2), runner)
+        closeups, missing = write_closeups(want.video, want.closeups, facts, max(want.closeup_every, 0.2), runner)
+        unwritten += missing
+    if unwritten:
+        rows.append({'check': 'pictures to read', 'ok': False,
+                     'detail': f'{len(unwritten)} could not be written: ' + ', '.join(unwritten)})
     if want.json:
-        print(json.dumps({'facts': facts, 'checks': rows, 'closeups': closeups}, indent=2))
+        print(json.dumps({'facts': facts, 'checks': rows, 'closeups': closeups, 'unwritten': unwritten}, indent=2))
     else:
         for row in rows:
             print(f"{'PASS' if row['ok'] else 'FAIL'}  {row['check']}: {row['detail']}")
