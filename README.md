@@ -1,7 +1,7 @@
 <p align="center">
-  <img src="https://img.shields.io/badge/Claude_Code-9_plugins-D97757?style=for-the-badge&logo=claude&logoColor=white&labelColor=000000" alt="Claude Code — 9 plugins" />
+  <img src="https://img.shields.io/badge/Claude_Code-10_plugins-D97757?style=for-the-badge&logo=claude&logoColor=white&labelColor=000000" alt="Claude Code — 10 plugins" />
   &nbsp;
-  <img src="https://img.shields.io/badge/Codex-32_skills-10A37F?style=for-the-badge&logoColor=white&labelColor=000000&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9IiNmZmZmZmYiIGQ9Ik0yMi4yODIgOS44MjFhNiA2IDAgMCAwLS41MTYtNC45MWE2LjA1IDYuMDUgMCAwIDAtNi41MS0yLjlBNi4wNjUgNi4wNjUgMCAwIDAgNC45ODEgNC4xOGE2IDYgMCAwIDAtMy45OTggMi45YTYuMDUgNi4wNSAwIDAgMCAuNzQzIDcuMDk3YTUuOTggNS45OCAwIDAgMCAuNTEgNC45MTFhNi4wNSA2LjA1IDAgMCAwIDYuNTE1IDIuOUE2IDYgMCAwIDAgMTMuMjYgMjRhNi4wNiA2LjA2IDAgMCAwIDUuNzcyLTQuMjA2YTYgNiAwIDAgMCAzLjk5Ny0yLjlhNi4wNiA2LjA2IDAgMCAwLS43NDctNy4wNzNNMTMuMjYgMjIuNDNhNC40OCA0LjQ4IDAgMCAxLTIuODc2LTEuMDRsLjE0MS0uMDgxbDQuNzc5LTIuNzU4YS44LjggMCAwIDAgLjM5Mi0uNjgxdi02LjczN2wyLjAyIDEuMTY4YS4wNy4wNyAwIDAgMSAuMDM4LjA1MnY1LjU4M2E0LjUwNCA0LjUwNCAwIDAgMS00LjQ5NCA0LjQ5NE0zLjYgMTguMzA0YTQuNDcgNC40NyAwIDAgMS0uNTM1LTMuMDE0bC4xNDIuMDg1bDQuNzgzIDIuNzU5YS43Ny43NyAwIDAgMCAuNzggMGw1Ljg0My0zLjM2OXYyLjMzMmEuMDguMDggMCAwIDEtLjAzMy4wNjJMOS43NCAxOS45NWE0LjUgNC41IDAgMCAxLTYuMTQtMS42NDZNMi4zNCA3Ljg5NmE0LjUgNC41IDAgMCAxIDIuMzY2LTEuOTczVjExLjZhLjc3Ljc3IDAgMCAwIC4zODguNjc3bDUuODE1IDMuMzU0bC0yLjAyIDEuMTY4YS4wOC4wOCAwIDAgMS0uMDcxIDBsLTQuODMtMi43ODZBNC41MDQgNC41MDQgMCAwIDEgMi4zNCA3Ljg3MnptMTYuNTk3IDMuODU1bC01LjgzMy0zLjM4N0wxNS4xMTkgNy4yYS4wOC4wOCAwIDAgMSAuMDcxIDBsNC44MyAyLjc5MWE0LjQ5NCA0LjQ5NCAwIDAgMS0uNjc2IDguMTA1di01LjY3OGEuNzkuNzkgMCAwIDAtLjQwNy0uNjY3bTIuMDEtMy4wMjNsLS4xNDEtLjA4NWwtNC43NzQtMi43ODJhLjc4Ljc4IDAgMCAwLS43ODUgMEw5LjQwOSA5LjIzVjYuODk3YS4wNy4wNyAwIDAgMSAuMDI4LS4wNjFsNC44My0yLjc4N2E0LjUgNC41IDAgMCAxIDYuNjggNC42NnptLTEyLjY0IDQuMTM1bC0yLjAyLTEuMTY0YS4wOC4wOCAwIDAgMS0uMDM4LS4wNTdWNi4wNzVhNC41IDQuNSAwIDAgMSA3LjM3NS0zLjQ1M2wtLjE0Mi4wOEw4LjcwNCA1LjQ2YS44LjggMCAwIDAtLjM5My42ODF6bTEuMDk3LTIuMzY1bDIuNjAyLTEuNWwyLjYwNyAxLjV2Mi45OTlsLTIuNTk3IDEuNWwtMi42MDctMS41WiIvPjwvc3ZnPg%3D%3D" alt="Codex — 32 skills" />
+  <img src="https://img.shields.io/badge/Codex-40_skills-10A37F?style=for-the-badge&logoColor=white&labelColor=000000&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9IiNmZmZmZmYiIGQ9Ik0yMi4yODIgOS44MjFhNiA2IDAgMCAwLS41MTYtNC45MWE2LjA1IDYuMDUgMCAwIDAtNi41MS0yLjlBNi4wNjUgNi4wNjUgMCAwIDAgNC45ODEgNC4xOGE2IDYgMCAwIDAtMy45OTggMi45YTYuMDUgNi4wNSAwIDAgMCAuNzQzIDcuMDk3YTUuOTggNS45OCAwIDAgMCAuNTEgNC45MTFhNi4wNSA2LjA1IDAgMCAwIDYuNTE1IDIuOUE2IDYgMCAwIDAgMTMuMjYgMjRhNi4wNiA2LjA2IDAgMCAwIDUuNzcyLTQuMjA2YTYgNiAwIDAgMCAzLjk5Ny0yLjlhNi4wNiA2LjA2IDAgMCAwLS43NDctNy4wNzNNMTMuMjYgMjIuNDNhNC40OCA0LjQ4IDAgMCAxLTIuODc2LTEuMDRsLjE0MS0uMDgxbDQuNzc5LTIuNzU4YS44LjggMCAwIDAgLjM5Mi0uNjgxdi02LjczN2wyLjAyIDEuMTY4YS4wNy4wNyAwIDAgMSAuMDM4LjA1MnY1LjU4M2E0LjUwNCA0LjUwNCAwIDAgMS00LjQ5NCA0LjQ5NE0zLjYgMTguMzA0YTQuNDcgNC40NyAwIDAgMS0uNTM1LTMuMDE0bC4xNDIuMDg1bDQuNzgzIDIuNzU5YS43Ny43NyAwIDAgMCAuNzggMGw1Ljg0My0zLjM2OXYyLjMzMmEuMDguMDggMCAwIDEtLjAzMy4wNjJMOS43NCAxOS45NWE0LjUgNC41IDAgMCAxLTYuMTQtMS42NDZNMi4zNCA3Ljg5NmE0LjUgNC41IDAgMCAxIDIuMzY2LTEuOTczVjExLjZhLjc3Ljc3IDAgMCAwIC4zODguNjc3bDUuODE1IDMuMzU0bC0yLjAyIDEuMTY4YS4wOC4wOCAwIDAgMS0uMDcxIDBsLTQuODMtMi43ODZBNC41MDQgNC41MDQgMCAwIDEgMi4zNCA3Ljg3MnptMTYuNTk3IDMuODU1bC01LjgzMy0zLjM4N0wxNS4xMTkgNy4yYS4wOC4wOCAwIDAgMSAuMDcxIDBsNC44MyAyLjc5MWE0LjQ5NCA0LjQ5NCAwIDAgMS0uNjc2IDguMTA1di01LjY3OGEuNzkuNzkgMCAwIDAtLjQwNy0uNjY3bTIuMDEtMy4wMjNsLS4xNDEtLjA4NWwtNC43NzQtMi43ODJhLjc4Ljc4IDAgMCAwLS43ODUgMEw5LjQwOSA5LjIzVjYuODk3YS4wNy4wNyAwIDAgMSAuMDI4LS4wNjFsNC44My0yLjc4N2E0LjUgNC41IDAgMCAxIDYuNjggNC42NnptLTEyLjY0IDQuMTM1bC0yLjAyLTEuMTY0YS4wOC4wOCAwIDAgMS0uMDM4LS4wNTdWNi4wNzVhNC41IDQuNSAwIDAgMSA3LjM3NS0zLjQ1M2wtLjE0Mi4wOEw4LjcwNCA1LjQ2YS44LjggMCAwIDAtLjM5My42ODF6bTEuMDk3LTIuMzY1bDIuNjAyLTEuNWwyLjYwNyAxLjV2Mi45OTlsLTIuNTk3IDEuNWwtMi42MDctMS41WiIvPjwvc3ZnPg%3D%3D" alt="Codex — 32 skills" />
 </p>
 
 <h1 align="center">Bymax Agent Kit</h1>
@@ -49,7 +49,7 @@ senior engineer** — and it ships for both of the agents people actually run in
 <tr>
 <td valign="top">
 
-**9 plugins** on a public marketplace — 21 slash commands, 11 skills, 10 sub-agents, 4 hooks,
+**10 plugins** on a public marketplace — 21 slash commands, 19 skills, 10 sub-agents, 4 hooks,
 26 templates.
 
 ```bash
@@ -62,7 +62,7 @@ Full setup → [INSTALL.md](./INSTALL.md)
 </td>
 <td valign="top">
 
-**1 plugin, 32 native skills** — every first-party entrypoint in one install, with a native
+**1 plugin, 40 native skills** — every first-party entrypoint in one install, with a native
 Codex review procedure.
 
 ```bash
@@ -89,6 +89,7 @@ Instead of ad-hoc prompts, you get:
 - **Persona-based usability QA** (`/bymax-qa:personas`, `bymax-personas` in Codex) — it asks first (how many personas, iPhone Simulator, Android emulator or browser, how to reach a web app, markets, days), each question with suggested answers, then researches who would use the app from trusted studies, platform guidelines and the App Store reviews of competing apps, and writes evidence-labelled personas with devices, accessibility settings and a failure script. After you approve them, each persona uses the app through its screens only, from a clean install, day by day on a pinned clock, and every bug, tiring flow, design error, accessibility failure and confusing sentence it meets is recorded with a screenshot, handed to the owner and re-tested. It never edits the app.
 - **A portfolio layer above the PM** (`/bymax-pm:portfolio`, `bymax-portfolio` in Codex) — it keeps one product in focus under a WIP limit, says in one line whether a task is in focus (never blocking it), records each session's work, and writes a weekly review that counts only a verified release as shipped, with the npm or REST read that proves it. Merged PRs are reported as progress, every repository it could not read is named, and the review runs unattended without asking or changing the focus.
 - **A weekly standup written from evidence** (`/bymax-report:standup`) — what was asked (what you typed into Claude Code or Codex sessions on that repository) as a PROGRESS list, the undelivered ones marked in progress, and what shipped (`gh` PRs and `git` commits) as UPDATES grouped by the product area the team reads. No hash, PR number or file name reaches the report, and no Markdown either: plain text for the document you paste it into. The evidence is printed under it, and no file is left on disk.
+- **Short videos as a guided procedure** (`/bymax-video:video`, `bymax-video` in Codex) — one entry point that reads the material you sent, checks which tools the session can reach, interviews you about whatever you left open (each question with suggested answers), asks permission before any paid or external tool with its estimate, and writes a brief of the whole film for approval before anything is rendered or spent. The default film is a 9:16 reel with the presenter beside the app in a phone frame, glass cards, word-by-word captions and an end card, laid out inside the area the platforms leave clear; a catalogue of 56 effects says what each one needs, and none is dropped silently. `/bymax-video:reference` turns a video you send as a model into a blueprint, and `/bymax-video:trends` researches what performs on a subject on TikTok and Instagram with a measured, ranked sample.
 - **TypeScript _and_ Rust** — the quality + workflow skills are language-detecting: TypeScript rules for `package.json` projects, and a parallel **Rust track** (clippy/rustfmt with `-D warnings`, typed `thiserror` errors, `#![forbid(unsafe_code)]`, rustdoc, `cargo test` + `cargo llvm-cov`, `cargo deny`/`audit`/`vet`) for `Cargo.toml` projects.
 - **Project bootstrap** with strict TypeScript, ESLint flat-config (security plugin + import-order + suppression bans), Prettier, format-on-save VS Code, Husky + commitlint + lint-staged — for **Next.js, Expo / React Native, Vite + React, and Node backends (Express / Fastify / Hono / NestJS / plain Node)** stacks.
 - **Mobile sims** — `/bymax-mobile:sim-ios` and `/bymax-mobile:sim-android` boot the iOS Simulator and Android Emulator on Expo / React Native projects in one command.
@@ -124,6 +125,7 @@ claude plugin install bymax-pr@bymax-agent-kit            # push + autonomous PR
 claude plugin install bymax-pm@bymax-agent-kit            # engineering PM for multi-agent development
 claude plugin install bymax-qa@bymax-agent-kit            # whole-system QA + security audit
 claude plugin install bymax-report@bymax-agent-kit        # weekly standup report from git, gh and your sessions
+claude plugin install bymax-video@bymax-agent-kit         # short-video production (needs ffmpeg)
 ```
 
 Then **restart Claude Code** and type `/` — every `bymax-*` command should be listed. Non-interactive
@@ -198,6 +200,7 @@ says, summarised.
 | Mobile simulators | ✅ | ✅ | Xcode / Android SDK on the machine, either way |
 | QA audit | ✅ | ⚠️ | Static hunting works in both; the `qa-guard` **hook** and probe wrapper are Claude-only, so a workflow that depends on them is blocked explicitly rather than silently downgraded |
 | Persona usability QA | ✅ | ⚠️ | `/bymax-qa:personas` and `bymax-personas` run the same procedure; simulators need Xcode or the Android SDK plus Maestro, a web app needs a browser driver; the `qa-guard` write floor is Claude-only |
+| Short-video production | ✅ | ⚠️ | `/bymax-video:video` and `bymax-video` run the same procedure; `ffmpeg` is required, whisper.cpp, Node 22.19+ with HyperFrames and the Runway, ElevenLabs and Buzzy connectors are used when the host has them; connectors differ by host, and the access check reads the session's own tool list |
 | Cloudflare security-audit | ✅ | ✅ | `/bymax-qa:security-audit` and `bymax-security-audit` run the same unchanged skill; Node.js for its validators, subagents for the full workflow, and target code only inside a sandbox that enforces every control it lists |
 | Security playbooks (Anthropic-Cybersecurity-Skills) | ✅ | ✅ | `/bymax-qa:security-playbooks` and `bymax-security-playbooks` index the same unchanged playbooks and load one on demand; each needs the scanner it names, and publishing, data-sharing, paid or secret-writing commands wait for approval |
 | `secret-scanner` / `console-log-scan` hooks | ✅ | ❌ | Claude hook events; the Codex installer registers no hooks |
@@ -268,6 +271,9 @@ dual. macOS or Linux for that runtime — its file locks use Python's `fcntl`; o
 | **`axe` + Lighthouse** — **optional** | `bymax-qa` frontend domain (accessibility + Core Web Vitals), driven through `bymax-web-verify` when a UI is present | `npm i -g @axe-core/cli lighthouse` |
 | **`docker` + `docker compose`** — optional | `bymax-qa` `--live` — brings a target stack up for live probes against `local`/`staging` hosts | [docs.docker.com](https://docs.docker.com/get-docker/) |
 | **`agent-browser`** | `bymax-web-verify` — drives the real browser | run `/bymax-web-verify:setup` once (installs the CLI + Chrome for Testing, ends with a smoke test) |
+| **`ffmpeg`** (with `ffprobe`) | `bymax-video` — every film: prepare clips, mix and normalise audio, key a subject off green, measure the delivered file | `brew install ffmpeg` (macOS) or `apt-get install ffmpeg` (Linux) |
+| **whisper.cpp** (`whisper-cli`) + a `ggml` model — **optional** | `bymax-video` — the time of every spoken word, for captions and cuts; without it captions are timed by hand or left out, and you are asked | `brew install whisper-cpp`, then download a model and export `BYMAX_WHISPER_MODEL` |
+| **Node.js ≥ 22.19 + [HyperFrames](https://github.com/heygen-com/hyperframes)** (Apache-2.0) — **optional** | `bymax-video` — animated scenes, glass cards, captions and the layout check; installed per project, pinned, only after you agree | `/bymax-video:compose setup` (a pinned release under `.claude/video/engine/`; the first render downloads a headless browser of about 215 MB) |
 | **Codex CLI** (authenticated) — **recommended, not a gate** | `bymax-quality` — Review B, the independent second opinion `/bymax-quality:code-review` runs in *every* mode. Where the campaign's own probe finds no Codex to run (not installed, or an account with nothing left to spend) it waives it and a second fresh-context Claude pass reviews the candidate instead, so a push is never blocked for want of Codex. A Codex that is installed but **signed out** is never waived, and a run that fails for any other reason still reports **incomplete**, never approval | run `/bymax-quality:codex-setup` once (Homebrew cask or npm, then an interactive `codex login`, then a real review run to prove it) |
 | **OpenAI Codex plugin** — `codex@openai-codex`, **optional** | `bymax-quality` — Review C, the adversarial second opinion, only under `/bymax-quality:code-review --adversarial`; needs the row above as well, since the script gates on the CLI and its session before it looks for the plugin | `claude plugin marketplace add openai/codex-plugin-cc`, then `claude plugin install codex@openai-codex` — the plugin is `codex`, its marketplace `openai-codex`, the repo behind it `openai/codex-plugin-cc`; type both commands as written |
 | **pnpm** | `/bymax-workflow:verify`, `/bymax-workflow:task`, `/bymax-quality:tdd` and the `tester` skill on pnpm repos | `corepack enable pnpm` |
@@ -285,6 +291,7 @@ The skills degrade gracefully when a server is absent; when present, they use it
 | **context7** ([`@upstash/context7-mcp`](https://github.com/upstash/context7)) | `/bymax-workflow:standards` §0 mandates **official docs over trained memory** for library/platform APIs — context7 fetches current, version-accurate docs so generated calls match the installed version | `claude mcp add context7 -- npx -y @upstash/context7-mcp` — or copy [`personal/mcp.template.json`](./personal/mcp.template.json) to `~/.mcp.json` and enable via `~/.claude/settings.local.json` (see [`personal/README.md`](./personal/README.md)) |
 | **obsidian vault** ([`@bitbonsai/mcpvault`](https://www.npmjs.com/package/@bitbonsai/mcpvault)) | the §0 simplicity ladder consults a knowledge vault (per-stack `Patterns.md` / `Gotchas.md` notes) before inventing a new pattern — a growing, cross-project memory of the conventions your team already settled | `claude mcp add obsidian -- npx -y @bitbonsai/mcpvault@latest /path/to/your/vault` — any Obsidian vault directory works; start with a `Patterns.md` per stack |
 | **sequential-thinking** ([`@modelcontextprotocol/server-sequential-thinking`](https://github.com/modelcontextprotocol/servers)) | structured multi-step reasoning during `/bymax-workflow:plan` and `/bymax-workflow:spec` on gnarly problems | `claude mcp add sequential-thinking -- npx -y @modelcontextprotocol/server-sequential-thinking` — also pre-wired in `personal/mcp.template.json` |
+| **Runway**, **ElevenLabs**, **Buzzy** connectors — optional, paid | `bymax-video` — generated clips, images and mascots, narration, sound effects, music, cut-outs. Each use is announced with its estimate and approved by you before the call; an effect that needs a connector you lack is listed with its options, never dropped | add each connector in the app's connector settings and sign in there (Buzzy: `claude mcp add --transport http buzzy https://mcp.buzzy.now/mcp`); no key is typed into a chat |
 
 > **Verify what's active:** run `claude mcp list` in a terminal. A server listed but not enabled needs its name in `enabledMcpjsonServers` inside `~/.claude/settings.local.json`.
 
@@ -334,8 +341,8 @@ graphify hook install
 
 ## 📦 Plugins
 
-For Claude Code the toolkit ships as **nine composable plugins** (plus a reference index) — use
-them à la carte. For Codex the same surface arrives as **one plugin with 32 native skills**; the
+For Claude Code the toolkit ships as **ten composable plugins** (plus a reference index) — use
+them à la carte. For Codex the same surface arrives as **one plugin with 40 native skills**; the
 short name in the tables below maps to `bymax-codex:bymax-<name>` there, and the full mapping is
 in [CODEX.md](./CODEX.md#available-workflows-and-capability-boundaries).
 
@@ -469,6 +476,33 @@ evidence block under it maps every line back for the author. Plain text to paste
 |---|---|
 | `/bymax-report:standup [period] [--repo <path>] [--author <text>] [--lang <code>]` | Collect the period (default last week, Monday to Sunday), optionally one git author, write PROGRESS + UPDATES, print the report to paste with its evidence under it. |
 
+### 🎬 [`bymax-video`](./plugins/bymax-video/) — Short-video production
+
+One command makes a film and asks before it assumes: `/bymax-video:video` reads the material you sent
+(probes, frame sheets, the time of every spoken word), checks which tools the session can reach, interviews
+you about what you left open with suggestions written for that film, asks permission before any paid or
+external tool with its estimate, and writes a brief (script, storyboard, sound, tools, cost, what was left
+out and why) that you approve before anything is rendered or spent. The default film is a 9:16 reel in the
+house style: the presenter's face beside the app in a phone frame, glass cards timed to the words, two-word
+captions with the spoken word lit, an end card. What must be read stays inside the area the platforms leave
+clear; the picture fills the frame over a backdrop of footage or artwork chosen in the interview.
+
+| Skill | What it does |
+|---|---|
+| `/bymax-video:video [init \| status] [request]` | The director: intake, tool access, interview, permission, brief, then routes to the skills below and delivers a measured file. `init` writes the brand kit. |
+| `/bymax-video:compose` | HTML scenes on a timeline rendered by a pinned local engine ([HyperFrames](https://github.com/heygen-com/hyperframes), not bundled), the mix joined afterwards, the layout check and the delivery check; holds the house-style starter. |
+| `/bymax-video:edit` | Cuts a recording of someone talking from an approved cut list: word-boundary cuts, punch-ins, 9:16 reframe. Never modifies the source. |
+| `/bymax-video:voice` | Narration in the brand voice (paid, asked first), local word timings, and one mix with ducked music, normalised to −14 LUFS and measured. |
+| `/bymax-video:generate` | Paid generation behind a gate (Runway, ElevenLabs, Buzzy): images, clips, a mascot keyed off green, sounds, music, cut-outs; every call approved and recorded in a ledger. |
+| `/bymax-video:reference` | Breaks down a video sent as a model: hook, beats, speech with times, cuts and on-screen changes, animation points in the catalogue's names, pacing in numbers; then a blueprint for your product. Local and free; a reference shows a pattern and nothing of it is reused. |
+| `/bymax-video:trends` | Research of what performs on a subject on TikTok and Instagram: a sample of sixty videos or more, thirty measured, ranked by the numbers the pages showed, a shortlist with each video's link and the measured reason it was chosen, then the patterns the chosen videos share. Without a sign-in wherever the platforms allow; read-only; a download only when you approve it. |
+| `/bymax-video:effects` | A catalogue of 56 effects in five families with what each one needs: the local engine only, a cut-out of the person, or a paid generation. |
+
+Ten standard-library Python helpers do the measurable work (tool report, word timings, captions scene, mix,
+green-screen cut-out and foot landings, delivery check, spend ledger, shot detection, sample ranking, and a
+read-only reader of your own browser on macOS). The agent does not hear: loudness is
+measured, and the report says that how the film sounds is yours to confirm.
+
 ### 🔎 [`bymax-qa`](./plugins/bymax-qa/) — Whole-system QA + security audit
 
 The Security QA engineer of your agent team. Point `/bymax-qa:audit` at a **Jira ticket** (it verifies access, reads the acceptance criteria, and reports each PASS/FAIL/BLOCKED/NOT-VERIFIABLE with evidence), a **branch or PR** (it scopes the hunt to the change, like a code review), or the **whole system**. It maps the stack and its trust boundaries, hunts by domain with read-only finder agents, probes the running stack against allow-listed hosts only, and admits a finding **only after an independent verifier reproduces it**. Fixes are never applied by the auditor — each finding is handed to the agent that owns the code, filed as a GitHub issue, or commented back on the ticket, then re-tested until it holds.
@@ -491,7 +525,7 @@ Findings carry ASVS 5.0, CWE and API Top 10 references and a CVSS vector, and li
 
 ### 🎁 [`bymax-all`](./plugins/bymax-all/) — Reference index
 
-A docs-only marketplace entry that lists the full set. Claude Code's plugin manifest does **not** auto-install dependencies, so installing `bymax-all` does nothing on its own — install the nine sibling plugins individually for the complete toolkit.
+A docs-only marketplace entry that lists the full set. Claude Code's plugin manifest does **not** auto-install dependencies, so installing `bymax-all` does nothing on its own — install the ten sibling plugins individually for the complete toolkit.
 
 ---
 
@@ -616,13 +650,14 @@ bymax-agent-kit/
 │   ├── bymax-pm/                       ← engineering PM for multi-agent development + the portfolio layer above it
 │   ├── bymax-qa/                       ← whole-system QA + security audit (3 agents, 19 refs) + persona usability QA (7 refs, 3 helpers) + Cloudflare's security-audit skill (unchanged, MIT) + 20 Anthropic-Cybersecurity-Skills playbooks (unchanged, Apache-2.0)
 │   ├── bymax-report/                   ← weekly standup report from git, gh and your sessions
+│   ├── bymax-video/                    ← short-video production: director, compose, edit, voice, generate, effects, reference, trends (10 helpers, a starter)
 │   └── bymax-all/                      ← reference index (no auto-install in Claude Code)
 │
 ├── codex/                              ← the CODEX marketplace root — register THIS, not the repo root
 │   ├── .agents/plugins/marketplace.json
 │   ├── plugins/bymax-codex/
 │   │   ├── .codex-plugin/plugin.json
-│   │   ├── skills/bymax-*/             ← 32 native Codex entrypoints
+│   │   ├── skills/bymax-*/             ← 40 native Codex entrypoints
 │   │   ├── scripts/review_scope.py     ← read-only Git scope capture
 │   │   └── references/
 │   │       ├── runtime.md · catalog.json · review-checklist.md
@@ -712,6 +747,7 @@ claude plugin install bymax-pr@bymax-agent-kit
 claude plugin install bymax-pm@bymax-agent-kit
 claude plugin install bymax-qa@bymax-agent-kit
 claude plugin install bymax-report@bymax-agent-kit
+claude plugin install bymax-video@bymax-agent-kit
 claude plugin marketplace add anthropics/claude-plugins-official
 claude plugin install frontend-design@claude-plugins-official
 claude plugin marketplace add getsentry/sentry-mcp
@@ -831,7 +867,7 @@ cd bymax-agent-kit
 # The two release gates — both run in CI, and each ends with its behavioral suite
 python3 -m pip install pyyaml   # the validators need it; shellcheck too, mandatory in CI
 ./scripts/validate.sh           # manifests, +x, shellcheck, frontmatter, files + scripts/tests
-./scripts/validate-codex.sh     # drift, 32 entrypoints, links, manifests + codex/tests
+./scripts/validate-codex.sh     # drift, 40 entrypoints, links, manifests + codex/tests
 
 # Test the Claude package locally
 claude plugin marketplace add ./
@@ -844,6 +880,7 @@ claude plugin install bymax-pr@bymax-agent-kit
 claude plugin install bymax-pm@bymax-agent-kit
 claude plugin install bymax-qa@bymax-agent-kit
 claude plugin install bymax-report@bymax-agent-kit
+claude plugin install bymax-video@bymax-agent-kit
 ```
 
 Changing a shared procedure means editing the **canonical** file under `plugins/`, then

@@ -1,0 +1,718 @@
+"""Gate layer: the helper scripts the bymax-video skills run behave as the skills say,
+and the effects catalogue those skills promise from is whole.
+
+The pure parts are checked on data: word joining and ordering, caption grouping and
+windows, the mix graph, the delivery verdicts, the landing finder and the spend ledger.
+Where a script hands a graph to ffmpeg, one test runs the real ffmpeg on generated
+tones when it is installed, because a graph that reads well and does not parse is the
+failure a string comparison cannot see.
+"""
+import argparse
+import contextlib
+import importlib.util
+import io
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPTS = ROOT / 'plugins/bymax-video/scripts'
+EFFECTS = ROOT / 'plugins/bymax-video/skills/effects'
+ROW = re.compile(r'^\| `([a-z0-9-]+)` \| ([a-z]+) \| ([a-z]+) \| ([a-z]+) \|$', re.M)
+HAS_FFMPEG = bool(shutil.which('ffmpeg') and shutil.which('ffprobe'))
+
+
+def module(name):
+    """Import a hyphenated script file as a module."""
+    spec = importlib.util.spec_from_file_location(name.replace('-', '_'), SCRIPTS / f'{name}.py')
+    loaded = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(loaded)
+    return loaded
+
+
+tools = module('video-tools')
+words = module('video-words')
+captions = module('video-captions')
+audio = module('video-audio')
+check = module('video-check')
+cutout = module('video-cutout')
+ledger = module('video-ledger')
+shots = module('video-shots')
+trends = module('video-trends')
+browser = module('video-browser')
+
+
+def token(text, start, end):
+    """One whisper token segment, times in seconds."""
+    return {'text': text, 'offsets': {'from': int(start * 1000), 'to': int(end * 1000)}}
+
+
+def spoken(text, start, end, sentence_end=False):
+    """One timed word as video-words writes it."""
+    return {'text': text, 'start': start, 'end': end, 'sentence_end': sentence_end}
+
+
+class ToolReportTests(unittest.TestCase):
+    """The access check reports a missing tool with its fix, and never passes a partial build."""
+
+    def test_an_ffmpeg_without_a_needed_filter_is_not_usable(self):
+        """A build lacking loudnorm would fail in the mix, so the report says so first."""
+        def runner(command):
+            if '-encoders' in command:
+                return ' V..... libx264  x\n V..... libvpx-vp9  x\n A..... aac  x\n'
+            if '-filters' in command:
+                return (' .. sidechaincompress A->A\n .. ebur128 A->N\n .. geq V->V\n'
+                        ' .. alphamerge VV->V\n .. tile V->V\n')
+            return 'ffmpeg version 7.0\n'
+        row = tools.ffmpeg_report(runner, which=lambda name: '/usr/bin/' + name)
+        self.assertFalse(row['ok'])
+        self.assertIn('loudnorm', row['detail'])
+        self.assertTrue(row['fix'])
+
+    def test_a_missing_ffmpeg_names_how_to_install_it(self):
+        """With no binary on PATH the row carries the install command."""
+        row = tools.ffmpeg_report(lambda command: None, which=lambda name: None)
+        self.assertFalse(row['ok'])
+        self.assertIn('install ffmpeg', row['fix'])
+
+    def test_whisper_without_a_model_is_not_usable(self):
+        """The binary alone times no word; the report asks for a model."""
+        row = tools.whisper_report(which=lambda name: '/usr/bin/whisper-cli', models=lambda: [])
+        self.assertFalse(row['ok'])
+        self.assertIn(tools.MODEL_ENV, row['fix'])
+
+    def test_an_old_node_is_reported_with_the_floor(self):
+        """Node below the floor cannot run the render engine."""
+        row = tools.node_report(lambda command: 'v20.11.0\n', which=lambda name: '/usr/bin/node')
+        self.assertFalse(row['ok'])
+        self.assertIn('22.19', row['fix'])
+
+    def test_hyperframes_counts_only_when_installed_in_the_project(self):
+        """A project with no local install reports the engine missing, whatever is global."""
+        with tempfile.TemporaryDirectory() as folder:
+            row = tools.hyperframes_report(folder)
+        self.assertFalse(row['ok'])
+        self.assertIn('pinned', row['fix'])
+
+
+class WordTimingTests(unittest.TestCase):
+    """Whisper tokens become ordered caption words."""
+
+    def test_tokens_without_a_leading_space_join_the_previous_word(self):
+        """A word split into two tokens is one caption word with the outer times."""
+        result = words.timed_words([token(' cor', 0.0, 0.2), token('rida', 0.2, 0.5), token(' boa.', 0.6, 0.9)])
+        self.assertEqual([w['text'] for w in result], ['CORRIDA', 'BOA'])
+        self.assertEqual((result[0]['start'], result[0]['end']), (0.0, 0.5))
+        self.assertTrue(result[1]['sentence_end'])
+
+    def test_words_stacked_on_one_instant_get_increasing_starts(self):
+        """Three words the model put on one instant are spread, and none starts before the last."""
+        segments = [token(' o', 1.0, 1.0), token(' pé', 1.02, 1.02), token(' toca', 1.04, 1.1),
+                    token(' o', 1.1, 1.15), token(' chão', 1.2, 1.5)]
+        starts = [w['start'] for w in words.timed_words(segments)]
+        self.assertEqual(starts, sorted(starts))
+        self.assertEqual(len(set(starts)), len(starts))
+
+    def test_the_spelling_table_maps_what_was_heard_to_what_is_shown(self):
+        """A brand name the model hears phonetically is shown with its real spelling."""
+        result = words.timed_words([token(' Baimécs', 0, 0.4), token(' Run?', 0.5, 0.8)], {'baimécs': 'Bymax'})
+        self.assertEqual([w['text'] for w in result], ['BYMAX', 'RUN?'])
+
+    def test_the_offset_moves_every_time(self):
+        """A section placed later on the timeline carries its start in every word."""
+        result = words.timed_words([token(' um', 0.1, 0.3)], offset=4.0)
+        self.assertEqual((result[0]['start'], result[0]['end']), (4.1, 4.3))
+
+
+class CaptionSceneTests(unittest.TestCase):
+    """The captions scene groups words, keeps groups apart and stays inside the fit width."""
+
+    def options(self, **changes):
+        """The script's defaults as parsed options."""
+        base = dict(max_words=2, long_word=9, size=108, centre_y=1150, centre_x=540, width=1080, height=1920,
+                    fit=960, active='#ffcc70', base='#ffffff', stroke='#1b1436', em=0.70, duration=6.0,
+                    font_file='assets/fonts/x.ttf', font_family='X')
+        return argparse.Namespace(**{**base, **changes})
+
+    def test_a_sentence_end_and_a_long_word_each_close_a_group(self):
+        """A group never runs across a full stop, and a long word stands alone."""
+        said = [spoken('NEM', 0, 0.2), spoken('PERCEBE', 0.3, 0.6, True), spoken('SABOTANDO', 0.8, 1.4),
+                spoken('A', 1.5, 1.6), spoken('SUA', 1.7, 1.9), spoken('CORRIDA', 2.0, 2.4)]
+        groups = [[w['text'] for w in g] for g in captions.group_words(said, 2, 9)]
+        self.assertEqual(groups, [['NEM', 'PERCEBE'], ['SABOTANDO'], ['A', 'SUA'], ['CORRIDA']])
+
+    def test_a_group_leaves_the_screen_before_the_next_one_enters(self):
+        """Two groups spoken back to back never overlap, which the layout check reports as a collision."""
+        groups = captions.group_words([spoken('A', 1.0, 1.2), spoken('B', 1.25, 1.5), spoken('C', 1.55, 1.8),
+                                       spoken('D', 1.9, 2.2)], 2, 9)
+        first = captions.window(groups, 0, 6.0)
+        second = captions.window(groups, 1, 6.0)
+        self.assertLessEqual(first[1], second[0])
+
+    def test_the_last_group_never_outlives_the_film(self):
+        """A word spoken at the very end is cut at the duration."""
+        groups = captions.group_words([spoken('FIM', 5.9, 6.4)], 2, 9)
+        self.assertLessEqual(captions.window(groups, 0, 6.0)[1], 6.0)
+
+    def test_a_wide_group_is_set_smaller_and_a_short_one_keeps_the_size(self):
+        """The size drops only when the estimated width passes the fit width."""
+        short = [spoken('O', 0, 1), spoken('PÉ', 1, 2)]
+        wide = [spoken('ABSOLUTAMENTE', 0, 1), spoken('INACREDITAVEL', 1, 2)]
+        self.assertEqual(captions.fitted_size(short, 108, 960, 0.70), 108)
+        self.assertLess(captions.fitted_size(wide, 108, 960, 0.70), 108)
+
+    def test_the_scene_registers_its_timeline_and_escapes_text(self):
+        """The file carries the engine's contract, and a word with markup characters stays text."""
+        text = captions.scene([spoken('A<B', 0.5, 0.9), spoken('C&D', 1.0, 1.4)], self.options())
+        self.assertIn('window.__timelines["captions"] = tl;', text)
+        self.assertIn('data-composition-id="captions"', text)
+        self.assertIn('A&lt;B', text)
+        self.assertIn('C&amp;D', text)
+        self.assertNotIn('repeat: -1', text)
+
+    def test_the_horizontal_centre_moves_the_whole_band(self):
+        """A band centred left of the frame centre starts at a negative offset of the same size."""
+        text = captions.scene([spoken('A', 0.5, 0.9)], self.options(centre_x=450))
+        self.assertIn('left: -90px;', text)
+
+
+class AudioMixTests(unittest.TestCase):
+    """The mix graph places, ducks and normalises; the mux copies both streams."""
+
+    PLAN = {'duration': 3.0, 'voices': [{'file': 'a.wav', 'start': 0.35}, {'file': 'b.wav', 'start': 1.5}],
+            'music': {'file': 'm.mp3', 'volume': 0.42}, 'effects': [{'file': 'pop.wav', 'start': 2.0, 'volume': 0.8}]}
+
+    def test_inputs_are_ordered_voices_then_music_then_effects(self):
+        """The graph addresses inputs by position, so the order is part of the contract."""
+        self.assertEqual(audio.inputs(self.PLAN), ['a.wav', 'b.wav', 'm.mp3', 'pop.wav'])
+
+    def test_each_voice_starts_at_its_time_and_the_music_is_ducked_by_the_voice(self):
+        """Delays are in milliseconds, and the sidechain key is the voice bus."""
+        graph = audio.graph(self.PLAN)
+        self.assertIn('[0:a]adelay=350:all=1[v0]', graph)
+        self.assertIn('[1:a]adelay=1500:all=1[v1]', graph)
+        self.assertIn('[bed][key]sidechaincompress', graph)
+        self.assertIn('[3:a]adelay=2000:all=1,volume=0.8[e0]', graph)
+        self.assertIn('loudnorm=I=-14.0:TP=-1.5', graph)
+
+    def test_without_music_the_key_is_discarded_and_only_the_voice_is_mixed(self):
+        """An unused split output would stall ffmpeg, so it is sent to a null sink."""
+        graph = audio.graph({'duration': 2.0, 'voices': [{'file': 'a.wav', 'start': 0}]})
+        self.assertIn('[key]anullsink', graph)
+        self.assertIn('[voice]amix=inputs=1', graph)
+
+    def test_a_plan_without_a_voice_is_refused(self):
+        """The mix is built around the voice bus; an empty plan exits 2 and runs nothing."""
+        calls = []
+        with tempfile.TemporaryDirectory() as folder:
+            plan = Path(folder) / 'plan.json'
+            plan.write_text(json.dumps({'duration': 2, 'voices': []}))
+            status = audio.main(['mix', str(plan), '--out', str(Path(folder) / 'o.m4a')],
+                                runner=lambda *a, **k: calls.append(a))
+        self.assertEqual(status, 2)
+        self.assertEqual(calls, [])
+
+    def test_the_mux_copies_the_picture_and_takes_the_audio_from_the_mix(self):
+        """Neither stream is re-encoded, and the audio comes from the second input."""
+        command = audio.mux_command('render.mp4', 'mix.m4a', 'final.mp4')
+        self.assertEqual(command[command.index('-c') + 1], 'copy')
+        self.assertEqual([command[i + 1] for i, part in enumerate(command) if part == '-map'], ['0:v', '1:a'])
+
+    @unittest.skipUnless(HAS_FFMPEG, 'ffmpeg is not installed')
+    def test_ffmpeg_accepts_the_graph_and_the_result_passes_the_delivery_loudness(self):
+        """Generated tones go through the real mix, and the measured loudness lands on target."""
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            for name, frequency in (('a.wav', 220), ('b.wav', 330), ('m.mp3', 110), ('pop.wav', 880)):
+                subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i',
+                                f'sine=frequency={frequency}:duration=1.2', str(base / name)], check=True)
+            (base / 'plan.json').write_text(json.dumps(self.PLAN))
+            self.assertEqual(audio.main(['mix', str(base / 'plan.json'), '--out', str(base / 'mix.m4a')]), 0)
+            heard = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(base / 'mix.m4a'),
+                                    '-filter_complex', 'ebur128=peak=true', '-f', 'null', '-'],
+                                   capture_output=True, text=True, check=True)
+        measured = check.parse_loudness(heard.stderr)
+        self.assertAlmostEqual(measured['lufs'], -14.0, delta=2.0)
+
+
+class DeliveryCheckTests(unittest.TestCase):
+    """The delivery check reads ffmpeg's reports and fails on what misses the target."""
+
+    FACTS = {'has_picture': True, 'width': 1080, 'height': 1920, 'fps': 30.0, 'duration': 35.4, 'video_codec': 'h264',
+             'pixel_format': 'yuv420p', 'audio_codec': 'aac', 'sample_rate': 48000, 'lufs': -14.5,
+             'true_peak': -1.5, 'black': []}
+
+    def want(self, **changes):
+        """The script's default target."""
+        base = dict(width=1080, height=1920, fps=30, lufs=-14.0, tolerance=1.0, peak=-1.0,
+                    min_duration=None, max_duration=None, audio_only=False)
+        return argparse.Namespace(**{**base, **changes})
+
+    def failed(self, facts, **changes):
+        """Names of the checks that fail for these facts."""
+        return [row['check'] for row in check.verdicts(facts, self.want(**changes)) if not row['ok']]
+
+    def test_a_film_on_target_passes_every_check(self):
+        """The delivered reel's own numbers pass."""
+        self.assertEqual(self.failed(self.FACTS), [])
+
+    def test_loud_audio_a_wrong_size_and_a_black_opening_each_fail_by_name(self):
+        """Three separate misses are three separate failed rows."""
+        facts = {**self.FACTS, 'lufs': -11.5, 'width': 720, 'height': 1280, 'black': [[0.0, 0.4]]}
+        self.assertEqual(self.failed(facts), ['frame size', 'loudness', 'first frame'])
+
+    def test_a_film_without_audio_fails_the_audio_and_loudness_rows(self):
+        """Silence is a failure to report, never a pass by omission."""
+        facts = {**self.FACTS, 'audio_codec': None, 'lufs': None, 'true_peak': None}
+        self.assertEqual(self.failed(facts), ['audio stream', 'loudness'])
+
+    def test_the_duration_is_checked_only_when_a_range_is_given(self):
+        """A film longer than the asked range fails; with no range the row is absent."""
+        self.assertEqual(self.failed(self.FACTS, max_duration=30.0), ['duration'])
+        self.assertNotIn('duration', [row['check'] for row in check.verdicts(self.FACTS, self.want())])
+
+    def test_the_loudness_summary_is_read_and_not_the_running_values(self):
+        """ebur128 prints a value per frame; only the summary after them is the measurement."""
+        text = ('[Parsed_ebur128_0] t: 1.0 I: -30.2 LUFS\n[Parsed_ebur128_0] Summary:\n\n  Integrated loudness:\n'
+                '    I:         -14.5 LUFS\n    Threshold: -25.0 LUFS\n\n  True peak:\n    Peak:       -1.5 dBFS\n')
+        self.assertEqual(check.parse_loudness(text), {'lufs': -14.5, 'true_peak': -1.5})
+
+    def test_the_probe_reads_a_rational_frame_rate(self):
+        """29.97 arrives as 30000/1001 and is not mistaken for 30."""
+        data = {'streams': [{'codec_type': 'video', 'width': 1080, 'height': 1920, 'avg_frame_rate': '30000/1001',
+                             'codec_name': 'h264', 'pix_fmt': 'yuv420p'}], 'format': {'duration': '10.0'}}
+        facts = check.parse_probe(data)
+        self.assertEqual(facts['fps'], 29.97)
+        self.assertIsNone(facts['audio_codec'])
+
+    def test_a_mix_alone_is_checked_on_its_audio_rows_only(self):
+        """A mix has no picture: with the audio-only switch only loudness, peak and codec are judged."""
+        facts = {**self.FACTS, 'has_picture': False, 'width': None, 'height': None, 'fps': 0.0, 'video_codec': None,
+                 'pixel_format': None}
+        rows = check.verdicts(facts, self.want(audio_only=True))
+        self.assertEqual([row['check'] for row in rows], ['audio stream', 'loudness', 'true peak'])
+        self.assertTrue(all(row['ok'] for row in rows))
+
+    def test_a_file_with_no_video_stream_exits_two(self):
+        """An audio file handed to the check is unreadable as a film, not a failed film."""
+        def runner(command, **kwargs):
+            return subprocess.CompletedProcess(command, 0, stdout='{"streams": [{"codec_type": "audio"}]}',
+                                               stderr='')
+        self.assertEqual(check.main(['x.m4a'], runner=runner), 2)
+
+    @staticmethod
+    def frame(lower):
+        """A 6 by 9 grey frame: detail in the upper two thirds, `lower` rows in the last third."""
+        busy = bytes([10, 200, 40, 160, 90, 250])
+        return [busy] * 6 + list(lower)
+
+    def test_a_flat_lower_third_fails_the_frame_use_check(self):
+        """A film that leaves the lower third as a plain gradient in most frames is not using the frame."""
+        gradient = [bytes([60] * 6), bytes([58] * 6), bytes([56] * 6)]
+        shares = check.empty_thirds([self.frame(gradient)] * 3 + [self.frame([bytes([1, 99, 3, 80, 5, 60])] * 3)])
+        self.assertEqual(shares, {'upper': 0.0, 'middle': 0.0, 'lower': 0.75})
+        self.assertEqual(self.failed({**self.FACTS, 'empty': shares}), ['frame use'])
+
+    def test_footage_behind_the_lower_third_passes_the_frame_use_check(self):
+        """Dim footage still varies along a row, so a backdrop with picture in it is not flat."""
+        dim = [bytes([20, 26, 31, 24, 29, 35])] * 3
+        shares = check.empty_thirds([self.frame(dim)] * 4)
+        self.assertEqual(shares['lower'], 0.0)
+        self.assertEqual(self.failed({**self.FACTS, 'empty': shares}), [])
+
+    def test_a_flat_third_left_on_purpose_is_accepted_when_asked(self):
+        """--allow-empty drops the frame use row: a minimal design is the user's call, not a defect."""
+        rows = check.verdicts({**self.FACTS, 'empty': {'upper': 0.0, 'middle': 0.0, 'lower': 1.0}},
+                              self.want(allow_empty=True))
+        self.assertNotIn('frame use', [row['check'] for row in rows])
+
+    def test_raw_grey_bytes_split_into_frames_of_rows(self):
+        """Two 2 by 3 frames come back as two lists of three two-byte rows; a short tail is dropped."""
+        frames = check.split_grey(bytes(range(13)), 2, 3)
+        self.assertEqual(len(frames), 2)
+        self.assertEqual(frames[1][2], bytes([10, 11]))
+
+    def test_the_sheet_holds_every_sampled_frame(self):
+        """Thirty-five seconds at one frame every two seconds is seventeen frames on three rows of six."""
+        command = check.sheet_command('f.mp4', 's.jpg', 2.0, 35.4)
+        self.assertIn('fps=1/2.0,scale=270:-1,tile=6x3', command)
+
+
+class CutoutTests(unittest.TestCase):
+    """The landing finder reads ground contact from the alpha frames."""
+
+    def frame(self, feet):
+        """A 12x8 alpha frame: a body in the upper rows, and feet on the bottom row at the given columns."""
+        rows = [bytes(12) for _ in range(8)]
+        rows[2] = bytes([0] * 4 + [255] * 4 + [0] * 4)
+        if feet:
+            rows[7] = bytes(255 if x in feet else 0 for x in range(12))
+        return rows
+
+    def test_a_landing_is_the_frame_where_contact_begins(self):
+        """Flight, contact, flight, contact gives two landings at the frames contact starts."""
+        frames = [self.frame(()), self.frame((8, 9, 10)), self.frame((8, 9, 10)), self.frame(()),
+                  self.frame(()), self.frame((2, 3, 4))]
+        found = cutout.landings(frames, band=0.125, fps=30)
+        self.assertEqual([hit['frame'] for hit in found], [1, 5])
+        self.assertEqual(found[0]['time'], round(1 / 30, 3))
+        self.assertGreater(found[0]['x'], found[1]['x'])
+
+    def test_a_subject_that_never_leaves_the_ground_reports_no_landing(self):
+        """Constant contact has no rising edge, so nothing is claimed."""
+        self.assertEqual(cutout.landings([self.frame((5, 6))] * 4, band=0.125, fps=30), [])
+
+    def test_an_empty_alpha_reports_no_landing(self):
+        """A file keyed to nothing has no ground to find."""
+        self.assertEqual(cutout.landings([[bytes(12)] * 8] * 3, band=0.125, fps=30), [])
+
+    def test_raw_bytes_split_into_whole_frames_only(self):
+        """A truncated last frame is dropped, never read short."""
+        frames = cutout.split_frames(bytes(range(20)), 3, 2)
+        self.assertEqual(len(frames), 3)
+        self.assertEqual(frames[1], [bytes([6, 7, 8]), bytes([9, 10, 11])])
+
+    def test_the_key_command_keeps_the_alpha_channel(self):
+        """The output pixel format carries alpha, and alt-ref frames are off because they drop it."""
+        command = cutout.key_command('g.mp4', 's.webm', '0x00ff00', 0.16, 0.08, end=4)
+        self.assertEqual(command[command.index('-pix_fmt') + 1], 'yuva420p')
+        self.assertEqual(command[command.index('-auto-alt-ref') + 1], '0')
+        self.assertEqual(command[command.index('-to') + 1], '4')
+
+    def test_the_spill_removed_follows_the_key_colour(self):
+        """A blue key removes blue spill, so a subject wearing green keeps its green; a green key removes green."""
+        blue = cutout.key_command('b.mp4', 's.webm', '0x0540fb', 0.16, 0.08)
+        green = cutout.key_command('g.mp4', 's.webm', '0x04b044', 0.16, 0.08)
+        self.assertIn('despill=type=blue', blue[blue.index('-vf') + 1])
+        self.assertIn('despill=type=green', green[green.index('-vf') + 1])
+
+    @unittest.skipUnless(HAS_FFMPEG, 'ffmpeg is not installed')
+    def test_a_keyed_green_clip_has_alpha_and_its_landing_is_found(self):
+        """A box that drops onto the bottom edge of a green frame is keyed, and its landing is timed."""
+        with tempfile.TemporaryDirectory() as folder:
+            green, subject, out = (Path(folder) / name for name in ('g.mp4', 's.webm', 'hits.json'))
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x00ff00:s=192x320:r=10:d=1',
+                            '-vf', "drawbox=x=80:y=100:w=40:h=60:color=red:t=fill:enable='lt(t,0.5)',"
+                                   "drawbox=x=80:y=260:w=40:h=60:color=red:t=fill:enable='gte(t,0.5)'",
+                            '-pix_fmt', 'yuv420p', str(green)], check=True)
+            self.assertEqual(cutout.main(['key', str(green), '--out', str(subject)]), 0)
+            self.assertEqual(cutout.main(['strikes', str(subject), '--out', str(out)]), 0)
+            found = json.loads(out.read_text())
+        self.assertEqual(len(found), 1)
+        self.assertAlmostEqual(found[0]['time'], 0.5, delta=0.11)
+
+
+class LedgerTests(unittest.TestCase):
+    """No paid call is recorded without an approval, and none past what was approved."""
+
+    def test_a_spend_without_an_approval_line_is_refused(self):
+        """Spending against a line that does not exist exits 1 and writes nothing."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'ledger.json'
+            self.assertEqual(ledger.main(['spend', str(path), '--id', '1', '--actual', '10']), 1)
+            self.assertFalse(path.exists())
+
+    def test_an_approval_needs_the_users_words(self):
+        """A blank answer is not an approval."""
+        with self.assertRaises(ValueError):
+            ledger.approve([], 'runway', 'mascot clip', 40, 'credits', '  ')
+
+    def test_spending_past_the_approved_estimate_is_refused_and_asks_again(self):
+        """Forty approved, thirty spent: a call of twenty is refused, a call of ten is recorded."""
+        lines = []
+        ident = ledger.approve(lines, 'runway', 'mascot clip', 40, 'credits', 'yes, go ahead')
+        ledger.spend(lines, ident, 30, task='t1')
+        with self.assertRaises(ValueError) as refusal:
+            ledger.spend(lines, ident, 20)
+        self.assertIn('ask again', str(refusal.exception))
+        ledger.spend(lines, ident, 10, failed=True)
+        row = ledger.status(lines)[0]
+        self.assertEqual((row['spent'], row['left'], row['failed_calls']), (40, 0, 1))
+
+    def test_an_approval_file_missing_a_field_is_refused(self):
+        """An approval with no estimate exits 1 and leaves no ledger behind."""
+        with tempfile.TemporaryDirectory() as folder:
+            request = Path(folder) / 'approval.json'
+            request.write_text(json.dumps({'tool': 'runway', 'purpose': 'voice', 'unit': 'credits', 'answer': 'ok'}))
+            path = Path(folder) / 'ledger.json'
+            self.assertEqual(ledger.main(['approve', str(path), '--request', str(request)]), 1)
+            self.assertFalse(path.exists())
+
+    def test_the_ledger_file_round_trips(self):
+        """An approval written by one run is the line a later run spends against."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'video/ledger.json'
+            request = Path(folder) / 'approval.json'
+            request.write_text(json.dumps({'tool': 'runway', 'purpose': 'voice', 'estimate': 5,
+                                           'unit': 'credits', 'answer': 'ok, "go" $(ahead)'}))
+            self.assertEqual(ledger.main(['approve', str(path), '--request', str(request)]), 0)
+            self.assertEqual(ledger.load(path)[0]['answer'], 'ok, "go" $(ahead)')
+            self.assertEqual(ledger.main(['spend', str(path), '--id', '1', '--actual', '4']), 0)
+            self.assertEqual(ledger.status(ledger.load(path))[0]['left'], 1)
+
+
+class ShotTests(unittest.TestCase):
+    """A reference video is split at its cuts, and what changes inside a shot is listed apart."""
+
+    def test_cuts_become_shots_that_cover_the_whole_film(self):
+        """Two cuts in a six-second film make three shots with no gap and no overlap."""
+        found = shots.shots([2.0, 4.5], 6.0, 0.25)
+        self.assertEqual([(shot['start'], shot['end']) for shot in found], [(0.0, 2.0), (2.0, 4.5), (4.5, 6.0)])
+
+    def test_a_cut_that_would_leave_a_sliver_is_dropped(self):
+        """A flash frame scores as two cuts a few frames apart; the second is not a shot of its own."""
+        found = shots.shots([2.0, 2.1, 5.95], 6.0, 0.25)
+        self.assertEqual([shot['start'] for shot in found], [0.0, 2.0])
+
+    def test_pacing_reports_the_first_shot_and_the_cut_rate(self):
+        """The opening shot's length and the cuts per minute are what a new film's rhythm is set from."""
+        report = shots.pacing(shots.shots([1.0, 2.0, 3.0], 4.0, 0.25))
+        self.assertEqual((report['shots'], report['first_shot'], report['cuts_per_minute']), (4, 1.0, 45.0))
+
+    def test_a_change_is_below_the_cut_threshold_and_away_from_a_cut(self):
+        """A card entering is listed; the frames of a cut and a second frame of the same move are not."""
+        scores = [(1.0, 0.12), (1.1, 0.10), (2.0, 0.60), (2.05, 0.15), (3.5, 0.09)]
+        self.assertEqual(shots.changes(scores, 0.30, [2.0], 0.4), [1.0, 3.5])
+
+    def test_scores_are_read_with_their_times(self):
+        """The metadata filter prints the time on one line and the score on the next."""
+        text = ('frame:0    pts:100    pts_time:1.5\nlavfi.scene_score=0.412000\n'
+                'frame:1 pts:200 pts_time:3\nlavfi.scene_score=0.09\n')
+        self.assertEqual(shots.parse_scores(text), [(1.5, 0.412), (3.0, 0.09)])
+
+    @unittest.skipUnless(HAS_FFMPEG, 'ffmpeg is not installed')
+    def test_a_clip_of_three_plain_frames_has_two_cuts(self):
+        """Black, then white, then black, one second each: the cuts are found at one and two seconds."""
+        with tempfile.TemporaryDirectory() as folder:
+            clip, out, sheet = (Path(folder) / name for name in ('c.mp4', 'shots.json', 'sheet.jpg'))
+            parts = ''.join(f'color=c={colour}:s=160x284:r=10:d=1[v{i}];'
+                            for i, colour in enumerate(('black', 'white', 'black')))
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-filter_complex',
+                            parts + '[v0][v1][v2]concat=n=3:v=1[out]', '-map', '[out]', '-pix_fmt', 'yuv420p',
+                            str(clip)], check=True)
+            self.assertEqual(shots.main([str(clip), '--out', str(out), '--sheet', str(sheet)]), 0)
+            report = json.loads(out.read_text())
+            self.assertTrue(sheet.is_file())
+        self.assertEqual([shot['start'] for shot in report['shots']], [0.0, 1.0, 2.0])
+
+
+def trend_video(link, likes, account='a', **more):
+    """One row of a research sample, as the agent records it from a page."""
+    return {'link': link, 'account': account, 'platform': 'tiktok', 'likes': likes, **more}
+
+
+class TrendRankingTests(unittest.TestCase):
+    """The shortlist of a research run is decided by the numbers the pages showed, with its reasons."""
+
+    def test_counts_are_read_as_the_page_prints_them(self):
+        """A page shows 32.6K, 15,8 mil or 9,188 by its language; a hidden count is no number, never a zero."""
+        shown = ['32.6K', '2.7m', '9,188', '9.188', 140, '290 mil', '15,8 mil', '1,2 mi', None, '', 'hidden']
+        self.assertEqual([trends.count(value) for value in shown],
+                         [32600, 2700000, 9188, 9188, 140, 290000, 15800, 1200000, None, None, None])
+
+    def test_the_video_far_above_the_sample_ranks_first_and_says_why(self):
+        """Ten times the median likes is the reason given, in numbers, for the first place."""
+        sample = {'read_on': '2026-12-09', 'videos': [trend_video(f'v{n}', 1000, f'acc{n}') for n in range(5)]
+                  + [trend_video('big', '10K', 'star')]}
+        report = trends.rank(sample, top=2, floor=3, per_account=2)
+        first = report['ranking'][0]
+        self.assertEqual((first['link'], first['shortlisted']), ('big', True))
+        self.assertIn('likes 10.0x the sample median', first['reasons'])
+
+    def test_a_small_account_that_outperforms_its_size_is_noticed(self):
+        """Likes per follower lifts a video a raw count would bury."""
+        sample = {'read_on': '2026-12-09', 'videos': [
+            trend_video('giant', 5000, 'giant', followers='2M'), trend_video('mid', 4000, 'mid', followers='400K'),
+            trend_video('small', 3800, 'small', followers=1500), trend_video('other', 3500, 'other', followers='90K')]}
+        ranked = {row['link']: row for row in trends.rank(sample, 4, 2, 2)['ranking']}
+        self.assertGreater(ranked['small']['score'], ranked['mid']['score'])
+        self.assertTrue(any('per follower' in reason for reason in ranked['small']['reasons']))
+
+    def test_one_account_cannot_fill_the_shortlist(self):
+        """A pattern is what several creators share; three videos of one creator are one opinion."""
+        videos = [trend_video(f's{n}', 9000 - n, 'star') for n in range(3)] + [trend_video('x', 100, 'x')]
+        report = trends.rank({'read_on': '2026-12-09', 'videos': videos}, top=3, floor=1, per_account=2)
+        picked = [row['link'] for row in report['ranking'] if row['shortlisted']]
+        self.assertEqual(picked, ['s0', 's1', 'x'])
+
+    def test_off_subject_and_uncounted_videos_are_scanned_but_not_ranked(self):
+        """The report says how many were seen, how many were on the subject and how many had a number."""
+        videos = [trend_video('a', 500), trend_video('b', None), trend_video('c', 900, on_subject=False)]
+        report = trends.rank({'read_on': '2026-12-09', 'videos': videos}, 5, 30, 2)
+        sample = report['sample']
+        self.assertEqual((sample['scanned'], sample['on_subject'], sample['measured']), (3, 2, 1))
+        self.assertEqual([row['link'] for row in report['ranking']], ['a'])
+
+    def test_a_sample_under_the_floor_is_called_thin_and_fails(self):
+        """Six videos are examples, not a sample: the verdict says so and the command exits non-zero."""
+        with tempfile.TemporaryDirectory() as folder:
+            source, out = Path(folder) / 'sample.json', Path(folder) / 'ranked.json'
+            source.write_text(json.dumps({'read_on': '2026-12-09',
+                                          'videos': [trend_video(f'v{n}', 100 + n, f'a{n}') for n in range(6)]}))
+            with contextlib.redirect_stdout(io.StringIO()):
+                thin = trends.main(['rank', str(source), '--out', str(out)])
+                enough = trends.main(['rank', str(source), '--out', str(out), '--floor', '5'])
+            verdict = json.loads(out.read_text())['sample']['verdict']
+        self.assertEqual((thin, enough, verdict), (1, 0, 'enough'))
+
+    def test_opened_videos_are_ranked_apart_from_cards_only_seen(self):
+        """A card count alone cannot be weighed against a page with its date: once pages are opened, they rank."""
+        videos = [trend_video('seen', '9M'), trend_video('old', '5M', 'o', posted='2023-07-07'),
+                  trend_video('new', '1M', 'n', posted='2026-11-29')]
+        cards = trends.rank({'read_on': '2026-12-09', 'videos': videos[:1]}, 5, 1, 2)
+        pages = trends.rank({'read_on': '2026-12-09', 'videos': videos}, 5, 1, 2)
+        self.assertEqual((cards['ranked_on'], pages['ranked_on'], pages['sample']['measured']), ('cards', 'pages', 2))
+        self.assertEqual(sorted(row['link'] for row in pages['ranking']), ['new', 'old'])
+
+    def test_candidates_to_open_are_the_highest_cards_a_few_an_account(self):
+        """What gets opened next is decided by the card counts, skipping what is opened or off the subject."""
+        videos = [trend_video('a1', '9K', 'a'), trend_video('a2', '8K', 'a'), trend_video('a3', '7K', 'a'),
+                  trend_video('b1', 500, 'b'), trend_video('done', '1M', 'c', posted='2026-12-01'),
+                  trend_video('off', '2M', 'd', on_subject=False)]
+        self.assertEqual(trends.candidates({'videos': videos}, 3, 2), ['a1', 'a2', 'b1'])
+
+    def test_likes_per_play_counts_when_plays_are_the_measure(self):
+        """Two reels with the same plays are told apart by how many of the viewers liked them."""
+        found = trends.signals(trend_video('a', '50K', plays='1M'), 'plays', 500000, trends.datetime.date(2026, 12, 9))
+        self.assertEqual((found['lift'], found['likes_rate']), (2.0, 0.05))
+        self.assertNotIn('likes_rate', trends.signals(trend_video('a', '50K'), 'likes', 1, trends.datetime.date(2026, 12, 9)))
+
+    def test_plays_are_the_measure_only_when_every_video_shows_them(self):
+        """Mixing plays of one video with likes of another would compare two different things."""
+        both = [trend_video('a', 10, plays=900), trend_video('b', 20, plays='1.2K')]
+        mixed = both + [trend_video('c', 30)]
+        self.assertEqual((trends.base_name(both), trends.base_name(mixed)), ('plays', 'likes'))
+
+    def test_daily_reach_counts_from_the_day_it_was_posted(self):
+        """A video posted ten days before it was read with a thousand likes earns a hundred a day."""
+        found = trends.signals(trend_video('a', 1000, posted='2026-11-29', shares=50, saves=None),
+                               'likes', 500, trends.datetime.date(2026, 12, 9))
+        self.assertEqual((found['per_day'], found['lift'], found['shares_rate']), (100.0, 2.0, 0.05))
+        self.assertNotIn('saves_rate', found)
+
+
+class BrowserReaderTests(unittest.TestCase):
+    """The reader of the user's own browser opens platform pages only and runs fixed, read-only moves."""
+
+    def test_only_readable_pages_of_the_listed_platforms_open(self):
+        """A sign-in, message or settings path, another site, or a look-alike host is refused."""
+        yes = ['https://www.instagram.com/explore/tags/corrida/', 'https://www.tiktok.com/@a/video/1',
+               'https://www.youtube.com/shorts/abc', 'https://instagram.com/a/reels/']
+        no = ['https://www.instagram.com/accounts/login/', 'https://www.instagram.com/direct/inbox/',
+              'https://www.tiktok.com/login', 'https://www.tiktok.com/setting', 'http://www.tiktok.com/tag/a',
+              'https://evil.example/instagram.com/reel/x', 'https://notinstagram.com/reel/x', 'file:///etc/hosts']
+        self.assertEqual(([browser.allowed(url) for url in yes], [browser.allowed(url) for url in no]),
+                         ([True] * len(yes), [False] * len(no)))
+
+    def test_the_moves_never_touch_a_secret_or_the_network(self):
+        """What runs in the page is three fixed snippets: none reads a cookie, storage or a field, none sends."""
+        banned = ('cookie', 'storage', 'fetch', 'xmlhttp', 'password', '.value', '.click', 'submit', 'eval')
+        text = ' '.join(browser.SNIPPETS.values()).lower()
+        self.assertEqual((sorted(browser.SNIPPETS), [word for word in banned if word in text]),
+                         (['links', 'read', 'scroll'], []))
+
+    def test_a_browser_outside_the_list_is_refused(self):
+        """The application name is written into the AppleScript, so it comes from the fixed list only."""
+        self.assertIn('tell application "Brave Browser"', browser.script('open', 'Brave Browser'))
+        with self.assertRaises(ValueError):
+            browser.script('open', 'Finder" to delete every item --')
+
+    def test_a_sign_in_wall_and_a_challenge_are_told_apart(self):
+        """A sign-in page is for the user to pass; a challenge or a rate limit ends the reading."""
+        states = [browser.condition('https://www.instagram.com/accounts/login/?next=x'),
+                  browser.condition('https://www.instagram.com/challenge/123/'),
+                  browser.condition('https://www.tiktok.com/tag/a', 'Please try again later'),
+                  browser.condition('https://www.tiktok.com/tag/a', 'Ten running drills')]
+        self.assertEqual(states, ['signed_out', 'challenge', 'challenge', 'open'])
+
+    def test_video_links_are_listed_once_without_their_tracking(self):
+        """The same reel linked twice with different query strings is one video; a link off the platform is dropped."""
+        raw = json.dumps([['https://www.instagram.com/a/reel/X1/?igsh=abc', '290K'],
+                          ['https://www.instagram.com/a/reel/X1/', ''], ['https://evil.example/video/1', 'x'],
+                          ['https://www.tiktok.com/@b/video/9?lang=en', 'Hook  line\nhere']])
+        self.assertEqual(browser.video_links(raw), [
+            {'link': 'https://www.instagram.com/a/reel/X1/', 'card': '290K'},
+            {'link': 'https://www.tiktok.com/@b/video/9', 'card': 'Hook line here'}])
+
+    def test_reading_reports_the_switch_the_user_must_turn_on(self):
+        """With JavaScript from Apple Events off, the answer names that state instead of failing blind."""
+        def runner(command, **_):
+            if 'execute t javascript' in command[2]:
+                return subprocess.CompletedProcess(command, 1, '', 'Executing JavaScript through AppleScript is '
+                                                   'turned off. Allow JavaScript from Apple Events.')
+            return subprocess.CompletedProcess(command, 0, 'https://www.tiktok.com/tag/a\nA\nfalse\n', '')
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = browser.main(['read', '--browser', 'Brave Browser', '--tab', '7'], runner, lambda: 'Darwin')
+        self.assertEqual((code, json.loads(out.getvalue())['state']), (1, 'javascript_off'))
+
+    def test_a_page_behind_a_sign_in_is_reported_and_not_read(self):
+        """On a sign-in wall nothing is run in the page: the state goes back for the user to act on."""
+        calls = []
+
+        def runner(command, **_):
+            calls.append(command[2])
+            return subprocess.CompletedProcess(command, 0,
+                                               'https://www.instagram.com/accounts/login/\nLogin\nfalse\n', '')
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = browser.main(['links', '--browser', 'Brave Browser', '--tab', '7'], runner, lambda: 'Darwin')
+        self.assertEqual((code, json.loads(out.getvalue())['state'], len(calls)), (0, 'signed_out', 1))
+
+    def test_another_system_is_told_the_reader_is_macos_only(self):
+        """AppleScript does not exist elsewhere; the caller falls back to the session's own browser tools."""
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = browser.main(['list'], subprocess.run, lambda: 'Linux')
+        self.assertEqual((code, json.loads(out.getvalue())['state']), (1, 'unsupported'))
+
+
+class EffectsCatalogueTests(unittest.TestCase):
+    """An effect can be promised only from a row that says what it needs and where it is described."""
+
+    def setUp(self):
+        """The index rows of the catalogue, and the headings of each family reference."""
+        self.rows = ROW.findall((EFFECTS / 'SKILL.md').read_text())
+        self.headings = {path.stem: re.findall(r'^### ([a-z0-9-]+)$', path.read_text(), re.M)
+                         for path in (EFFECTS / 'references').glob('*.md')}
+
+    def test_the_index_is_found_and_names_each_effect_once(self):
+        """A pattern that matched nothing would make the rules below vacuous."""
+        names = [name for name, _, _, _ in self.rows]
+        self.assertGreater(len(names), 40)
+        self.assertEqual(len(names), len(set(names)))
+
+    def test_every_indexed_effect_is_described_in_its_family_reference(self):
+        """A row whose family file has no heading of that name sends the reader nowhere."""
+        missing = [name for name, family, _, _ in self.rows if name not in self.headings.get(family, [])]
+        self.assertEqual(missing, [])
+
+    def test_every_described_effect_is_in_the_index(self):
+        """An entry outside the index has no stated need, so it could be promised unasked."""
+        indexed = {(family, name) for name, family, _, _ in self.rows}
+        described = {(family, name) for family, names in self.headings.items() for name in names}
+        self.assertEqual(described - indexed, set())
+
+    def test_every_row_states_a_known_need_and_state(self):
+        """The need decides whether the user is asked first; an unknown word decides nothing."""
+        for name, _, needs, state in self.rows:
+            self.assertIn(needs, {'local', 'matte', 'generated', 'choice'}, name)
+            self.assertIn(state, {'proven', 'recipe'}, name)
+
+    def test_every_entry_says_what_it_needs(self):
+        """Each described effect carries its own Needs line, agreeing with the index on the class."""
+        for path in (EFFECTS / 'references').glob('*.md'):
+            for entry in re.split(r'^### ', path.read_text(), flags=re.M)[1:]:
+                name = entry.split('\n', 1)[0]
+                stated = re.search(r'^- \*\*Needs:\*\* ([a-z]+)', entry, re.M)
+                self.assertIsNotNone(stated, f'{path.name}: {name} has no Needs line')
+                indexed = next(needs for row, _, needs, _ in self.rows if row == name)
+                self.assertEqual(stated.group(1), indexed, f'{path.name}: {name}')
+
+
+if __name__ == '__main__':
+    unittest.main()

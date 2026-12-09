@@ -1,0 +1,197 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Brand";
+      font-weight: 800;
+      src: url("assets/fonts/brand.ttf");
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Brand";
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    /* The backdrop is a small pre-blurred copy of the footage: a CSS blur on full-size video costs render time on every frame. */
+    .scene-backdrop {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    .scene-backdrop video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* Everything a viewer reads sits between 269 and 1248 px down: the platform draws its own interface outside that band. */
+    .scene-tile {
+      position: absolute;
+      left: 560px;
+      top: 280px;
+      width: 450px;
+      height: 480px;
+      border-radius: 56px;
+      overflow: hidden;
+      border: 5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+    }
+    .scene-tile video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* The iPhone frame. 374 by 812 keeps a phone recording's own proportions inside the 12 px bezel. */
+    .scene-phone {
+      position: absolute;
+      left: 110px;
+      top: 280px;
+      width: 374px;
+      height: 812px;
+      border-radius: 58px;
+      padding: 12px;
+      background: #0b0b0f;
+      box-shadow:
+        0 0 0 3px #3a3a44,
+        0 30px 80px rgba(0, 0, 0, 0.55);
+    }
+    .scene-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 46px;
+      overflow: hidden;
+      background: #000000;
+    }
+    .scene-screen video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    /* The island of the iPhone frame. A simulator recording leaves this spot empty; delete the
+       element when the recording already shows the island. */
+    .scene-island {
+      position: absolute;
+      left: 50%;
+      top: 11px;
+      width: 104px;
+      height: 30px;
+      margin-left: -52px;
+      border-radius: 15px;
+      background: #000000;
+    }
+
+    .glass {
+      position: absolute;
+      border: 2px solid rgba(255, 255, 255, 0.34);
+      border-radius: 36px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 45%), rgba(255, 255, 255, 0.11);
+      -webkit-backdrop-filter: blur(26px);
+      backdrop-filter: blur(26px);
+      box-shadow: 0 16px 60px rgba(0, 0, 0, 0.3);
+    }
+    #scene-card {
+      left: 560px;
+      top: 790px;
+      width: 450px;
+      height: 190px;
+      padding: 26px 30px;
+    }
+    .scene-kicker {
+      font-size: 28px;
+      letter-spacing: 3px;
+      color: var(--kicker);
+    }
+    .scene-big {
+      font-size: 62px;
+      line-height: 70px;
+    }
+    .scene-small {
+      font-size: 29px;
+      color: var(--soft);
+    }
+
+    /* A zero-size anchor puts the ring's centre on the tapped point, whatever the ring's size. */
+    #scene-tap {
+      position: absolute;
+      left: 297px;
+      top: 820px;
+      width: 0;
+      height: 0;
+    }
+    #scene-tap-ring {
+      position: absolute;
+      left: -44px;
+      top: -44px;
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      border: 6px solid var(--accent);
+    }
+  </style>
+  <div id="root" data-composition-id="scene" data-width="1080" data-height="1920">
+    <div class="scene-backdrop" data-layout-ignore>
+      <video
+        id="scene-back"
+        class="clip"
+        data-start="0"
+        data-duration="6"
+        data-track-index="0"
+        muted
+        playsinline
+        src="assets/backdrop.mp4"
+      ></video>
+    </div>
+    <div class="scene-tile">
+      <video
+        id="scene-face"
+        class="clip"
+        data-start="0"
+        data-duration="6"
+        data-track-index="1"
+        muted
+        playsinline
+        src="assets/face.mp4"
+      ></video>
+    </div>
+    <div class="scene-phone" id="scene-phone">
+      <div class="scene-screen">
+        <video
+          id="scene-app"
+          class="clip"
+          data-start="0"
+          data-duration="6"
+          data-track-index="2"
+          muted
+          playsinline
+          src="assets/app.mp4"
+        ></video>
+        <div class="scene-island" data-layout-ignore></div>
+      </div>
+    </div>
+    <div id="scene-card" class="glass clip" data-start="0.8" data-duration="5.2" data-track-index="3">
+      <div class="scene-kicker">KICKER</div>
+      <div class="scene-big">the point</div>
+      <div class="scene-small">in one short line</div>
+    </div>
+    <div id="scene-tap" class="clip" data-start="2.2" data-duration="0.7" data-track-index="4">
+      <div id="scene-tap-ring"></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#scene-phone", { x: -620 }, { x: 0, duration: 0.55, ease: "back.out(1.2)" }, 0.1);
+    tl.fromTo("#scene-card", { x: 90, opacity: 0 }, { x: 0, opacity: 1, duration: 0.45, ease: "back.out(1.4)" }, 0.8);
+    tl.fromTo(
+      "#scene-tap-ring",
+      { scale: 0.4, opacity: 1 },
+      { scale: 1.5, opacity: 0, duration: 0.6, ease: "power2.out" },
+      2.2,
+    );
+    tl.set("#root", {}, 6);
+    window.__timelines["scene"] = tl;
+  </script>
+</template>
