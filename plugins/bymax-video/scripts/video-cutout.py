@@ -195,33 +195,32 @@ def leak_report(counts):
 
 
 def boxes(track, times, width, height):
-    """Where to look closely: per region, a crop around each tracked joint at each time.
+    """Where to look closely: per region and per time, a crop around each tracked joint.
 
-    Without a track file, or with one that holds none of these joints at any of the times,
-    the regions are the top, middle and bottom thirds of the frame's central half, which
-    is where a standing person's head, hands and feet usually are.
+    At a time the track holds none of a region's joints, with no track at all included, the
+    crop is that region's third of the frame's central half, which is where a standing
+    person's head, hands and feet usually are: the track cannot tell a part that is out
+    of the shot from one the pose lost, so no part goes unseen.
     """
     scale = width / 1080
     third = height // 3
-    fixed = {name: [(time, (width // 2, third, width // 4, top)) for time in times]
-             for name, top in (('head', 0), ('hands', third), ('feet', height - third))}
-    if not track:
-        return fixed
+    tops = {'head': 0, 'hands': third, 'feet': height - third}
+    frames = (track or {}).get('frames', [])
     found = {}
-    frames = track.get('frames', [])
     for name, (joints, wide, high) in REGIONS.items():
         w, h = int(wide * scale) // 2 * 2, int(high * scale) // 2 * 2
         cells = []
         for time in times:
             frame = min(frames, key=lambda f: abs(f.get('t', 0) - time)) if frames else {}
-            for joint in joints:
-                point = frame.get('joints', {}).get(joint)
-                if point:
-                    x = min(max(int(point[0] * width) - w // 2, 0), width - w)
-                    y = min(max(int(point[1] * height) - h // 2, 0), height - h)
-                    cells.append((time, (w, h, x, y)))
+            points = [point for point in (frame.get('joints', {}).get(joint) for joint in joints) if point]
+            if not points:
+                cells.append((time, (width // 2, third, width // 4, tops[name])))
+            for point in points:
+                x = min(max(int(point[0] * width) - w // 2, 0), width - w)
+                y = min(max(int(point[1] * height) - h // 2, 0), height - h)
+                cells.append((time, (w, h, x, y)))
         found[name] = cells
-    return found if any(found.values()) else fixed
+    return found
 
 
 def sheet_command(footage, cutout, time, crop, out):
@@ -268,8 +267,6 @@ def audit(footage, cutout, folder, track, runner):
     times = [index / fps for index in range(0, len(shares), step)][:AUDIT_FRAMES][::2]
     found['sheets'], found['unwritten'] = [], []
     for name, cells in boxes(track, times, width, height).items():
-        if not cells:
-            continue
         rows = []
         for index, (time, crop) in enumerate(cells):
             row = folder / f'.{name}-{index}.png'

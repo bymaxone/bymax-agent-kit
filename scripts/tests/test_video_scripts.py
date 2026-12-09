@@ -738,7 +738,17 @@ class PersonCutoutTests(unittest.TestCase):
         found = cutout.boxes(track, [0.0], 1080, 1920)
         self.assertEqual(found['head'], [(0.0, (200, 200, 440, 92))])
         self.assertEqual(found['hands'], [(0.0, (190, 160, 890, 880))])
-        self.assertEqual(found['feet'], [])
+        self.assertEqual(found['feet'], [(0.0, (540, 640, 270, 1280))])
+
+    def test_a_moment_the_track_lost_a_part_in_shows_its_fixed_third(self):
+        """Scenario: a hand tracked at one moment and lost at the next. Rule: every sampled moment is shown for every part."""
+        track = {'frames': [{'t': 0.0, 'joints': {'left_hand_joint': [0.5, 0.5], 'right_hand_joint': [0.6, 0.5]}},
+                            {'t': 1.0, 'joints': {'head_joint': [0.5, 0.1]}}, {'t': 2.0}]}
+        found = cutout.boxes(track, [0.0, 1.0, 2.0], 1080, 1920)
+        self.assertEqual([time for time, _ in found['hands']], [0.0, 0.0, 1.0, 2.0])
+        self.assertEqual(found['hands'][2:], [(1.0, (540, 640, 270, 640)), (2.0, (540, 640, 270, 640))])
+        self.assertEqual([time for time, _ in found['head']], [0.0, 1.0, 2.0])
+        self.assertEqual(cutout.boxes(track, [], 1080, 1920), {'head': [], 'hands': [], 'feet': []})
 
     def test_without_a_track_the_sheets_show_fixed_thirds(self):
         """Scenario: no track file. Three regions are still written, one row per moment."""
@@ -850,12 +860,24 @@ class PersonCutoutTests(unittest.TestCase):
                 self.assertEqual(text.count('look at '), 3)
                 self.assertEqual(cutout.boxes(track, [0.0, 0.5], 1080, 1920), cutout.boxes(None, [0.0, 0.5], 1080, 1920))
 
-    def test_a_part_the_shot_does_not_show_is_not_a_missing_sheet(self):
-        """Scenario: a track with a head and no hands or feet (a close shot). One sheet, nothing missing, exit 0."""
+    def test_a_part_with_no_moment_to_show_is_reported_and_not_skipped(self):
+        """Scenario: a part comes back with no crop at all. Rule: the audit says so and fails, whatever the numbers."""
+        thirds = cutout.boxes(None, [0.0], 12, 10)
+        with mock.patch.object(cutout, 'boxes', lambda *_: {**thirds, 'hands': []}):
+            status, saved, text = self.run_audit(lambda command: None)
+        self.assertEqual((status, saved['unwritten']), (1, ['hands']))
+        self.assertIn('the hands sheet could not be written', text)
+
+    def test_a_part_the_track_lost_is_looked_at_on_its_fixed_third(self):
+        """Scenario: a track with a head and no hand or foot. Rule: a pose that lost a hand must not take its sheet with it."""
         track = {'frames': [{'t': 0.0, 'joints': {'head_joint': [0.5, 0.3]}}]}
         status, saved, _ = self.run_audit(lambda command: None, track)
         self.assertEqual((status, saved['unwritten']), (0, []))
-        self.assertEqual([Path(sheet).name for sheet in saved['sheets']], ['audit-head.jpg'])
+        self.assertEqual(sorted(Path(sheet).name for sheet in saved['sheets']),
+                         ['audit-feet.jpg', 'audit-hands.jpg', 'audit-head.jpg'])
+        found, fixed = cutout.boxes(track, [0.0], 1080, 1920), cutout.boxes(None, [0.0], 1080, 1920)
+        self.assertEqual((found['hands'], found['feet']), (fixed['hands'], fixed['feet']))
+        self.assertNotEqual(found['head'], fixed['head'])
 
     def test_a_sampling_rate_that_is_not_above_zero_is_refused_before_anything_runs(self):
         """Scenario: track --fps -1, 0, nan, inf. A negative rate would step backwards through the footage forever."""
