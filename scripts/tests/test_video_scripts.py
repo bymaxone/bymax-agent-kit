@@ -763,7 +763,7 @@ class PersonCutoutTests(unittest.TestCase):
         return status, saved, out.getvalue()
 
     def test_a_clean_cut_out_with_every_sheet_written_passes(self):
-        """Scenario: the numbers pass and the three sheets exist. Exit 0, each sheet named once."""
+        """Scenario: the numbers pass and the sheets exist. Exit 0, each sheet named once."""
         status, saved, text = self.run_audit(lambda command: None)
         self.assertEqual((status, len(saved['sheets']), saved['unwritten']), (0, 3, []))
         self.assertEqual(text.count('look at '), 3)
@@ -812,7 +812,7 @@ class PersonCutoutTests(unittest.TestCase):
         self.assertIn('guard rate.isFinite, rate > 0', program)
 
     def test_a_scene_size_that_cannot_be_read_is_refused_before_anything_runs(self):
-        """Scenario: track --scene 1080 or 0x1920. The footage is not tracked for a form that cannot be printed."""
+        """Scenario: track --scene is not a size. The footage is not tracked for a form that cannot be printed."""
         ran = []
 
         def run(command, **_):
