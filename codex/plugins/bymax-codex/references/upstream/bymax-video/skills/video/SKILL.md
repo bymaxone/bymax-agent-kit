@@ -47,9 +47,12 @@ is spent and nothing is dropped without the user knowing.
 5. **Brief before production.** No narration is generated, no clip is
    rendered and no credit is spent before the user approved the brief
    (`references/brief.md`). A change after approval updates the brief first.
-6. **Measured, or it is not delivered.** The final file passes the delivery
-   check, and the report says what was measured, what a machine cannot judge
-   and what you did not verify. You do not hear audio: loudness is a number
+6. **Measured and audited, or it is not delivered.** The final file passes
+   the delivery check, every picture made for it was audited at full size
+   before it went in (hands, feet, outlines, faces, text, flicker:
+   `/bymax-video:generate`, `references/picture-audit.md`), and the film's
+   own close-ups were read. The report says what was measured, what a machine
+   cannot judge and what you did not verify. You do not hear audio: loudness is a number
    you measured, how it sounds is the user's to confirm.
 
 ## What you never do
@@ -148,9 +151,12 @@ Announce each stage in one line as you enter it.
 3. **Interview.** Ask only what is still open (`references/interview.md`).
    Some questions are asked in every film, because no request settles them
    by silence: the call to action and the last screen, the length, the
-   backdrop and how soft it is, the voice and its model, the cover.
-   With the answers, pick the effects from the catalogue: invoke
-   `/bymax-video:effects` with the effect names and read what each one needs.
+   backdrop and how soft it is, the effects, the voice and its model, how a
+   recorded voice is treated, the cover.
+   The effects are proposed by you: once the film's shape is known, read the
+   catalogue (`/bymax-video:effects`) and show an effects plan, one row per
+   beat with the effect you suggest, why, the alternatives and what each
+   needs. The user approves the plan or changes rows before the brief.
 4. **Permission.** One question that lists every paid or external use the
    film now calls for, each with what it is for, the estimate, what leaves
    the machine, and what happens to the film if it is refused

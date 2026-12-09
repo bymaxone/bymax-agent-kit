@@ -100,3 +100,54 @@
 - **Start from:** `ascii-render-pass`, `ascii-trail-reveal`.
 - **Watch:** on footage of a person keep the cell small enough that the face
   reads, and hold it under two seconds.
+
+### halftone-collage
+
+- **Shows:** the room replaced by printed paper: a dot screen over a warm
+  stock with flat blocks of colour, the person standing on it in black and
+  white.
+- **Build:** the paper is one element: a `radial-gradient` repeated with
+  `background-size` for the dots over a flat colour, with absolutely placed
+  blocks. It is revealed between the footage and the cut-out by a
+  `clip-path: circle()` that grows from behind the person.
+- **Needs:** matte.
+- **Template:** `starter/effects/collage.html` of `/bymax-video:compose`.
+- **Watch:** it pairs with `scribble-outline` and `ransom-letters`; on its
+  own it is a `background-swap` with paper for a plate.
+
+### neon-sign
+
+- **Shows:** glowing words on the wall behind the person, switching on
+  with a flicker, and a call to action inside a hand-drawn glowing outline.
+- **Build:** the sign is text in a stage with `perspective`, turned to the
+  wall's angle (`rotateY`), with three stacked `text-shadow` glows; it sits
+  under the cut-out so the person covers part of it. Switching on is five
+  short opacity tweens, written out. The outline is one SVG path, slightly
+  uneven, drawn with `stroke-dashoffset`.
+- **Needs:** choice. Over the footage it is local; behind the person it
+  needs a matte.
+- **Template:** `starter/effects/neon-sound.html` of `/bymax-video:compose`.
+- **Watch:** the sign stays on the wall only while the camera does not
+  move: on a locked shot. Dim the footage so the glow has something to
+  light.
+
+### accent-swap
+
+- **Shows:** every accent on screen changing colour at once, on one word.
+- **Build:** one tween at one time over each accented property (`color`,
+  `stroke`, the glow), all to the second colour.
+- **Needs:** local.
+- **Template:** `starter/effects/neon-sound.html` of `/bymax-video:compose`.
+- **Watch:** both colours come from the brand kit. Black-and-white footage
+  makes the swap read; over colour footage it is lost.
+
+### projected-text
+
+- **Shows:** lines of text lying on a surface of the shot (a desk, a
+  floor, a wall), scrolling along it.
+- **Build:** a block of lines in a stage with `perspective`, tilted to the
+  surface's plane (`rotateX` for a floor or a desk), moved along its own
+  axis; a mask fades the far edge.
+- **Needs:** local.
+- **Watch:** it holds only on a locked shot whose surface is clear. Hands
+  that cross it need a matte, or keep the text beside them.

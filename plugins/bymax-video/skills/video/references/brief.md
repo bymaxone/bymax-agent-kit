@@ -30,10 +30,13 @@ downstream builds what the brief says and nothing else.
    | Hook | 0.0–4.3 | presenter full screen, headline "…" | `kinetic-title`, `punch-in` | local |
 
    The "Needs" column uses the catalogue's words: `local`, `matte`,
-   `generated`. Every effect the user asked for appears in a row, or in
+   `generated`. The "Effect" column is the effects plan the user approved in
+   the interview, row for row; a brief never introduces an effect the user
+   has not seen. Every effect the user asked for appears in a row, or in
    section 7.
 6. **Sound.** Whose voice and how it is produced, music, sound effects, the
-   loudness target.
+   loudness target. For recorded speech: the measured speech level, room
+   level and gap, the treatment chosen, and the same three numbers after it.
 7. **Tools and cost.** One row per tool: reachable or not, what it does in
    this film, the estimate and the balance, what was approved. Then **every
    effect that will not be made as asked**, with the reason and what replaces

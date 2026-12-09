@@ -1,6 +1,6 @@
 ---
 name: effects
-description: 'The catalogue of video effects the bymax-video skills can build, with what each one needs before it can be promised: nothing but the local engine, a cut-out of the person from their background, or a paid generation. Covers captions and type (word captions, kinetic titles, strike-through, text behind the person), the presenter (jump cuts, punch-ins, face tile, split screen, layered parallax, rack focus, dolly zoom, disintegration), product and interface (phone frame, tap marker, cursor, chat, keyboard, incoming call, file drop, comment, post wall), data and explainers (counters, gauge, receipt, audio meter, timeline, map, isometric plan, callouts, before and after, 3D logo) and texture (glass, silent film, newspaper, torn paper, shockwave, ASCII). Invoke it to list the catalogue, to look up effects by name, or to learn how to build one. Triggers: "which effects", "list the video effects", "how do I do text behind the person", "quais efeitos", "lista de efeitos", "efeito de texto atrás", "/bymax-video:effects".'
+description: 'The catalogue of video effects the bymax-video skills can build, with what each one needs before it can be promised: nothing but the local engine, a cut-out of the person from their background, or a paid generation. Covers captions and type (word captions, kinetic titles, strike-through, text behind the person), the presenter (jump cuts, punch-ins, face tile, split screen, glass box, panel rail, background swap, icon ring, parallax, rack focus, dolly zoom), product and interface (phone frame, tap marker, cursor, chat, voice message, checklist, keyboard, incoming call, file drop, comment, post wall), data and explainers (counters, gauge, receipt, audio meter, timeline, map, isometric plan, callouts, before and after, 3D logo) and texture (glass, silent film, newspaper, torn paper, shockwave, ASCII). Invoke it to list the catalogue, to look up effects by name, or to learn how to build one. Triggers: "which effects", "list the video effects", "how do I do text behind the person", "quais efeitos", "lista de efeitos", "efeito de texto atrás", "/bymax-video:effects".'
 user-invocable: true
 argument-hint: "[list | <effect name> ...]"
 allowed-tools:
@@ -20,7 +20,7 @@ and the user is told before, never after.
 | Needs | Meaning | Before promising it |
 | --- | --- | --- |
 | `local` | Built in the render engine or with ffmpeg from material already in the film. Free. | Nothing to ask beyond the effect itself. |
-| `matte` | Needs the person separated from their background on every frame. | Ask which way: the engine's local model (free, private, slow: about two frames a second at 1080p on a CPU, plus a one-time model download of about 170 MB), or a provider's background removal (paid, uploads the footage). |
+| `matte` | Needs the person separated from their background on every frame. | Ask which way (`/bymax-video:generate`, "A person cut out of footage"): on a Mac, the kit's own cut-out (free, private, nothing to install); elsewhere the engine's local model (free, private, slow, with a one-time download of about 170 MB); or a provider's background removal (paid, uploads the footage). Whichever is used, the cut-out passes its audit (numbers and the head, hands and feet sheets) before a scene uses it. |
 | `generated` | Needs an image, a clip, a voice or a sound made by a paid provider. | The connector must be reachable, and the use approved with its estimate (`/bymax-video:video`, `references/tool-access.md`). |
 | `choice` | Has a free form and a richer form that needs a cut-out or a generation. The entry says which is which. | Ask which form, with what the richer one needs. |
 
@@ -46,7 +46,10 @@ approve the cost, take the free form or a named substitute, or leave it out).
 | `title-zoom` | type | local | recipe |
 | `typed-text` | type | local | recipe |
 | `side-list` | type | local | recipe |
-| `text-behind-subject` | type | matte | recipe |
+| `text-behind-subject` | type | matte | proven |
+| `text-orbit` | type | choice | proven |
+| `depth-words` | type | choice | proven |
+| `ransom-letters` | type | local | proven |
 | `jump-cut` | presenter | local | recipe |
 | `punch-in` | presenter | local | recipe |
 | `face-tile` | presenter | local | proven |
@@ -58,6 +61,19 @@ approve the cost, take the free form or a named substitute, or leave it out).
 | `dolly-zoom` | presenter | matte | recipe |
 | `orbit` | presenter | choice | recipe |
 | `disintegration` | presenter | matte | recipe |
+| `glass-box` | presenter | local | proven |
+| `panel-rail` | presenter | local | proven |
+| `split-compare` | presenter | local | proven |
+| `background-swap` | presenter | matte | recipe |
+| `icon-ring` | presenter | choice | recipe |
+| `scribble-outline` | presenter | matte | proven |
+| `poster-band` | presenter | matte | proven |
+| `halo` | presenter | matte | proven |
+| `pose-skeleton` | presenter | local | proven |
+| `face-brackets` | presenter | local | proven |
+| `pinned-tag` | presenter | local | proven |
+| `object-burst` | presenter | choice | proven |
+| `hologram-panel` | presenter | matte | recipe |
 | `scene-swap` | presenter | generated | recipe |
 | `phone-frame` | interface | local | proven |
 | `tap-marker` | interface | local | proven |
@@ -70,6 +86,13 @@ approve the cost, take the free form or a named substitute, or leave it out).
 | `comment-card` | interface | local | recipe |
 | `post-wall` | interface | local | recipe |
 | `app-icons` | interface | local | recipe |
+| `voice-message` | interface | local | proven |
+| `task-checklist` | interface | local | proven |
+| `prompt-chip` | interface | local | proven |
+| `image-stack` | interface | local | proven |
+| `video-card` | interface | local | proven |
+| `icon-badge` | interface | local | proven |
+| `selection-box` | interface | local | proven |
 | `cta-button` | interface | local | recipe |
 | `counter` | data | local | recipe |
 | `gauge` | data | local | recipe |
@@ -85,6 +108,7 @@ approve the cost, take the free form or a named substitute, or leave it out).
 | `storyboard-cards` | data | local | recipe |
 | `script-page` | data | local | recipe |
 | `logo-3d` | data | local | recipe |
+| `sound-ring` | data | choice | proven |
 | `glass-card` | texture | local | proven |
 | `progress-bar` | texture | local | proven |
 | `end-card` | texture | local | proven |
@@ -95,10 +119,27 @@ approve the cost, take the free form or a named substitute, or leave it out).
 | `torn-paper` | texture | local | recipe |
 | `shockwave` | texture | local | recipe |
 | `ascii-portrait` | texture | local | recipe |
+| `halftone-collage` | texture | matte | proven |
+| `neon-sign` | texture | choice | proven |
+| `accent-swap` | texture | local | proven |
+| `projected-text` | texture | local | recipe |
 
 Each effect is described in `references/<family>.md` under a heading with its
 name: what the viewer sees, how it is built, what it needs, a registry item
 to start from when one exists, and what goes wrong.
+
+## Templates
+
+An entry with a **Template** line has a scene that was rendered and checked,
+kept in the starter of `/bymax-video:compose` under `starter/effects/`. A
+film that uses the effect starts from that file and changes its words, its
+times, its colours and its assets, never its motion or its layering: that
+is what makes the effect come out the same in every film. One file often
+holds two or three effects that are used together.
+
+Effects that follow the person (a band around the body, a skeleton, a tag
+on the hand) read positions from a **track file** made once from the
+footage before the render (`/bymax-video:generate`, "Tracking a person").
 
 ## Using the catalogue
 

@@ -12,7 +12,10 @@ Usage: video-check.py <video> [--width 1080] [--height 1920] [--fps 30]
                       [--lufs -14] [--tolerance 1.0] [--peak -1.0]
                       [--min-duration S] [--max-duration S]
                       [--sheet <sheet.jpg>] [--every 2.0] [--json] [--audio-only]
-                      [--allow-empty]
+                      [--closeups <folder>] [--closeup-every 3.0] [--allow-empty]
+`--closeups` writes the upper and the lower half of the frame at full size, each beside
+the same half one frame later, every `--closeup-every` seconds: what the sheet is too
+small to show (an outline, a hand, small text) and what flickers between two frames.
 `--allow-empty` accepts a film that leaves a third of the frame flat on purpose.
 `--audio-only` measures a mix that has no picture: only the audio rows are checked.
 Exit status: 0 when every check passes, 1 when one fails, 2 when the file cannot be read.
@@ -20,6 +23,7 @@ Exit status: 0 when every check passes, 1 when one fails, 2 when the file cannot
 import argparse
 import json
 import math
+import pathlib
 import re
 import subprocess
 import sys
@@ -177,8 +181,38 @@ def measure(video, runner=subprocess.run):
     return facts
 
 
+def closeup_times(duration, every):
+    """The moments looked at closely: the middle of each stretch of `every` seconds."""
+    count = max(int(duration / every), 1)
+    return [round(min((index + 0.5) * every, max(duration - 0.1, 0)), 3) for index in range(count)]
+
+
+def closeup_command(video, out, time, half, height):
+    """One close-up: the upper or the lower half of the frame at full size, beside the same half one frame later.
+
+    The sheet shrinks a frame to a quarter of its width, which hides an outline, a hand
+    and small text. Two neighbouring frames side by side show what flickers.
+    """
+    top = 0 if half == 'upper' else height // 2
+    return ['ffmpeg', '-v', 'error', '-y', '-ss', f'{time:.3f}', '-i', str(video), '-vf',
+            f'crop=iw:{height // 2}:0:{top},tile=2x1', '-frames:v', '1', '-q:v', '3', str(out)]
+
+
+def write_closeups(video, folder, facts, every, runner):
+    """Write the close-ups into `folder` and return their paths."""
+    folder = pathlib.Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    written = []
+    for time in closeup_times(facts['duration'], every):
+        for half in ('upper', 'lower'):
+            out = folder / f'closeup-{time:07.3f}-{half}.jpg'
+            if runner(closeup_command(video, out, time, half, facts['height']), check=False).returncode == 0:
+                written.append(str(out))
+    return written
+
+
 def main(argv=None, runner=subprocess.run):
-    """Measure, print the verdicts, write the sheet when asked."""
+    """Measure, print the verdicts, write the sheet and the close-ups when asked."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('video')
     parser.add_argument('--width', type=int, default=1080)
@@ -191,6 +225,8 @@ def main(argv=None, runner=subprocess.run):
     parser.add_argument('--max-duration', type=float)
     parser.add_argument('--sheet')
     parser.add_argument('--every', type=float, default=2.0)
+    parser.add_argument('--closeups', help='folder for full-size halves of the frame, two neighbouring frames each')
+    parser.add_argument('--closeup-every', type=float, default=3.0)
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--audio-only', action='store_true')
     parser.add_argument('--allow-empty', action='store_true')
@@ -202,11 +238,16 @@ def main(argv=None, runner=subprocess.run):
     rows = verdicts(facts, want)
     if want.sheet and facts['has_picture']:
         runner(sheet_command(want.video, want.sheet, want.every, facts['duration']), check=False)
+    closeups = []
+    if want.closeups and facts['has_picture']:
+        closeups = write_closeups(want.video, want.closeups, facts, max(want.closeup_every, 0.2), runner)
     if want.json:
-        print(json.dumps({'facts': facts, 'checks': rows}, indent=2))
+        print(json.dumps({'facts': facts, 'checks': rows, 'closeups': closeups}, indent=2))
     else:
         for row in rows:
             print(f"{'PASS' if row['ok'] else 'FAIL'}  {row['check']}: {row['detail']}")
+        if closeups:
+            print(f'LOOK  {len(closeups)} close-up(s) in {want.closeups}: every one is read before delivery')
     return 0 if all(row['ok'] for row in rows) else 1
 
 

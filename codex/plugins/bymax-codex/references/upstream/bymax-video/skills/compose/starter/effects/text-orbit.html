@@ -1,0 +1,82 @@
+<template>
+  <!--
+    Effect scene: text-orbit, depth-words and text-behind-subject.
+    Rendered and checked on the pinned engine as a 4 to 4.5 s scene at 1080x1920.
+    To use it: copy this file to the film's compositions/ folder, give the root a
+    data-composition-id that is unique in the film and register the timeline under the
+    same id, prefix nothing else (the ids here are already prefixed). Then change only
+    the words in the markup, the times in the timeline (to the film's word times), the
+    colours, and the assets: assets/take.mp4 is the footage, assets/person.webm its cut-out.
+    The TRACK line holds a resting pose until it is replaced with the footage's own.
+    The motion, the layering and the order of the tweens are the effect: leave them.
+  -->
+  <style>
+    @font-face { font-family: "Brand"; font-weight: 800; src: url("assets/fonts/brand.ttf"); }
+    #root { position: absolute; inset: 0; font-family: "Brand"; font-weight: 800; color: #fff; background: #0a0a0c; overflow: hidden; }
+    .lay { position: absolute; inset: 0; }
+    .lay video { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+    
+    #ob-plate, #ob-cut { filter: grayscale(1) contrast(1.05); }
+    #ob-plate { filter: grayscale(1) brightness(0.62); }
+    .ob-g { position: absolute; left: 0; top: 0; width: 100px; margin-left: -50px; text-align: center; font-size: 100px; line-height: 100px; color: #ff6a2b; will-change: transform; }
+    .ob-w { position: absolute; font-family: Menlo, monospace; font-weight: 700; font-size: 30px; letter-spacing: 4px; color: rgba(255,255,255,0.78); }
+    .ob-w.hot { color: #ff6a2b; }
+    #ob-head { position: absolute; left: 0; top: 560px; width: 1080px; text-align: center; font-size: 330px; line-height: 300px; color: #ff6a2b; opacity: 0; }
+
+  </style>
+  <div id="root" data-composition-id="orbit" data-width="1080" data-height="1920">
+    <div class="lay" id="ob-plate" data-layout-ignore><video id="ob-vp" class="clip" data-start="0" data-duration="4" data-track-index="1" muted playsinline src="assets/take.mp4"></video></div>
+    <div class="lay" id="ob-far" data-layout-ignore></div>
+    <div class="lay" id="ob-back" data-layout-ignore></div>
+    <div id="ob-head" data-layout-ignore>JUST<br />WORDS</div>
+    <div class="lay" id="ob-cut" data-layout-ignore><video id="ob-vc" class="clip" data-start="0" data-duration="4" data-track-index="2" muted playsinline src="assets/person.webm"></video></div>
+    <div class="lay" id="ob-front" data-layout-ignore></div>
+    <div class="lay" id="ob-near" data-layout-ignore></div>
+  </div>
+  <script>
+    // TRACK: replace this line with the one `video-cutout.py track --scene 1080x1920` prints for the footage.
+    const TR = {"fps":10,"j":{"head":[[560,700],[560,700]],"neck":[[540,820],[540,820]],"root":[[540,1170],[540,1170]],"ls":[[450,830],[450,830]],"rs":[[630,830],[630,830]],"le":[[420,1000],[420,1000]],"re":[[660,1000],[660,1000]],"lh":[[440,1120],[440,1120]],"rh":[[640,1120],[640,1120]],"lu":[[490,1180],[490,1180]],"ru":[[590,1180],[590,1180]],"lk":[[480,1420],[480,1420]],"rk":[[600,1420],[600,1420]],"lf":[[470,1660],[470,1660]],"rf":[[610,1660],[610,1660]]},"face":[[505,640,110,120],[505,640,110,120]]};
+    const J = (n, t) => { const a = TR.j[n]; const f = Math.min(a.length - 1.001, Math.max(0, t * TR.fps)); const i = Math.floor(f), k = f - i; return [a[i][0] + (a[i + 1][0] - a[i][0]) * k, a[i][1] + (a[i + 1][1] - a[i][1]) * k]; };
+    const F = (t) => { const a = TR.face; const f = Math.min(a.length - 1.001, Math.max(0, t * TR.fps)); const i = Math.floor(f), k = f - i; return a[i].map((v, q) => v + (a[i + 1][q] - v) * k); };
+    const rnd = (seed) => { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
+    const tl = gsap.timeline({ paused: true });
+    const st = { t: 0 };
+
+    // The band of text is computed, not a 3D container: each glyph exists twice, under the cut-out and over it,
+    // and only the copy on its side of the body is shown. That is what makes the words pass behind the person.
+    const text = "WORDS THAT MOVE AROUND YOU \u2022 ";
+    const R = 350, STEP = (Math.PI * 2) / text.length;
+    const back = document.getElementById("ob-back"), front = document.getElementById("ob-front");
+    const glyphs = text.split("").map((ch) => [back, front].map((host) => { const g = document.createElement("div"); g.className = "ob-g"; g.textContent = ch; host.appendChild(g); return g; }));
+    const words = ["GRAVITY", "RHYTHM", "ATTENTION", "ORBIT", "TIME", "IDEA", "DEPTH", "STORY", "IMPACT", "SENSE"];
+    const r = rnd(7);
+    const far = document.getElementById("ob-far"), near = document.getElementById("ob-near");
+    const cloud = words.map((w, i) => { const e = document.createElement("div"); e.className = "ob-w" + (i % 3 === 0 ? " hot" : ""); e.textContent = w; const depth = 0.3 + r() * 1.4; e.style.left = Math.round(60 + r() * 820) + "px"; e.style.top = Math.round(200 + r() * 1300) + "px"; e.style.fontSize = Math.round(22 + depth * 16) + "px"; (depth > 1.1 ? near : far).appendChild(e); return [e, depth]; });
+    const ring = { turn: -1.2, grow: 0 };
+    const draw = () => {
+      const t = st.t, n = J("neck", t), o = J("root", t);
+      const cx = (n[0] + o[0]) / 2, cy = n[1] + (o[1] - n[1]) * 0.45;
+      glyphs.forEach(([b, f], i) => {
+        const a = ring.turn + i * STEP, depth = Math.cos(a);
+        const x = cx + Math.sin(a) * R * ring.grow, y = cy - 50 - depth * 46 * ring.grow + Math.sin(a) * 30;
+        const s = (0.72 + 0.28 * (depth + 1) / 2) * ring.grow;
+        gsap.set([b, f], { x: x, y: y, scaleX: depth * s, scaleY: s });
+        gsap.set(f, { opacity: depth >= 0 ? 1 : 0 });
+        gsap.set(b, { opacity: depth < 0 ? 0.34 : 0 });
+      });
+      // One camera push: nearer words drift outward faster than far ones.
+      cloud.forEach(([e, depth]) => { const k = (t / 4) * 0.16 * depth; gsap.set(e, { x: (parseFloat(e.style.left) - 540) * k, y: (parseFloat(e.style.top) - 960) * k, scale: 1 + k }); });
+    };
+    draw();
+    tl.to(st, { t: 4, duration: 4, ease: "none", onUpdate: draw }, 0);
+    tl.to(ring, { grow: 1, duration: 0.5, ease: "back.out(1.5)" }, 0.1);
+    tl.to(ring, { turn: 3.6, duration: 2.6, ease: "none" }, 0.1);
+    tl.to(ring, { grow: 0, duration: 0.3, ease: "power2.in" }, 2.4);
+    tl.fromTo(["#ob-plate video", "#ob-cut video"], { scale: 1 }, { scale: 1.06, duration: 4, ease: "none" }, 0);
+    // The headline sits between the plate and the cut-out: the person covers part of it.
+    tl.fromTo("#ob-head", { opacity: 0, scale: 1.5 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power3.out" }, 2.7);
+
+    tl.set("#root", {}, 4);
+    window.__timelines["orbit"] = tl;
+  </script>
+</template>

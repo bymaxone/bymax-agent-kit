@@ -26,7 +26,7 @@ join stops at the shorter of the two.
 ## 3. Measure
 
 ```text
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-check.py" .claude/video/<slug>-<format>.mp4 --sheet <film>/material/final-sheet.jpg --min-duration <seconds> --max-duration <seconds>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-check.py" .claude/video/<slug>-<format>.mp4 --sheet <film>/material/final-sheet.jpg --closeups <film>/material/final-closeups --min-duration <seconds> --max-duration <seconds>
 ```
 
 It exits 0 only when every row passes: frame size, frame rate, codec, an
@@ -41,13 +41,29 @@ on a failed row, and a row is never loosened to make it pass.
 
 ## 4. Look
 
-Read the frame sheet. The check cannot see any of this:
+Read the frame sheet, then every close-up: each is half the frame at full
+size beside the same half one frame later, taken every three seconds
+(`--closeup-every` for a denser pass over a scene that moves fast). The sheet
+is too small to show an outline or a hand, and one frame cannot show a
+flicker. The check cannot see any of this:
 
+- around every cut-out subject: haze or a kept shadow at the feet, old
+  background between the fingers or inside a bent arm, a fringe along the
+  outline, a part cut off, and any of these present in one of the two
+  neighbouring frames and absent in the other;
+- in generated footage: hands, feet and faces that are wrong or change
+  shape, and text the generator invented;
+- graphics that follow a body and have drifted off it;
 - a caption that sits on the wrong word, or over the app's control;
 - text that is off centre in its box, or cut by an edge;
 - a card over the face;
 - a recording indicator, a notification or personal data in the recording;
 - a frame where the film is waiting for something that never arrives.
+
+A defect goes back to the stage that made it (the cut-out, the generation,
+the scene), the film is rendered and measured again, and the close-ups of
+that stretch are read again. A film is delivered with a known picture defect
+only when the user accepted it by name, and the report says so.
 
 ## 5. Hand over
 

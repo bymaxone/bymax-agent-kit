@@ -134,3 +134,15 @@ explainer never invents a figure, a price, a statistic or a place.
 - **Start from:** `extruded-logo`, `logo-outro`.
 - **Watch:** only the brand's own logo. A flat image seen edge-on vanishes
   at 90°: swing it between about −35° and 35° instead of a full turn.
+
+### sound-ring
+
+- **Shows:** a band of sound bars that circles the person, pulsing, in
+  front of the chest and behind the back.
+- **Build:** the mechanism of `text-orbit` (`type.md`) with bars for
+  glyphs: two copies of each bar, one under the cut-out and one over it,
+  shown by the sign of `cos(angle)`; the height of each bar pulses with a
+  written wave, or follows the film's real audio levels read with ffmpeg.
+- **Needs:** choice. In front of the person only, it is local; passing
+  behind needs a matte, and a track file when the person moves.
+- **Template:** `starter/effects/neon-sound.html` of `/bymax-video:compose`.

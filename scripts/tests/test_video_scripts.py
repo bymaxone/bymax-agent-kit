@@ -6,6 +6,7 @@ tones when it is installed, because a graph that reads well and does not parse i
 failure a string comparison cannot see.
 """
 import argparse
+import array
 import contextlib
 import importlib.util
 import io
@@ -16,6 +17,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / 'plugins/bymax-video/scripts'
@@ -202,6 +204,56 @@ class AudioMixTests(unittest.TestCase):
         graph = audio.graph({'duration': 2.0, 'voices': [{'file': 'a.wav', 'start': 0}]})
         self.assertIn('[key]anullsink', graph)
         self.assertIn('[voice]amix=inputs=1', graph)
+
+    def test_cleaning_keeps_the_length_and_leaves_the_tone_to_the_mix(self):
+        """A cleaned clip keeps its word times, and is not equalised or compressed twice."""
+        command = audio.clean_command('take.mp4', 'voice.wav', 'strong', floor=-30)
+        chain = command[command.index('-af') + 1]
+        self.assertEqual(chain, 'highpass=f=80,afftdn=nr=14:nf=-30:tn=1,deesser=i=0.3')
+        self.assertNotIn('atempo', chain)
+        self.assertNotIn('acompressor', chain)
+        self.assertEqual(command[-3:], ['-c:a', 'pcm_s16le', 'voice.wav'])
+
+    def test_a_neural_model_runs_first_and_is_blended_with_the_untouched_voice(self):
+        """A model's artefacts stay under the voice only when part of the dry signal is kept."""
+        chain = audio.clean_filters('light', 'std.rnnn')
+        self.assertTrue(chain.startswith('highpass=f=80,arnndn=m=std.rnnn:mix=0.8,afftdn=nr=6'))
+
+    def test_the_denoiser_floor_follows_the_measured_room_inside_the_filters_range(self):
+        """A floor far from the real noise removes almost nothing; one outside the range is refused by ffmpeg."""
+        self.assertEqual(audio.noise_floor({'room_db': -39.1}), -30)
+        self.assertEqual(audio.noise_floor({'room_db': -10.0}), -20)
+        self.assertEqual(audio.noise_floor({'room_db': -120.0}), -80)
+        self.assertEqual(audio.noise_floor(None), audio.DEFAULT_FLOOR)
+
+    def test_levels_tell_a_quiet_room_from_a_noisy_one(self):
+        """Scenario: half the windows are speech, half are the room; the gap is their distance in decibels."""
+        speech = [8000, -8000] * 4000
+        quiet = array.array('h', ([20, -20] * 4000) + speech)
+        noisy = array.array('h', ([2000, -2000] * 4000) + speech)
+        self.assertGreater(audio.levels(quiet)['gap_db'], 45)
+        self.assertLess(audio.levels(noisy)['gap_db'], audio.NOISY_BELOW)
+        self.assertIn('clean it', audio.noise_report(audio.levels(noisy)))
+        self.assertIsNone(audio.levels(array.array('h')))
+
+    def test_cleaning_measures_the_room_then_runs_one_filter_pass(self):
+        """Scenario: ffmpeg decodes a noisy take, then the clean command carries the floor derived from it."""
+        raw = array.array('h', ([2000, -2000] * 4000) + ([8000, -8000] * 4000)).tobytes()
+        calls = []
+
+        def runner(command, **kwargs):
+            calls.append(command)
+            return subprocess.CompletedProcess(command, 0, stdout=raw if '-f' in command else b'')
+
+        self.assertEqual(audio.main(['clean', 'take.mov', '--out', 'voice.wav'], runner=runner), 0)
+        self.assertEqual(len(calls), 2)
+        # The room sits at -24 dBFS, so the floor is held at the filter's upper limit.
+        self.assertIn('afftdn=nr=10:nf=-20:tn=1', calls[1][calls[1].index('-af') + 1])
+
+    def test_a_file_without_audio_is_reported_not_measured(self):
+        """ffmpeg failing or returning nothing exits 2 instead of printing levels of silence."""
+        runner = lambda command, **kwargs: subprocess.CompletedProcess(command, 1, stdout=b'')
+        self.assertEqual(audio.main(['noise', 'missing.wav'], runner=runner), 2)
 
     def test_a_plan_without_a_voice_is_refused(self):
         """The mix is built around the voice bus; an empty plan exits 2 and runs nothing."""
@@ -409,6 +461,310 @@ class CutoutTests(unittest.TestCase):
             found = json.loads(out.read_text())
         self.assertEqual(len(found), 1)
         self.assertAlmostEqual(found[0]['time'], 0.5, delta=0.11)
+
+
+class CloseUpTests(unittest.TestCase):
+    """The delivery check writes what its small sheet cannot show."""
+
+    def test_a_close_up_is_half_the_frame_beside_the_next_frame(self):
+        """Rule: full size, never scaled, and two neighbouring frames so a flicker shows."""
+        command = check.closeup_command('f.mp4', 'c.jpg', 4.5, 'lower', 1920)
+        self.assertEqual(command[command.index('-ss') + 1], '4.500')
+        self.assertEqual(command[command.index('-vf') + 1], 'crop=iw:960:0:960,tile=2x1')
+        self.assertNotIn('scale', ' '.join(command))
+
+    def test_the_close_ups_cover_the_film_and_stay_inside_it(self):
+        """Scenario: a 7.2 s film read every 3 s, and one shorter than a single stretch."""
+        self.assertEqual(check.closeup_times(7.2, 3.0), [1.5, 4.5])
+        self.assertEqual(check.closeup_times(0.5, 3.0), [0.4])
+
+    def test_both_halves_are_written_for_every_moment(self):
+        """Rule: a hand is in the upper half and a foot in the lower; neither half is skipped."""
+        seen = []
+
+        def run(command, **_):
+            seen.append(Path(command[-1]).name)
+            return subprocess.CompletedProcess(command, 0, b'', b'')
+        with tempfile.TemporaryDirectory() as folder:
+            written = check.write_closeups('f.mp4', folder, {'duration': 6.0, 'height': 1920}, 3.0, run)
+        self.assertEqual(seen, ['closeup-001.500-upper.jpg', 'closeup-001.500-lower.jpg',
+                                'closeup-004.500-upper.jpg', 'closeup-004.500-lower.jpg'])
+        self.assertEqual(len(written), 4)
+
+
+class EffectTemplateTests(unittest.TestCase):
+    """Every stored effect scene keeps the contract the render engine needs."""
+
+    TEMPLATES = sorted((ROOT / 'plugins' / 'bymax-video' / 'skills' / 'compose' / 'starter' / 'effects').glob('*.html'))
+
+    def test_every_catalogue_template_exists(self):
+        """A `**Template:**` line that names a missing file sends the next film to nothing."""
+        named = set()
+        for page in (ROOT / 'plugins' / 'bymax-video' / 'skills' / 'effects' / 'references').glob('*.md'):
+            named.update(re.findall(r'starter/effects/([a-z0-9-]+\.html)', page.read_text()))
+        self.assertTrue(named)
+        self.assertEqual(named - {path.name for path in self.TEMPLATES}, set())
+
+    def test_a_template_registers_one_paused_timeline_under_its_own_id(self):
+        """Rule: the engine seeks a paused timeline registered under the composition id of the root."""
+        self.assertTrue(self.TEMPLATES)
+        for path in self.TEMPLATES:
+            text = path.read_text()
+            with self.subTest(path.name):
+                ids = re.findall(r'data-composition-id="([^"]+)"', text)
+                self.assertEqual(len(ids), 1)
+                self.assertIn('<template', text)
+                self.assertIn('gsap.timeline({ paused: true })'.replace(' ', ''), text.replace(' ', ''))
+                self.assertIn(f'window.__timelines["{ids[0]}"]', text)
+
+    def test_a_template_renders_the_same_frame_every_time(self):
+        """Rule 4 of the scene contract: no clock, no chance, no timer, no endless repeat."""
+        for path in self.TEMPLATES:
+            text = path.read_text()
+            with self.subTest(path.name):
+                for banned in ('Math.random', 'Date.now', 'performance.now', 'setTimeout', 'setInterval', 'repeat: -1'):
+                    self.assertNotIn(banned, text)
+                self.assertIsNone(re.search(r'(?m)^\s*animation(?:-name)?\s*:', text))
+
+    def test_a_template_leaves_showing_and_hiding_to_the_engine(self):
+        """Rule 2 of the scene contract: `display` and `visibility` are never tweened."""
+        for path in self.TEMPLATES:
+            text = path.read_text()
+            with self.subTest(path.name):
+                self.assertIsNone(re.search(r'\btl\.\w+\([^;]*?\b(?:display|visibility)\s*:', text))
+
+
+class PersonCutoutTests(unittest.TestCase):
+    """A real person is cut out and tracked with the system's own models, on a Mac only."""
+
+    def test_the_person_tools_say_why_they_cannot_run_elsewhere(self):
+        """Another system, or a Mac without the compiler, gets a reason instead of a crash."""
+        self.assertIn('macOS', cutout.vision_missing(lambda: 'Linux', lambda name: '/usr/bin/swift'))
+        self.assertIn('xcode-select', cutout.vision_missing(lambda: 'Darwin', lambda name: None))
+        self.assertIsNone(cutout.vision_missing(lambda: 'Darwin', lambda name: '/usr/bin/swift'))
+
+    def test_the_frames_are_encoded_at_the_footage_size_and_rate(self):
+        """The frames carry no header: a wrong size or rate would shear or drift the cut-out."""
+        frames, encode = cutout.person_command('take.mp4', 'person.webm', 'person', 1080, 1920, '30/1')
+        self.assertEqual(frames[-3:], ['take.mp4', 'person', 'fingers'])
+        self.assertTrue(frames[-4].endswith('video-matte.swift'))
+        self.assertEqual(encode[encode.index('-pix_fmt') + 1], 'bgra')
+        self.assertEqual(encode[encode.index('-s') + 1], '1080x1920')
+        self.assertEqual(encode[encode.index('-r') + 1], '30/1')
+        self.assertEqual(encode[-1], 'person.webm')
+
+    def test_the_cut_out_keeps_the_colours_of_its_footage(self):
+        """Rule: RGB frames are encoded with the footage's matrix and range, or the body shifts in colour."""
+        _, encode = cutout.person_command('take.mp4', 'person.webm', 'person', 1080, 1920, '30/1')
+        self.assertIn('out_color_matrix=bt709:out_range=tv', encode[encode.index('-vf') + 1])
+        self.assertEqual(encode[encode.index('-colorspace') + 1], 'bt709')
+        self.assertEqual(encode[encode.index('-color_range') + 1], 'tv')
+        self.assertEqual(encode[encode.index('-auto-alt-ref') + 1], '0')
+
+    def test_an_object_and_a_whole_hand_are_asked_of_the_program(self):
+        """Scenario: --subject any --hands whole. Both words reach the program, which must know them."""
+        seen = []
+
+        def popen(command, **_):
+            seen.append(command)
+            return mock.Mock(stdout=io.BytesIO(), wait=lambda: 0)
+
+        def run(command, **_):
+            if command[0] == 'ffprobe':
+                return subprocess.CompletedProcess(command, 0, '1080,1920,30/1\n', '')
+            return subprocess.CompletedProcess(command, 0, b'', b'')
+        self.assertEqual(cutout.cut_person('cup.mp4', 'cup.webm', 'any', 'whole', run, popen), 0)
+        self.assertEqual(seen[0][-2:], ['any', 'whole'])
+        usage = (SCRIPTS / 'video-matte.swift').read_text()
+        self.assertIn('[person|any] [fingers|whole]', usage)
+
+    def body(self, extra=()):
+        """A 12x10 alpha frame: a solid block with a soft rim that touches it, plus extra (x, y, value) pixels."""
+        rows = [bytearray(12) for _ in range(10)]
+        for y in range(2, 6):
+            for x in range(3, 7):
+                rows[y][x] = 255
+        for y in range(2, 6):
+            rows[y][7] = 120
+        for x, y, value in extra:
+            rows[y][x] = value
+        return [bytes(row) for row in rows]
+
+    def test_a_soft_rim_that_touches_the_body_is_not_haze(self):
+        """A clean outline has half-transparent pixels beside solid ones: they are not counted."""
+        self.assertEqual(cutout.haze([self.body()]), [0.0])
+
+    def test_transparency_away_from_the_body_is_counted_against_it(self):
+        """Scenario: a smear two pixels from the body, as under a moving foot. Four pixels over sixteen solid."""
+        smear = [(9, 8, 90), (10, 8, 90), (9, 9, 60), (10, 9, 60)]
+        self.assertEqual(cutout.haze([self.body(smear)]), [0.25])
+
+    def test_a_frame_with_no_subject_is_reported_blank_and_fails(self):
+        """A cut-out that loses the subject for a frame would blink: it never passes."""
+        found = cutout.edge_report(cutout.haze([self.body(), [bytes(12)] * 10]))
+        self.assertEqual((found['blank'], found['ok']), (1, False))
+
+    def test_a_steady_clean_cut_out_passes_and_one_that_flickers_fails(self):
+        """Rule: both the worst haze and the worst change between two frames stay under their limits."""
+        smear = [(x, y, 90) for x in (9, 10, 11) for y in (7, 8, 9)]
+        steady = cutout.edge_report(cutout.haze([self.body()] * 3))
+        self.assertEqual((steady['haze'], steady['jump'], steady['ok']), (0.0, 0.0, True))
+        flicker = cutout.edge_report(cutout.haze([self.body(), self.body(smear), self.body()]))
+        self.assertEqual((flicker['haze'], flicker['jump'], flicker['ok']), (0.5625, 0.5625, False))
+        self.assertIn('flickers or carries haze', cutout.edge_lines(flicker)[-1])
+        self.assertEqual(cutout.edge_lines(steady)[-1], 'the outline is steady')
+
+    def test_an_empty_cut_out_is_said_plainly(self):
+        """No frame with a subject: one line, and the verdict is a failure."""
+        found = cutout.edge_report(cutout.haze([[bytes(12)] * 10]))
+        self.assertFalse(found['ok'])
+        self.assertEqual(cutout.edge_lines(found), ['no frame shows a subject: the cut-out is empty'])
+
+    def test_edges_exits_with_the_verdict(self):
+        """The command is a gate: exit 0 for a steady cut-out, 1 for one with haze."""
+        def runner(frames):
+            def run(command, **_):
+                if command[0] == 'ffprobe':
+                    return subprocess.CompletedProcess(command, 0, '12,10,30/1\n', '')
+                return subprocess.CompletedProcess(command, 0, b''.join(b''.join(frame) for frame in frames), b'')
+            return run
+        smear = [(x, y, 90) for x in (9, 10, 11) for y in (7, 8, 9)]
+        with mock.patch.object(cutout, 'EDGE_WIDTH', 12), contextlib.redirect_stdout(io.StringIO()) as out:
+            clean = cutout.main(['edges', 'p.webm', '--json'], runner([self.body()] * 2))
+            hazy = cutout.main(['edges', 'p.webm'], runner([self.body(smear)] * 2))
+        self.assertEqual((clean, hazy), (0, 1))
+        self.assertTrue(json.loads(out.getvalue().splitlines()[0])['ok'])
+
+    def laid(self, pixels, width=4, height=2):
+        """One laid-out audit frame: per pixel (footage, body, back, alpha, body trust, back trust)."""
+        blank = ((0, 0, 0), (0, 0, 0), (0, 0, 0), 0, 0, 0)
+        rows = []
+        for y in range(height):
+            cells = [pixels.get((x, y), blank) for x in range(width)]
+            row = bytearray()
+            for plane in range(6):
+                for cell in cells:
+                    value = cell[plane]
+                    row += bytes(value) if isinstance(value, tuple) else bytes([value] * 3)
+            rows.append(bytes(row))
+        return b''.join(rows)
+
+    def test_a_solid_pixel_with_the_backgrounds_colour_is_a_leak(self):
+        """Scenario: sky between two dark fingers was kept. Rule: solid, background-coloured, body beside it differs."""
+        sky, hand = (240, 230, 200), (40, 30, 20)
+        frame = self.laid({(0, 0): (hand, hand, sky, 255, 255, 200), (1, 0): (sky, hand, sky, 255, 255, 200)})
+        self.assertEqual(cutout.leaks(frame, 4, 2), (2, 1))
+
+    def test_a_body_part_that_resembles_the_background_is_not_a_leak(self):
+        """Scenario: a white sock on a bright road. The body beside the pixel has the same colour, so colour cannot tell."""
+        pale = (236, 228, 204)
+        frame = self.laid({(1, 0): (pale, pale, (240, 230, 200), 255, 255, 200)})
+        self.assertEqual(cutout.leaks(frame, 4, 2), (1, 0))
+
+    def test_only_solid_pixels_near_the_outline_are_judged(self):
+        """Deep inside the body no background colour is known; a half-transparent pixel is the rim, not a leak."""
+        sky, hand = (240, 230, 200), (40, 30, 20)
+        frame = self.laid({(0, 0): (sky, hand, sky, 255, 255, 2), (1, 0): (sky, hand, sky, 120, 255, 200)})
+        self.assertEqual(cutout.leaks(frame, 4, 2), (1, 0))
+
+    def test_the_leak_row_reports_the_worst_frame_and_fails_past_the_limit(self):
+        """Rule: one frame with a rim of old background fails the cut-out, whatever the mean."""
+        clean = cutout.leak_report([(1000, 1), (1000, 2)])
+        self.assertEqual((clean['leak'], clean['leak_mean'], clean['leak_ok']), (0.002, 0.0015, True))
+        self.assertFalse(cutout.leak_report([(1000, 1), (1000, 30)])['leak_ok'])
+        self.assertFalse(cutout.leak_report([(0, 0)])['leak_ok'])
+
+    def test_the_audit_reads_the_footage_and_the_cut_out_at_the_same_frames(self):
+        """The colours are compared pixel for pixel, so both inputs are thinned and halved the same way."""
+        graph = cutout.leak_graph(30)
+        self.assertEqual(graph.count("select='not(mod(n,30))',scale=iw/2:ih/2"), 2)
+        self.assertIn('alphaextract', graph)
+        self.assertTrue(graph.endswith('hstack=6,format=rgb24'))
+
+    def test_the_sheets_follow_the_tracked_hands_feet_and_head(self):
+        """Scenario: a track file. Each crop is centred on its joint and kept inside the frame."""
+        track = {'frames': [{'t': 0.0, 'joints': {'head_joint': [0.5, 0.1], 'left_hand_joint': [0.98, 0.5]}}]}
+        found = cutout.boxes(track, [0.0], 1080, 1920)
+        self.assertEqual(found['head'], [(0.0, (200, 200, 440, 92))])
+        self.assertEqual(found['hands'], [(0.0, (190, 160, 890, 880))])
+        self.assertEqual(found['feet'], [])
+
+    def test_without_a_track_the_sheets_show_fixed_thirds(self):
+        """Scenario: no track file. Three regions are still written, one row per moment."""
+        found = cutout.boxes(None, [0.0, 2.0], 1080, 1920)
+        self.assertEqual(sorted(found), ['feet', 'hands', 'head'])
+        self.assertEqual(found['feet'][1], (2.0, (540, 640, 270, 1280)))
+
+    def test_a_sheet_row_shows_the_footage_beside_the_cut_out_on_two_backdrops(self):
+        """Rule: both inputs are sought to the same moment and cropped alike, and the command ends on its own."""
+        command = cutout.sheet_command('take.mp4', 'p.webm', 1.5, (190, 160, 20, 40), 'row.png')
+        self.assertEqual([command[at + 1] for at, part in enumerate(command) if part == '-ss'], ['1.500', '1.500'])
+        graph = command[command.index('-filter_complex') + 1]
+        self.assertEqual(graph.count('crop=190:160:20:40,scale=iw*2:-1:flags=neighbor'), 2)
+        self.assertIn('color=c=0x1040c0:s=380x320:d=1', graph)
+        self.assertIn('color=c=0xf4f4f4:s=380x320:d=1', graph)
+        self.assertTrue(graph.endswith('hstack=3:shortest=1'))
+
+    def test_the_audit_fails_a_steady_cut_out_that_kept_old_background(self):
+        """Scenario: no haze, no flicker, a rim of the old scene. The audit exits 1 and still names the sheets."""
+        sky, hand = (240, 230, 200), (40, 30, 20)
+        rim = self.laid({(x, y): (sky if x else hand, hand, sky, 255, 255, 200) for x in range(4) for y in range(2)},
+                        6, 5)
+
+        def run(command, **_):
+            if command[0] == 'ffprobe':
+                return subprocess.CompletedProcess(command, 0, '12,10,30/1\n', '')
+            if 'hstack=6,format=rgb24' in command[command.index('-filter_complex') + 1 if '-filter_complex' in command else 0]:
+                return subprocess.CompletedProcess(command, 0, rim, b'')
+            if command[-1] == '-':
+                return subprocess.CompletedProcess(command, 0, b''.join(self.body()) * 2, b'')
+            Path(command[-1]).write_bytes(b'jpg')
+            return subprocess.CompletedProcess(command, 0, b'', b'')
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(cutout, 'EDGE_WIDTH', 12), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            status = cutout.main(['audit', 'take.mp4', 'p.webm', '--out', folder], run)
+            saved = json.loads((Path(folder) / 'audit.json').read_text())
+            sheets = sorted(path.name for path in Path(folder).glob('audit-*.jpg'))
+        self.assertEqual(status, 1)
+        self.assertTrue(saved['leak'] > cutout.LEAK_LIMIT and saved['haze'] == 0)
+        self.assertEqual(sheets, ['audit-feet.jpg', 'audit-hands.jpg', 'audit-head.jpg'])
+        self.assertIn('the numbers fail', out.getvalue())
+        self.assertEqual(out.getvalue().count('look at '), 3)
+
+    def test_a_joint_lost_for_a_frame_keeps_its_last_place(self):
+        """Scenario: the hand is seen, lost, seen again. The scene form never sends it to a corner."""
+        found = {'fps': 10, 'frames': [
+            {'t': 0.0, 'joints': {'right_hand_joint': [0.5, 0.25, 0.9]}, 'face': [0.4, 0.1, 0.1, 0.05]},
+            {'t': 0.1, 'joints': {}},
+            {'t': 0.2, 'joints': {'right_hand_joint': [0.6, 0.5, 0.9]}}]}
+        scene = cutout.for_scene(found, 1080, 1920)
+        self.assertEqual(scene['j']['rh'], [[540, 480], [540, 480], [648, 960]])
+        self.assertEqual(scene['j']['lh'], [[540, 960]] * 3)
+        self.assertEqual(scene['face'], [[432, 192, 108, 96]] * 3)
+        self.assertEqual(sorted(scene['j']), sorted(cutout.JOINTS))
+
+    def test_tracking_writes_the_file_and_prints_the_scene_form(self):
+        """The tracker's answer is kept whole in the file; the scene form is printed only when asked."""
+        answer = json.dumps({'fps': 10, 'frames': [{'t': 0, 'joints': {'root': [0.5, 0.5, 1]}}, {'t': 0.1}]})
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(cutout, 'vision_missing', lambda: None):
+            path = Path(folder) / 'track.json'
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = cutout.main(['track', 'take.mp4', '--out', str(path), '--scene', '100x200'],
+                                   lambda command, **_: subprocess.CompletedProcess(command, 0, answer, ''))
+            self.assertEqual(code, 0)
+            self.assertEqual(len(json.loads(path.read_text())['frames']), 2)
+            lines = out.getvalue().splitlines()
+            self.assertEqual(lines[0], '2 frame(s) sampled, a body in 1')
+            self.assertEqual(json.loads(lines[1])['j']['root'], [[50, 100], [50, 100]])
+
+    def test_a_system_without_the_person_tools_runs_nothing(self):
+        """The refusal comes before any program starts, with exit 2."""
+        calls = []
+        err = io.StringIO()
+        with mock.patch.object(cutout, 'vision_missing', lambda: 'not here'), contextlib.redirect_stderr(err):
+            code = cutout.main(['person', 'take.mp4', '--out', 'p.webm'], lambda *a, **k: calls.append(a))
+        self.assertEqual((code, calls, err.getvalue().strip()), (2, [], 'not here'))
 
 
 class LedgerTests(unittest.TestCase):

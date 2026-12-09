@@ -83,19 +83,21 @@ no key is ever asked for in a chat.
 
 ## Helper scripts
 
-Python 3, standard library only, in `scripts/`:
+Python 3, standard library only, in `scripts/`, and two Swift programs that
+`video-cutout.py` runs on macOS with the system's own Vision models:
 
 | Script | Does |
 | --- | --- |
 | `video-tools.py` | reports which local tools are usable |
 | `video-words.py` | times every spoken word with `whisper-cli` |
 | `video-captions.py` | writes the captions scene from the word timings |
-| `video-audio.py` | mixes voice, music and effects; joins a mix onto a render |
-| `video-cutout.py` | keys a subject off green to a WebM with alpha; finds foot landings |
+| `video-audio.py` | mixes voice, music and effects; joins a mix onto a render; cleans a recorded voice and measures its room noise |
+| `video-cutout.py` | keys a subject off green to a WebM with alpha; finds foot landings; on macOS cuts a person or an object out of ordinary footage, tracks the body, and audits any cut-out (haze, flicker, old background kept, and magnified sheets of head, hands and feet) |
+| `video-matte.swift`, `video-track.swift` | the cut-out and the body tracking themselves, run by `video-cutout.py` |
 | `video-shots.py` | finds the cuts and on-screen changes of a reference video, with a frame per shot |
 | `video-trends.py` | ranks a research sample and says in numbers why each video stands out |
 | `video-browser.py` | reads platform pages in your own browser on macOS, with a closed set of read-only moves |
-| `video-check.py` | measures a finished file and makes a frame sheet |
+| `video-check.py` | measures a finished file, makes a frame sheet, and writes full-size close-ups of neighbouring frames to read before delivery |
 | `video-ledger.py` | records approvals and spends of paid tools |
 
 ## Limits, stated plainly
