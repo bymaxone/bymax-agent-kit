@@ -108,6 +108,7 @@ The script answers in JSON with a `state`:
 | `automation_denied` | macOS has not been told this app may control the browser | ask the user to allow it in the prompt, or in System Settings, Privacy & Security, Automation |
 | `challenge` | a CAPTCHA, a verification or a rate limit | stop on that platform (law 5) |
 | `refused` | the address is not a readable page of a listed platform | do not look for another way in |
+| `elsewhere` | the tab no longer shows a readable page of a listed platform, so nothing was read from it | close the tab and open the address again, or go on without that page |
 
 Use only tab ids that `open` returned in this run, and close every one.
 

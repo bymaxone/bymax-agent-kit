@@ -20,6 +20,7 @@ Exit status: 0 on success, 1 when a spend is refused, 2 on an unreadable ledger.
 """
 import argparse
 import json
+import math
 import pathlib
 import sys
 
@@ -43,7 +44,7 @@ def approve(lines, tool, purpose, estimate, unit, answer):
     """Add an approval line and return its id; an empty answer is not an approval."""
     if not answer.strip():
         raise ValueError('an approval needs the words the user answered with')
-    if estimate <= 0:
+    if not math.isfinite(estimate) or estimate <= 0:
         raise ValueError('an approval needs an estimate above zero')
     line = {'id': len(lines) + 1, 'tool': tool, 'purpose': purpose, 'estimate': estimate,
             'unit': unit, 'answer': answer.strip(), 'spends': []}
@@ -61,6 +62,8 @@ def spend(lines, ident, actual, task='', failed=False):
     line = next((entry for entry in lines if entry['id'] == ident), None)
     if line is None:
         raise ValueError(f'no approval line {ident}: ask before spending')
+    if not math.isfinite(actual) or actual < 0:
+        raise ValueError(f'a spend is zero or more, never {actual}: a refund is not recorded as a spend')
     if spent(line) + actual > line['estimate']:
         raise ValueError(f"line {ident} was approved for {line['estimate']} {line['unit']}, "
                          f'{spent(line)} is spent and this call adds {actual}: ask again')

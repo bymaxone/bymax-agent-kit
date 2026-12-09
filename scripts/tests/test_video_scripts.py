@@ -328,6 +328,13 @@ class DeliveryCheckTests(unittest.TestCase):
                               self.want(allow_empty=True))
         self.assertNotIn('frame use', [row['check'] for row in rows])
 
+    def test_a_picture_whose_frames_could_not_be_sampled_fails_the_frame_use_check(self):
+        """A row that vanishes when the sample is empty would pass a film nobody looked at."""
+        unread = {**self.FACTS, 'empty': None}
+        self.assertEqual(self.failed(unread), ['frame use'])
+        self.assertEqual(self.failed(unread, allow_empty=True), [])
+        self.assertNotIn('frame use', self.failed(unread, audio_only=True))
+
     def test_raw_grey_bytes_split_into_frames_of_rows(self):
         """Two 2 by 3 frames come back as two lists of three two-byte rows; a short tail is dropped."""
         frames = check.split_grey(bytes(range(13)), 2, 3)
@@ -430,6 +437,31 @@ class LedgerTests(unittest.TestCase):
         ledger.spend(lines, ident, 10, failed=True)
         row = ledger.status(lines)[0]
         self.assertEqual((row['spent'], row['left'], row['failed_calls']), (40, 0, 1))
+
+    def test_a_negative_or_unreal_amount_never_gives_budget_back(self):
+        """Scenario: forty approved. A spend of -100 or NaN is refused, so a call of 140 cannot follow it."""
+        for bad in (-100.0, float('nan'), float('inf')):
+            lines = []
+            ident = ledger.approve(lines, 'runway', 'clip', 40, 'credits', 'yes')
+            with self.assertRaises(ValueError, msg=str(bad)):
+                ledger.spend(lines, ident, bad)
+            with self.assertRaises(ValueError, msg=str(bad)):
+                ledger.spend(lines, ident, 140)
+            self.assertEqual(ledger.status(lines)[0]['spent'], 0, str(bad))
+
+    def test_an_estimate_that_is_not_a_real_number_is_not_an_approval(self):
+        """An approval for NaN or infinity would cap nothing: every later comparison against it is false."""
+        for bad in (float('nan'), float('inf')):
+            with self.assertRaises(ValueError, msg=str(bad)):
+                ledger.approve([], 'runway', 'clip', bad, 'credits', 'yes')
+
+    def test_a_call_that_cost_nothing_is_still_recorded(self):
+        """A failed call the provider did not bill is a spend of zero, and it stays in the ledger."""
+        lines = []
+        ident = ledger.approve(lines, 'runway', 'clip', 40, 'credits', 'yes')
+        ledger.spend(lines, ident, 0, failed=True)
+        row = ledger.status(lines)[0]
+        self.assertEqual((row['spent'], row['failed_calls']), (0, 1))
 
     def test_an_approval_file_missing_a_field_is_refused(self):
         """An approval with no estimate exits 1 and leaves no ledger behind."""
@@ -593,6 +625,37 @@ class TrendRankingTests(unittest.TestCase):
         self.assertNotIn('saves_rate', found)
 
 
+    def test_a_date_is_read_the_way_each_page_prints_it(self):
+        """TikTok prints 4-28 or 2024-7-18, Instagram January 28 or July 18, 2024, in English or Portuguese."""
+        read_on = trends.datetime.date(2026, 12, 9)
+        shown = ['2026-04-28', '4-28', '2024-7-18', 'January 28', 'July 18, 2024', '28 de janeiro',
+                 '18 de julho de 2024']
+        self.assertEqual([trends.posted_on(text, read_on).isoformat() for text in shown],
+                         ['2026-04-28', '2026-04-28', '2024-07-18', '2026-01-28', '2024-07-18', '2026-01-28',
+                          '2024-07-18'])
+
+    def test_a_printed_date_counts_the_days_like_an_iso_one(self):
+        """Scenario: read on 9 December; a video the page dates "11-29" earned its thousand likes in ten days."""
+        found = trends.signals(trend_video('a', 1000, posted='11-29'), 'likes', 500,
+                               trends.datetime.date(2026, 12, 9))
+        self.assertEqual(found['per_day'], 100.0)
+
+    def test_a_date_that_cannot_be_read_stops_the_ranking_and_names_the_video(self):
+        """A traceback after the whole sample was read told nobody which entry to fix; exit 2 with the link does."""
+        with tempfile.TemporaryDirectory() as folder:
+            sample = Path(folder) / 'sample.json'
+            ranked = Path(folder) / 'ranked.json'
+            sample.write_text(json.dumps({'subject': 'x', 'read_on': '2026-12-09', 'videos': [
+                {'link': 'https://www.tiktok.com/@a/video/1', 'account': 'a', 'platform': 'tiktok',
+                 'posted': 'yesterday', 'likes': '32.6K', 'followers': '1K'}]}))
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                code = trends.main(['rank', str(sample), '--out', str(ranked)])
+            self.assertEqual(code, 2)
+            self.assertIn('https://www.tiktok.com/@a/video/1', err.getvalue())
+            self.assertFalse(ranked.exists())
+
+
 class BrowserReaderTests(unittest.TestCase):
     """The reader of the user's own browser opens platform pages only and runs fixed, read-only moves."""
 
@@ -660,6 +723,22 @@ class BrowserReaderTests(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             code = browser.main(['links', '--browser', 'Brave Browser', '--tab', '7'], runner, lambda: 'Darwin')
         self.assertEqual((code, json.loads(out.getvalue())['state'], len(calls)), (0, 'signed_out', 1))
+
+    def test_a_tab_that_left_the_listed_platforms_is_not_read(self):
+        """Scenario: the tab now shows another site, or a message area of a platform. No script runs in it."""
+        for url in ('https://example.com/reel/1', 'https://www.instagram.com/direct/inbox/'):
+            for move in ('read', 'links', 'scroll'):
+                calls = []
+
+                def runner(command, **_):
+                    calls.append(command[2])
+                    return subprocess.CompletedProcess(command, 0, url + '\nA page\nfalse\n', '')
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    code = browser.main([move, '--browser', 'Brave Browser', '--tab', '7'], runner, lambda: 'Darwin')
+                answer = json.loads(out.getvalue())
+                self.assertEqual((code, answer['state'], len(calls)), (0, 'elsewhere', 1), (url, move))
+                self.assertNotIn('text', answer)
 
     def test_another_system_is_told_the_reader_is_macos_only(self):
         """AppleScript does not exist elsewhere; the caller falls back to the session's own browser tools."""

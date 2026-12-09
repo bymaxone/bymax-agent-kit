@@ -175,6 +175,8 @@ def main(argv=None, runner=subprocess.run, system=platform.system):
         return 0
     url, title, loading = (answer.split('\n') + ['', ''])[:3]
     report = {'ok': True, 'url': url, 'title': title, 'loading': loading == 'true', 'state': condition(url)}
+    if args.command != 'state' and report['state'] == 'open' and not allowed(url):
+        report['state'] = 'elsewhere'
     if args.command != 'state' and report['state'] == 'open':
         snippet = SNIPPETS[args.command].replace('{chars}', str(getattr(args, 'chars', 0)))
         worked, answer = ask(args.browser, 'javascript', [tab, snippet], runner)

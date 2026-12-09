@@ -9,7 +9,8 @@ compares the videos whose own page was opened (the ones with a `posted` date) on
 signals in LABELS. A video's score is the mean of its
 percentile on the signals it has. With no page opened yet, `rank` compares the card
 counts alone and says so. Counts are accepted as the page prints them, in English
-or Portuguese ("32.6K", "15,8 mil", "9,188"). A sample too small to compare is
+or Portuguese ("32.6K", "15,8 mil", "9,188"), and so is the posted date ("4-28",
+"July 18, 2024", "18 de julho de 2024"). A sample too small to compare is
 reported as thin.
 
 Usage: video-trends.py candidates <sample.json> [--count 30] [--per-account 3]
@@ -32,6 +33,14 @@ import sys
 UNITS = {'K': 1_000, 'MIL': 1_000, 'M': 1_000_000, 'MI': 1_000_000, 'B': 1_000_000_000, 'BI': 1_000_000_000}
 SHOWN = re.compile(r'^([\d.,]+)\s*([A-Z]*)$')
 STRONG = 0.75
+DATES = (
+    re.compile(r'(?:(?P<year>\d{4})-)?(?P<month>\d{1,2})-(?P<day>\d{1,2})'),
+    re.compile(r'(?P<month>[^\W\d]+)\.? (?P<day>\d{1,2})(?:, (?P<year>\d{4}))?'),
+    re.compile(r'(?P<day>\d{1,2}) de (?P<month>[^\W\d]+)\.?(?: de (?P<year>\d{4}))?'),
+)
+MONTHS = {name: index for index, names in enumerate(
+    ('jan', 'feb fev', 'mar', 'apr abr', 'may mai', 'jun', 'jul', 'aug ago', 'sep set', 'oct out', 'nov', 'dec dez'),
+    start=1) for name in names.split()}
 LABELS = {
     'lift': '{base} {value:.1f}x the sample median',
     'per_follower': '{base} per follower {value:.2f}, sample median {median:.2f}',
@@ -68,6 +77,25 @@ def base_name(videos):
     return 'plays' if videos and all(count(video.get('plays')) for video in videos) else 'likes'
 
 
+def posted_on(text, read_on):
+    """The day a video was posted, from the text its page printed.
+
+    Accepts the ISO form, TikTok's month-day and year-month-day, and Instagram's month name
+    with a day, in English or Portuguese. A date printed without a year is in the year the
+    page was read. Anything else raises ValueError.
+    """
+    text = str(text).strip()
+    for pattern in DATES:
+        found = pattern.fullmatch(text)
+        if found:
+            parts = found.groupdict()
+            month = int(parts['month']) if parts['month'].isdigit() else MONTHS.get(parts['month'].lower()[:3])
+            if month is None:
+                break
+            return datetime.date(int(parts['year'] or read_on.year), month, int(parts['day']))
+    raise ValueError(f'not a date a page prints: {text!r}')
+
+
 def signals(video, base, median, read_on):
     """The signals this video has, each a plain number; a signal with a missing input is left out."""
     reach = count(video.get(base))
@@ -76,7 +104,10 @@ def signals(video, base, median, read_on):
     if followers:
         found['per_follower'] = reach / followers
     if video.get('posted'):
-        days = (read_on - datetime.date.fromisoformat(video['posted'])).days
+        try:
+            days = (read_on - posted_on(video['posted'], read_on)).days
+        except ValueError as problem:
+            raise ValueError(f"{video.get('link')}: {problem}") from None
         found['per_day'] = reach / max(days, 1)
     likes = count(video.get('likes'))
     if base == 'plays' and likes:
@@ -167,7 +198,11 @@ def main(argv=None):
     if args.command == 'candidates':
         print('\n'.join(candidates(json.loads(pathlib.Path(args.sample).read_text()), args.count, args.per_account)))
         return 0
-    report = rank(json.loads(pathlib.Path(args.sample).read_text()), args.top, args.floor, args.per_account)
+    try:
+        report = rank(json.loads(pathlib.Path(args.sample).read_text()), args.top, args.floor, args.per_account)
+    except ValueError as problem:
+        print(f'the sample cannot be ranked: {problem}', file=sys.stderr)
+        return 2
     pathlib.Path(args.out).write_text(json.dumps(report, indent=1, ensure_ascii=False) + '\n')
     print(json.dumps({**report['sample'], 'compared_on': report['compared_on'], 'ranked_on': report['ranked_on']}))
     for row in report['ranking']:

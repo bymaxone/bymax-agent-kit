@@ -130,8 +130,10 @@ def verdicts(facts, want):
         rows.append(('first frame', not opening,
                      'the film opens on black' if opening else 'the first frame is not black'))
     empty = {name: share for name, share in (facts.get('empty') or {}).items() if share > 0.5}
-    if not want.audio_only and facts.get('empty') is not None and not getattr(want, 'allow_empty', False):
-        rows.append(('frame use', not empty,
+    if not want.audio_only and 'empty' in facts and not getattr(want, 'allow_empty', False):
+        unread = facts['empty'] is None
+        rows.append(('frame use', not unread and not empty,
+                     'no frame could be sampled' if unread else
                      '; '.join(f'the {name} third is a flat backdrop in {round(share * 100)}% of the frames'
                                for name, share in empty.items())
                      or 'every third of the frame carries picture'))
