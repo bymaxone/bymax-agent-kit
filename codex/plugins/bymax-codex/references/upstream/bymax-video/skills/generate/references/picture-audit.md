@@ -2,7 +2,7 @@
 
 Every image and clip this skill makes or prepares is looked at closely before
 it enters a film: generated images, generated clips, cut-outs, upscaled or
-edited footage. A frame sheet shrinks each frame to a quarter of its width,
+edited footage. A frame sheet shrinks each frame,
 which hides exactly the defects a viewer notices at full size. The audit is
 therefore done on magnified crops, on neighbouring frames, and over
 backdrops that contrast with the subject.

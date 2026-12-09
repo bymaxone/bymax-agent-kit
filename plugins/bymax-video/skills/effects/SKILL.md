@@ -64,8 +64,8 @@ approve the cost, take the free form or a named substitute, or leave it out).
 | `glass-box` | presenter | local | proven |
 | `panel-rail` | presenter | local | proven |
 | `split-compare` | presenter | local | proven |
-| `background-swap` | presenter | matte | recipe |
-| `icon-ring` | presenter | choice | recipe |
+| `background-swap` | presenter | matte | proven |
+| `icon-ring` | presenter | choice | proven |
 | `scribble-outline` | presenter | matte | proven |
 | `poster-band` | presenter | matte | proven |
 | `halo` | presenter | matte | proven |
@@ -135,7 +135,7 @@ kept in the starter of `/bymax-video:compose` under `starter/effects/`. A
 film that uses the effect starts from that file and changes its words, its
 times, its colours and its assets, never its motion or its layering: that
 is what makes the effect come out the same in every film. One file often
-holds two or three effects that are used together.
+holds several effects that are used together.
 
 Effects that follow the person (a band around the body, a skeleton, a tag
 on the hand) read positions from a **track file** made once from the

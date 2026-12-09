@@ -190,7 +190,7 @@ def closeup_times(duration, every):
 def closeup_command(video, out, time, half, height):
     """One close-up: the upper or the lower half of the frame at full size, beside the same half one frame later.
 
-    The sheet shrinks a frame to a quarter of its width, which hides an outline, a hand
+    The sheet shrinks a frame, which hides an outline, a hand
     and small text. Two neighbouring frames side by side show what flickers.
     """
     top = 0 if half == 'upper' else height // 2

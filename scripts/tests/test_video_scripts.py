@@ -554,7 +554,7 @@ class PersonCutoutTests(unittest.TestCase):
         self.assertEqual(encode[-1], 'person.webm')
 
     def test_the_cut_out_keeps_the_colours_of_its_footage(self):
-        """Rule: RGB frames are encoded with the footage's matrix and range, or the body shifts in colour."""
+        """Rule: RGB frames are encoded with the bt709 matrix and range, or the body shifts in colour."""
         _, encode = cutout.person_command('take.mp4', 'person.webm', 'person', 1080, 1920, '30/1')
         self.assertIn('out_color_matrix=bt709:out_range=tv', encode[encode.index('-vf') + 1])
         self.assertEqual(encode[encode.index('-colorspace') + 1], 'bt709')

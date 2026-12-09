@@ -83,7 +83,7 @@ no key is ever asked for in a chat.
 
 ## Helper scripts
 
-Python 3, standard library only, in `scripts/`, and two Swift programs that
+Python 3, standard library only, in `scripts/`, and Swift programs that
 `video-cutout.py` runs on macOS with the system's own Vision models:
 
 | Script | Does |

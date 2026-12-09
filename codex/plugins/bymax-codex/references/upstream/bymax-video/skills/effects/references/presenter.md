@@ -299,7 +299,7 @@ person's likeness; it applies to every entry here.
 - **Shows:** a burst of objects (rings, spheres, like counters, photos,
   toggles, ticks) that fly out from behind the person and settle around
   them, some still partly hidden by the body.
-- **Build:** every object starts at the chest joint in a layer under the
+- **Build:** every object starts at the chest in a layer under the
   cut-out and flies to a place drawn from a fixed seed, with a stagger and
   an overshoot; a third of them go in a layer over the cut-out. Those that
   stop near the body stay partly covered by it, which is what places them

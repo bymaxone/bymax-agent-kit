@@ -306,7 +306,7 @@ def vision_missing(system=platform.system, which=shutil.which):
 def person_command(source, out, subject, width, height, fps, hands='fingers'):
     """Two commands for one pipe: the cut-out frames as raw BGRA, and their encoding with the alpha kept.
 
-    The frames come out as RGB, so the encoder is told the footage's own matrix: a cut-out
+    The frames come out as RGB, so the encoder is told bt709: a cut-out
     laid over the footage it was cut from must not differ from it in colour.
     """
     frames = ['swift', '-O', '-suppress-warnings', str(HERE / 'video-matte.swift'), str(source), subject, hands]
