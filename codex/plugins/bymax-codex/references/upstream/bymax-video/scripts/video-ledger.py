@@ -16,7 +16,7 @@ user's words are data and must never become shell source:
 Usage: video-ledger.py approve <ledger.json> --request <approval.json>
        video-ledger.py spend <ledger.json> --id <n> --actual <number> [--task <id>] [--failed]
        video-ledger.py status <ledger.json>
-Exit status: 0 on success, 1 when a spend is refused, 2 on a missing or unreadable ledger.
+Exit status: 0 on success, 1 when a spend is refused, 2 on an unreadable ledger.
 """
 import argparse
 import json

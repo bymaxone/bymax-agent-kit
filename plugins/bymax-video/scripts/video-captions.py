@@ -2,8 +2,7 @@
 """Write a HyperFrames captions scene from a word list: one group on screen, the spoken word lit.
 
 Layer: plugin helper script of /bymax-video:compose (captions scene).
-Words are grouped by count, a long word stands alone and a sentence end closes a
-group. Each group is one timed clip, so the scene stays editable; the timeline only
+Words are grouped by count; a long word or a sentence end closes a group. Each group is one timed clip, so the scene stays editable; the timeline only
 pops the group in and recolours its words. Font size is estimated from the
 character count because no browser runs here: the layout check of the render
 engine is what confirms the fit.

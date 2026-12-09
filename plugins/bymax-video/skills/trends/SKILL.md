@@ -83,7 +83,7 @@ Three readers, in this order. Say in the report which one the run used.
 | Reader | When | Notes |
 | --- | --- | --- |
 | A browser tool of the session, signed out | first | Isolated from the user's accounts. A platform may refuse an embedded browser a page it gives an ordinary one; then use the next reader for that page. |
-| The user's own browser through `video-browser.py` | macOS; when the session has no browser tool, when a page refuses the first reader, or when a signed-in page is needed | Reads only: open, text, links, scroll, close. It acts with whatever sign-in that browser already has, so say so before using it. |
+| The user's own browser through `video-browser.py` | macOS; when the session has no browser tool, when a page refuses the first reader, or when a signed-in page is needed | Reads only. It acts with whatever sign-in that browser already has, so say so before using it. |
 | A browser tool of the session, with the user signed in there | when the user prefers to sign in inside that browser | They sign in themselves; you never type a credential. |
 
 What each platform shows to each reader, and which pages to open, is in

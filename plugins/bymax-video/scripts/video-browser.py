@@ -2,18 +2,17 @@
 """Read pages of a video platform in the user's own signed-in browser, on macOS.
 
 Layer: plugin helper script of /bymax-video:trends (research of what performs).
-Instagram and TikTok show a subject's videos only to a signed-in visitor. The user
+Some of what Instagram and TikTok show needs a signed-in visitor. The user
 signs in themselves, in their own browser; this script then asks that browser,
 through AppleScript, to open a page in a new tab and hand back what the page shows.
 It is a reader with a closed set of moves: it opens only the platforms listed in
-HOSTS, never a sign-in, message or settings path; it runs only the three fixed
-snippets in SNIPPETS (the visible text, the links to videos, one screen of scroll);
-it never reads a cookie, storage or a field, and never clicks. It acts only on a tab
+HOSTS, never a sign-in, message or settings path; it runs only the fixed
+snippets in SNIPPETS; it never reads a cookie, storage or a field, and never clicks. It acts only on a tab
 whose id it is given, which the caller takes from `open`.
 
 Reading the page needs the browser's own switch "Allow JavaScript from Apple Events"
 (View > Developer), which the user turns on and may turn off afterwards; without it
-`read` and `links` answer `javascript_off`. macOS asks the user once whether this
+a snippet move answers `javascript_off`. macOS asks the user once whether this
 app may control the browser.
 
 Usage: video-browser.py list

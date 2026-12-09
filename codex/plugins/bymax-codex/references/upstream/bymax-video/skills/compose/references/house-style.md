@@ -71,7 +71,7 @@ recording of the app).
 | phone frame | 110, 280, 374, 812 | an iPhone frame: 12 px bezel, 58 px corner radius, the island as a pill; the recording inside keeps its own proportions |
 | face tile | 560, 280, 450, 480 | 56 px corner radius, a light 5 px border; crop so the eyes sit in the upper third |
 | cards | 560, 790, 450 wide | glass cards stack downward from here, one idea each, to 1050 at most |
-| captions | centred on y 1170, 96 px | under the phone and the cards, inside the band |
+| captions | centred on y 1150, 108 px | under the phone and the cards, inside the band |
 
 For TikTok or all three platforms the right column ends at 888 px: narrow the
 tile and the cards to 328 px or stack the tile above the phone.
@@ -152,7 +152,7 @@ borders: the brand's positive colour for "do this", its negative colour for
 control, placed from a zero-size anchor so its centre is exact; a magnifier
 is a second, enlarged copy of the recording clipped to a circle.
 
-**Captions.** Two words at a time, a long word alone, a sentence end closing
+**Captions.** Two words at a time, a long word or a sentence end closing
 the group; the spoken word in the brand's accent colour, the rest white; a
 dark outline of about 18% of the size, painted behind the fill. Written by
 the captions script from the word timings, never by hand.

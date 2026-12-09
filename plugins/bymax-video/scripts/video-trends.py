@@ -5,9 +5,8 @@ Layer: plugin helper script of /bymax-video:trends (research of what performs).
 The agent records what each page showed in a sample file; this script decides which
 videos to open and which make the shortlist, so the choice is arithmetic and not
 taste. `candidates` lists the videos to open next, highest card count first. `rank`
-compares the videos whose own page was opened (the ones with a `posted` date) on up
-to six signals: reach against the sample, reach per follower, reach per day since
-it was posted, likes per play, shares per like, saves per like. A video's score is the mean of its
+compares the videos whose own page was opened (the ones with a `posted` date) on the
+signals in LABELS. A video's score is the mean of its
 percentile on the signals it has. With no page opened yet, `rank` compares the card
 counts alone and says so. Counts are accepted as the page prints them, in English
 or Portuguese ("32.6K", "15,8 mil", "9,188"). A sample too small to compare is

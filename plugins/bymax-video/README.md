@@ -62,8 +62,7 @@ effect is used when you ask for it.
 
 ## Effects
 
-Fifty-six effects in five families: captions and type, the presenter, product
-and interface, data and explainers, texture and brand elements. Each row of
+The catalogue groups effects into families. Each row of
 the catalogue says what the effect needs (`local`, `matte`, `generated`,
 `choice`) and whether it has been rendered with this plugin (`proven`) or is
 a build recipe to test-render first (`recipe`).
@@ -95,7 +94,7 @@ Python 3, standard library only, in `scripts/`:
 | `video-cutout.py` | keys a subject off green to a WebM with alpha; finds foot landings |
 | `video-shots.py` | finds the cuts and on-screen changes of a reference video, with a frame per shot |
 | `video-trends.py` | ranks a research sample and says in numbers why each video stands out |
-| `video-browser.py` | reads platform pages in your own browser on macOS: open, text, links, scroll, close, nothing else |
+| `video-browser.py` | reads platform pages in your own browser on macOS, with a closed set of read-only moves |
 | `video-check.py` | measures a finished file and makes a frame sheet |
 | `video-ledger.py` | records approvals and spends of paid tools |
 

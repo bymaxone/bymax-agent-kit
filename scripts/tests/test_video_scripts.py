@@ -1,8 +1,6 @@
 """Gate layer: the helper scripts the bymax-video skills run behave as the skills say,
 and the effects catalogue those skills promise from is whole.
 
-The pure parts are checked on data: word joining and ordering, caption grouping and
-windows, the mix graph, the delivery verdicts, the landing finder and the spend ledger.
 Where a script hands a graph to ffmpeg, one test runs the real ffmpeg on generated
 tones when it is installed, because a graph that reads well and does not parse is the
 failure a string comparison cannot see.
@@ -139,7 +137,7 @@ class CaptionSceneTests(unittest.TestCase):
         return argparse.Namespace(**{**base, **changes})
 
     def test_a_sentence_end_and_a_long_word_each_close_a_group(self):
-        """A group never runs across a full stop, and a long word stands alone."""
+        """A group never runs across a full stop, nor past a long word."""
         said = [spoken('NEM', 0, 0.2), spoken('PERCEBE', 0.3, 0.6, True), spoken('SABOTANDO', 0.8, 1.4),
                 spoken('A', 1.5, 1.6), spoken('SUA', 1.7, 1.9), spoken('CORRIDA', 2.0, 2.4)]
         groups = [[w['text'] for w in g] for g in captions.group_words(said, 2, 9)]
