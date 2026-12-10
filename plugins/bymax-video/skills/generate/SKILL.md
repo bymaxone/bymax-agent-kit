@@ -130,8 +130,8 @@ only what the generator needs added.
 `references/cutout.md` holds the routes, the commands and the audit. In
 short: track the footage, cut it with `video-cutout.py person` (on a Mac:
 free, private, nothing to install; `--subject any` for an object), then run
-`video-cutout.py audit` and read its three sheets, head, hands and feet,
-against the footage. The numbers catch haze, flicker and a rim of old
+`video-cutout.py audit` and read its sheets, head, hands and feet, and with
+the track every hand through the clip, against the footage. The numbers catch haze, flicker and a rim of old
 background; only the sheets show background left between two fingers or a
 finger cut off. A cut-out that fails either is cut again another way and is
 never put into a scene as it is.

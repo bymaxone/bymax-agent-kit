@@ -12,7 +12,12 @@
 // The subject shape bounds everything (its core is never transparent, nothing far outside it is
 // kept), the person shape gives the detail, and colour arbitrates only where the two disagree.
 // Around a hand neither shape is believed: both fill the gaps between moving fingers, so there
-// colour decides every pixel, and the hand is found by Vision's hand and body poses.
+// colour decides every pixel, and the hand is found by Vision's hand and body poses. A blurred
+// finger is drawn as the share of body its colour holds, in the body's colour. The body's colour
+// comes from right beside the pixel where the body is sure there, and from as far as the
+// background's does where it is not: beside a hand held away from the body, or in a frame where
+// the person shape loses the arm. Around an arm, a patch of the background's colour that the body
+// closes in (the sky inside a bent elbow) is opened even when both shapes fill it.
 // The pixels along the outline get the colour of the body beside them, so the old background
 // leaves no fringe.
 // The input is an upright, constant-rate file: the frames are matched to it by count.
@@ -143,20 +148,22 @@ func persons(_ labels: CVPixelBuffer, _ person: [Float]) -> IndexSet? {
     return kept
 }
 
-/// Where the hands are: a box around each hand Vision finds, and a disc beyond each wrist of the body pose.
-func handRegions(_ handler: VNImageRequestHandler) -> [Bool]? {
+/// Where the hands are: a box around each hand Vision finds, and a disc around each wrist of the body pose.
+/// `limb` is those and a disc around each elbow: where a closed-in patch of background is looked for.
+func handRegions(_ handler: VNImageRequestHandler) -> (hand: [Bool], limb: [Bool])? {
     let handRequest = VNDetectHumanHandPoseRequest()
     handRequest.maximumHandCount = 4
     let bodyRequest = VNDetectHumanBodyPoseRequest()
     try? handler.perform([handRequest, bodyRequest])
-    var region = [Bool](repeating: false, count: count), any = false
-    func fill(_ x0: Float, _ y0: Float, _ x1: Float, _ y1: Float, round: Bool) {
+    var region = [Bool](repeating: false, count: count), limb = region, any = false
+    func fill(_ x0: Float, _ y0: Float, _ x1: Float, _ y1: Float, round: Bool, hand: Bool = true) {
         let left = max(0, Int(x0)), right = min(width - 1, Int(x1)), top = max(0, Int(y0)), bottom = min(height - 1, Int(y1))
         guard left <= right, top <= bottom else { return }
         let cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, r = (x1 - x0) / 2
         for y in top...bottom { for x in left...right {
             if round, (Float(x) - cx) * (Float(x) - cx) + (Float(y) - cy) * (Float(y) - cy) > r * r { continue }
-            region[y * width + x] = true
+            if hand { region[y * width + x] = true }
+            limb[y * width + x] = true
         } }
         any = true
     }
@@ -172,19 +179,79 @@ func handRegions(_ handler: VNImageRequestHandler) -> [Bool]? {
         for (wrist, elbow) in [(VNHumanBodyPoseObservation.JointName.leftWrist, VNHumanBodyPoseObservation.JointName.leftElbow),
                                (.rightWrist, .rightElbow)] {
             guard let w = try? body.recognizedPoint(wrist), let e = try? body.recognizedPoint(elbow),
-                  w.confidence > 0.2, e.confidence > 0.2 else { continue }
+                  w.confidence > 0.1, e.confidence > 0.1 else { continue }
             let wx = Float(w.location.x) * Float(width), wy = (1 - Float(w.location.y)) * Float(height)
             let ex = Float(e.location.x) * Float(width), ey = (1 - Float(e.location.y)) * Float(height)
-            let forearm = max(((wx - ex) * (wx - ex) + (wy - ey) * (wy - ey)).squareRoot(), Float(px(60)))
-            let cx = wx + (wx - ex) / forearm * forearm * 0.35, cy = wy + (wy - ey) / forearm * forearm * 0.35
-            let r = forearm * 0.6
-            fill(cx - r, cy - r, cx + r, cy + r, round: true)
+            let forearm = min(max(((wx - ex) * (wx - ex) + (wy - ey) * (wy - ey)).squareRoot(), Float(px(110))), Float(px(260)))
+            // The pose misplaces a wrist that is blurred or half hidden by about a hand's length,
+            // so the hand is looked for a forearm around it.
+            let cx = wx + (wx - ex) * 0.25, cy = wy + (wy - ey) * 0.25
+            fill(cx - forearm, cy - forearm, cx + forearm, cy + forearm, round: true)
+            let r = forearm * 0.8
+            fill(ex - r, ey - r, ex + r, ey + r, round: true, hand: false)
         }
     }
-    return any ? region : nil
+    return any ? (region, limb) : nil
 }
 
-var frames = 0, coarse = 0, blanks = 0, handed = 0
+let HOLE: Float = 0.03     // squared colour distance under which a closed-in patch is the background seen through
+let RING: Float = 0.05     // squared colour distance the body around such a patch keeps from it
+
+/// Closed-in patches of background the models filled: inside the body near an arm, the colour of
+/// the background, ringed by body of another colour, and not joined to the open background.
+func closedIn(_ alpha: [Float], _ zone: [Bool], _ shape: [Float], _ near: [Float], _ colour: [[Float]],
+              _ distant: [[Float]], _ distantTrust: [Float], _ reach: [[Float]], _ reachTrust: [Float]) -> [Int] {
+    var open = [Bool](repeating: false, count: count), stack = [Int]()
+    for at in 0..<count where near[at] <= 0 { open[at] = true; stack.append(at) }
+    while let at = stack.popLast() {
+        let x = at % width, y = at / width
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let nx = x + dx, ny = y + dy
+            guard nx >= 0, nx < width, ny >= 0, ny < height else { continue }
+            let next = ny * width + nx
+            if !open[next], alpha[next] < 0.05, shape[next] < 0.5 { open[next] = true; stack.append(next) }
+        }
+    }
+    var like = [Bool](repeating: false, count: count)
+    for at in 0..<count where zone[at] && shape[at] >= 0.5 && alpha[at] >= 0.05 && distantTrust[at] >= WEIGHT {
+        // The background's colour, or beyond it on the side away from the body: a blown-out sky
+        // is whiter than the sky sampled beside the body.
+        var d: Float = 0, along: Float = 0, span: Float = 0
+        for channel in 0..<3 {
+            let b = distant[channel][at] / distantTrust[at], v = colour[channel][at] - b
+            d += v * v
+            if reachTrust[at] >= WEIGHT { let fb = reach[channel][at] / reachTrust[at] - b; along += v * fb; span += fb * fb }
+        }
+        like[at] = d < HOLE || (span >= APART && along / span <= 0.05 && d < 6 * HOLE)
+    }
+    var seen = [Bool](repeating: false, count: count), found = [Int]()
+    let least = px(3) * px(3), most = px(170) * px(170)
+    for start in 0..<count where like[start] && !seen[start] {
+        var patch = [start], joined = false, at = 0
+        var inside = [Float](repeating: 0, count: 3), ring = inside, ringCount: Float = 0
+        seen[start] = true
+        while at < patch.count {
+            let here = patch[at]; at += 1
+            let x = here % width, y = here / width
+            for channel in 0..<3 { inside[channel] += colour[channel][here] }
+            for dy in -1...1 { for dx in -1...1 where dx != 0 || dy != 0 {
+                let nx = x + dx, ny = y + dy
+                guard nx >= 0, nx < width, ny >= 0, ny < height else { joined = true; continue }
+                let next = ny * width + nx
+                if like[next] { if !seen[next] { seen[next] = true; patch.append(next) } }
+                else if open[next] { joined = true }
+                else if alpha[next] >= 0.5 { for channel in 0..<3 { ring[channel] += colour[channel][next] }; ringCount += 1 }
+            } }
+        }
+        guard !joined, patch.count >= least, patch.count <= most, ringCount > 0 else { continue }
+        var apart: Float = 0
+        for channel in 0..<3 { let v = inside[channel] / Float(patch.count) - ring[channel] / ringCount; apart += v * v }
+        if apart >= RING { found += patch }
+    }
+    return found
+}
+
+var frames = 0, coarse = 0, blanks = 0, handed = 0, holes = 0
 var pixels = [UInt8](repeating: 0, count: count * 4)
 while let sample = output.copyNextSampleBuffer() {
     guard let picture = CMSampleBufferGetImageBuffer(sample) else { continue }
@@ -227,11 +294,19 @@ while let sample = output.copyNextSampleBuffer() {
     vDSP_vmin(shape, 1, fine, 1, &both, 1, vDSP_Length(count))
     let core = morph(shape, CORE, grow: false)
     let near = morph(shape, REACH, grow: true)
-    let (body, bodyTrust) = carried(colour, morph(both, SURE_IN, grow: false))
+    let sure = morph(both, SURE_IN, grow: false)
+    let (body, bodyTrust) = carried(colour, sure)
     let (part, partTrust) = carried(colour, morph(both, px(3), grow: false), partTent)
     var alpha = [Float](repeating: 0, count: count)
-    let hands = fingers ? handRegions(handler) : nil
+    let zones = fingers ? handRegions(handler) : nil
+    let hands = zones?.hand
     if hands != nil { handed += 1 }
+    // Where the fine shape loses the limb for a frame there is no sure body at all: the inside
+    // of the subject shape alone stands in for it.
+    var deep = sure
+    vDSP_vmax(sure, 1, core, 1, &deep, 1, vDSP_Length(count))
+    let (reach, reachTrust) = zones != nil ? carried(colour, deep, farTent) : (body, bodyTrust)
+    var own = [[Float]](repeating: [Float](repeating: 0, count: count), count: 3), owned = [Bool](repeating: false, count: count)
 
     // Colour only arbitrates where the two shapes disagree: a gap one of them fills, a hole one of
     // them leaves, haze one of them draws. Where both say body it is body, whatever its colour:
@@ -253,31 +328,51 @@ while let sample = output.copyNextSampleBuffer() {
             if hand || abs(fine[at] - shape[at]) >= DISAGREE {
                 value = max(detail, shape[at])
                 let beside = backTrust[at] >= WEIGHT
-                if bodyTrust[at] >= WEIGHT || partTrust[at] >= WEIGHT, beside || distantTrust[at] >= WEIGHT {
+                let known = bodyTrust[at] >= WEIGHT || partTrust[at] >= WEIGHT
+                if known || (hand && reachTrust[at] >= WEIGHT), beside || distantTrust[at] >= WEIGHT {
                     // A body is not one colour: the pixel is compared with the body's colour over a
                     // wide area and with the part right beside it (a sock, a cuff), and the nearer
                     // of the two counts.
                     var toBack: Float = 0, toBody = Float.greatestFiniteMagnitude, apart: Float = 0
-                    var b = [Float](repeating: 0, count: 3)
+                    var b = [Float](repeating: 0, count: 3), f = b
                     for channel in 0..<3 {
                         b[channel] = beside ? back[channel][at] / backTrust[at] : distant[channel][at] / distantTrust[at]
                         let d = colour[channel][at] - b[channel]
                         toBack += d * d
                     }
-                    for (planes, trust) in [(body, bodyTrust), (part, partTrust)] where trust[at] >= WEIGHT {
+                    for (planes, trust) in (known ? [(body, bodyTrust), (part, partTrust)] : [(reach, reachTrust)]) where trust[at] >= WEIGHT {
                         var distance: Float = 0, gap: Float = 0
                         for channel in 0..<3 {
                             let f = planes[channel][at] / trust[at]
                             distance += (colour[channel][at] - f) * (colour[channel][at] - f)
                             gap += (f - b[channel]) * (f - b[channel])
                         }
-                        if distance < toBody { toBody = distance; apart = gap }
+                        if distance < toBody {
+                            toBody = distance; apart = gap
+                            for channel in 0..<3 { f[channel] = planes[channel][at] / trust[at] }
+                        }
                     }
                     if hand {
                         if apart >= APART {
-                            let byColour = toBack / max(toBack + toBody, 1e-6)
-                            value = min(value, min(max((byColour - 0.35) / 0.3, 0), 1))
+                            // A blurred finger is part finger and part background: how far the pixel
+                            // sits from the background's colour toward the body's is how much of it
+                            // is body, and it is drawn in the body's colour.
+                            var along: Float = 0
+                            for channel in 0..<3 { along += (colour[channel][at] - b[channel]) * (f[channel] - b[channel]) }
+                            let cover = min(max(along / apart, 0), 1)
+                            // A colour carried from far away is a rough one: with it only what is
+                            // clearly the background goes, and the pixel keeps its own colour.
+                            value = min(value, known ? min(max((cover - 0.2) / 0.6, 0), 1) : min(max((cover - 0.1) / 0.25, 0), 1))
                             free = true
+                            if known || value < 0.98 {
+                                // The pixel without the background's share of it; too little body
+                                // to divide by, and it takes the body's colour.
+                                for channel in 0..<3 {
+                                    let drawn = cover >= 0.3 ? (colour[channel][at] - (1 - cover) * b[channel]) / cover : f[channel]
+                                    own[channel][at] = min(max(drawn, 0), 1)
+                                }
+                                owned[at] = true
+                            }
                         }
                     } else if shape[at] >= 0.5 {
                         // Inside the subject shape the fine shape is believed only where the pixel
@@ -296,20 +391,26 @@ while let sample = output.copyNextSampleBuffer() {
         for at in 0..<count where alpha[at] < 0.05 && near[at] > 0 { outside[at] = 1 }
     }
 
+    if let zone = zones?.limb {
+        let patch = closedIn(alpha, zone, shape, near, colour, distant, distantTrust, reach, reachTrust)
+        for at in patch { alpha[at] = 0 }
+        if !patch.isEmpty { holes += 1 }
+    }
     // The outline is pulled in by a pixel and softened by under one; the pixels along it take the
     // colour of the body right beside them, because each is a mix of the body and the old background.
+    // A pixel a hand region already drew keeps the colour it was given there.
     alpha = morph(alpha, CHOKE, grow: false)
     alpha = blur(alpha, softTent)
     let inner = morph(alpha, 2, grow: false)
     let (beside, besideTrust) = carried(colour, inner.map { $0 >= 0.98 ? 1 : 0 }, rimTent)
     for at in 0..<count {
-        let mixed = inner[at] < 0.98 && besideTrust[at] >= WEIGHT
+        let mixed = !owned[at] && inner[at] < 0.98 && besideTrust[at] >= WEIGHT
         for channel in 0..<3 {
-            let value = mixed ? beside[channel][at] / besideTrust[at] : colour[channel][at]
+            let value = owned[at] ? own[channel][at] : mixed ? beside[channel][at] / besideTrust[at] : colour[channel][at]
             pixels[at * 4 + channel] = UInt8(min(max(value * 255, 0), 255).rounded())
         }
         pixels[at * 4 + 3] = UInt8((alpha[at] * 255).rounded())
     }
     out.write(Data(pixels))
 }
-FileHandle.standardError.write("\(frames) frames \(width)x\(height), \(coarse) from one model alone, \(blanks) blank, hands found in \(handed)\n".data(using: .utf8)!)
+FileHandle.standardError.write("\(frames) frames \(width)x\(height), \(coarse) from one model alone, \(blanks) blank, hands found in \(handed), closed-in patches opened in \(holes)\n".data(using: .utf8)!)

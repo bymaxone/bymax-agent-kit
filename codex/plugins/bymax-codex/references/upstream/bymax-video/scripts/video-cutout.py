@@ -16,7 +16,9 @@ shows in motion, half-transparent haze away from the body and its change from on
 frame to the next, and fails when either is above its limit. `audit` adds the third
 defect, old background left inside the cut-out (between fingers, inside a bent arm,
 along the outline), and writes magnified sheets of the head, the hands and the feet
-over two backdrops, which have to be looked at: no number sees a missing finger. `track` reads the body joints,
+over two backdrops, which have to be looked at: no number sees a missing finger. With a
+track file it also writes every tracked hand through the clip, a few dozen moments to a
+sheet, because a hand is wrong for a frame or two and right in the rest. `track` reads the body joints,
 the face box and the index fingertips of that person, so a scene can draw on them or
 move a graphic with them; `--scene WxH` prints the compact pixel form a scene pastes.
 
@@ -53,6 +55,9 @@ TRUST = 8
 AUDIT_FRAMES = 8
 BACKDROPS = ('0x1040c0', '0xf4f4f4')
 PANE = 540
+HAND_CELL = 220
+HAND_GRID = (4, 6)
+HAND_SHEETS = 4
 REGIONS = {'head': (('head_joint',), 200, 200), 'hands': (('left_hand_joint', 'right_hand_joint'), 190, 160),
            'feet': (('left_foot_joint', 'right_foot_joint'), 260, 170)}
 JOINTS = {'head': 'head_joint', 'neck': 'neck_1_joint', 'root': 'root',
@@ -254,6 +259,68 @@ def stack_command(rows, out):
     return ['ffmpeg', '-v', 'error', '-y', *inputs, '-filter_complex', f'vstack={len(rows)}', '-q:v', '3', str(out)]
 
 
+def hand_moments(track, width, height, last):
+    """The moments to show every tracked hand at: their time and a square crop around each hand.
+
+    A moment is a sample of the track that holds a hand and is no later than `last`, the
+    time of the cut-out's last frame. More moments than the sheets can show are thinned
+    evenly, so the sheets cover the whole clip and not its first seconds.
+    """
+    side = min(max(int(HAND_CELL * width / 1080) // 2 * 2, 2), width // 2 * 2, height // 2 * 2)
+    held = []
+    for frame in (track or {}).get('frames', []):
+        points = [frame.get('joints', {}).get(joint) for joint in REGIONS['hands'][0]]
+        crops = [(side, side, min(max(int(point[0] * width) - side // 2, 0), width - side),
+                  min(max(int(point[1] * height) - side // 2, 0), height - side)) for point in points if point]
+        if crops and frame.get('t', 0) <= last:
+            held.append((frame.get('t', 0), crops))
+    most = HAND_GRID[0] * HAND_GRID[1] * HAND_SHEETS // len(REGIONS['hands'][0])
+    return held[::max(-(-len(held) // most), 1)]
+
+
+def cell_command(footage, cutout, time, crop, out):
+    """One hand at one moment: the footage beside the cut-out over the saturated backdrop, cropped alike."""
+    w, h, x, y = crop
+    cut = f'crop={w}:{h}:{x}:{y}'
+    graph = (f'[0:v]{cut}[src];[1:v]{cut}[cut];color=c={BACKDROPS[0]}:s={w}x{h}:d=1[back];'
+             f'[back][cut]overlay=shortest=1[over];[src][over]hstack=shortest=1')
+    return ['ffmpeg', '-v', 'error', '-y', '-ss', f'{time:.3f}', '-i', str(footage), '-ss', f'{time:.3f}',
+            '-c:v', 'libvpx-vp9', '-i', str(cutout), '-filter_complex', graph, '-frames:v', '1', '-q:v', '2', str(out)]
+
+
+def tile_command(cells, out):
+    """One sheet: its cells in reading order, HAND_GRID across and down."""
+    across, down = HAND_GRID
+    inputs = [part for cell in cells for part in ('-i', str(cell))]
+    laid = ''.join(f'[{index}:v]' for index in range(len(cells)))
+    graph = f'{laid}concat=n={len(cells)}:v=1:a=0,tile={across}x{down}'
+    return ['ffmpeg', '-v', 'error', '-y', *inputs, '-filter_complex', graph, '-frames:v', '1', '-q:v', '3', str(out)]
+
+
+def hand_sheets(footage, cutout, work, folder, track, width, height, last, runner):
+    """Write every tracked hand at every kept moment; the sheets with the times each covers, and whether all were written.
+
+    The sheets enter the audit folder together or not at all: one cell that could not
+    be cut, or one sheet that could not be laid out, leaves none of them.
+    """
+    cells, times = [], []
+    for time, crops in hand_moments(track, width, height, last):
+        for crop in crops:
+            cell = work / f'cell-{len(cells):05d}.jpg'
+            if runner(cell_command(footage, cutout, time, crop, cell), check=False).returncode != 0 or not cell.is_file():
+                return [], False
+            cells.append(cell)
+            times.append(time)
+    per = HAND_GRID[0] * HAND_GRID[1]
+    made = []
+    for first in range(0, len(cells), per):
+        sheet = work / f'audit-hands-all-{first // per + 1}.jpg'
+        if runner(tile_command(cells[first:first + per], sheet), check=False).returncode != 0 or not sheet.is_file():
+            return [], False
+        made.append({'sheet': sheet, 'from': times[first], 'to': times[min(first + per, len(times)) - 1]})
+    return [{**row, 'sheet': str(row['sheet'].replace(folder / row['sheet'].name))} for row in made], True
+
+
 def audit(footage, cutout, folder, track, runner):
     """Measure a cut-out against its footage and write the sheets a person must look at.
 
@@ -261,12 +328,14 @@ def audit(footage, cutout, folder, track, runner):
     its sheets are removed before anything is measured, every picture of this run is
     made in a new folder of its own, and a sheet enters the audit folder only when
     every crop it was asked for was cut and its stack exists. A part without its sheet
-    is listed as unwritten.
+    is listed as unwritten, and so are the hand moments when the track holds a hand and
+    their sheets could not all be written.
     """
     folder = pathlib.Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    for earlier in ('audit.json', *(f'audit-{name}.jpg' for name in REGIONS)):
-        (folder / earlier).unlink(missing_ok=True)
+    for earlier in (folder / 'audit.json', *(folder / f'audit-{name}.jpg' for name in REGIONS),
+                    *folder.glob('audit-hands-all-*.jpg')):
+        earlier.unlink(missing_ok=True)
     width, height, rate = picture(cutout, runner)
     top, _, bottom = str(rate).partition('/')
     fps = float(top) / float(bottom or 1)
@@ -296,6 +365,11 @@ def audit(footage, cutout, folder, track, runner):
                 found['sheets'].append(str(sheet.replace(folder / sheet.name)))
             else:
                 found['unwritten'].append(name)
+        found['hand_sheets'], whole = hand_sheets(footage, cutout, work, folder, track, width, height,
+                                                  (len(shares) - 1) / fps, runner)
+        if not whole:
+            found['unwritten'].append('hand moments')
+    found['tracked'] = track is not None
     (folder / 'audit.json').write_text(json.dumps(found, indent=1) + '\n')
     return found
 
@@ -311,6 +385,10 @@ def audit_lines(found):
     lines.append('the numbers pass' if found['ok'] else
                  'the numbers fail: cut it again another way before it goes into a film')
     lines += [f'look at {sheet}' for sheet in found.get('sheets', [])]
+    lines += [f"look at {row['sheet']}: every tracked hand from {row['from']:.1f} s to {row['to']:.1f} s"
+              for row in found.get('hand_sheets', [])]
+    if found.get('tracked') is False:
+        lines.append('no track was given: the hands are shown at a few moments only; pass --track to see every moment')
     lines += [f'the {name} sheet could not be written: the audit is incomplete' for name in found.get('unwritten', [])]
     return lines
 
