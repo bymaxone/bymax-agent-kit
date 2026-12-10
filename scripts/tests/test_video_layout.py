@@ -148,7 +148,7 @@ class LayoutCheckTests(unittest.TestCase):
         self.assertFalse(layout.check(tilted)['ok'])
 
     def test_a_turn_is_measured_over_every_angle_it_passes(self):
-        """Scenario: a panel 69 px under the bar that turns by 180 degrees, then by 85. Rule: the widest reach on the way counts, not the last angle."""
+        """Scenario: a panel 69 px under the bar that turns by 180 degrees. Rule: the widest reach on the way counts, not the last angle."""
         bar = item('progress', 'chrome', [120, 362, 840, 9])
         found = layout.check(film(bar, item('panel', 'panel', [70, 440, 940, 200], rotate=180)))
         self.assertEqual(found['failures'], ['week: progress and panel overlap by 312 px'])
