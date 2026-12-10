@@ -388,7 +388,7 @@ def audit_lines(found):
     lines += [f"look at {row['sheet']}: the tracked hands from {row['from']:.1f} s to {row['to']:.1f} s"
               for row in found.get('hand_sheets', [])]
     if found.get('tracked') is False:
-        lines.append('no track was given: the hands are shown at a few moments only; pass --track to see every moment')
+        lines.append('no track was given: the hands are shown at a few moments only; pass --track to see them through the clip')
     lines += [f'the {name} sheet could not be written: the audit is incomplete' for name in found.get('unwritten', [])]
     return lines
 
