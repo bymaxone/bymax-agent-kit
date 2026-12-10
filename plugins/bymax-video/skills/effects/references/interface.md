@@ -320,5 +320,7 @@ name, handle, number or words they did not write.
 - **Needs:** local.
 - **Template:** `starter/effects/grade.html` of `/bymax-video:compose`.
 - **Watch:** the buttons are drawn for the film: never a platform's own
-  icons, colours or layout. A count on screen is the account's
-  real count or none.
+  icons, colours or layout. The stored scene places the rail inside the
+  Reels band; a film for another platform moves it into that platform's
+  (`/bymax-video:compose`, `references/house-style.md`). A count on screen
+  is the account's real count or none.

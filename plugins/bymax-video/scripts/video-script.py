@@ -24,9 +24,9 @@ import sys
 KINDS = ('hook', 'problem', 'failed', 'story', 'mechanism', 'solution', 'demo', 'value', 'proof',
          'offer', 'objection', 'guarantee', 'call')
 REQUIRED = {
-    'reel': ('hook', 'call'),
-    'ugc': ('hook', 'problem', 'solution', 'call'),
-    'vsl': ('hook', 'problem', 'mechanism', 'proof', 'offer', 'call'),
+    'reel': (('hook',), ('call',)),
+    'ugc': (('hook',), ('solution', 'demo', 'value'), ('call',)),
+    'vsl': (('hook',), ('problem',), ('mechanism',), ('proof',), ('offer',), ('call',)),
 }
 HOOK_SECONDS = {'reel': 3.0, 'ugc': 3.0, 'vsl': 10.0}
 HOOK_WORDS_ON_SCREEN = 6
@@ -52,16 +52,22 @@ def timed(beats, rate):
              'share': round(length / total, 3) if total else 0.0} for beat, length in zip(beats, seconds)], total
 
 
+def either(slot):
+    """A place in the order as a person reads it: its one kind, or the kinds any of which fills it."""
+    return slot[0] if len(slot) == 1 else f"{', '.join(slot[:-1])} or {slot[-1]}"
+
+
 def order_failures(kinds, form):
-    """The required beats that are missing, or that come before one they must follow."""
+    """The places of the order that no beat fills, or that are filled only before the place they must follow."""
     failures, at = [], 0
-    for kind in REQUIRED[form]:
-        if kind not in kinds:
-            failures.append(f'no {kind} beat: a {form} script needs one')
-        elif kind not in kinds[at:]:
-            failures.append(f'the {kind} beat comes too early: in a {form} script it follows {REQUIRED[form][REQUIRED[form].index(kind) - 1]}')
+    for index, slot in enumerate(REQUIRED[form]):
+        later = [kinds.index(kind, at) for kind in slot if kind in kinds[at:]]
+        if not any(kind in kinds for kind in slot):
+            failures.append(f'no {either(slot)} beat: a {form} script needs one')
+        elif not later:
+            failures.append(f'the {either(slot)} beat comes too early: in a {form} script it follows {either(REQUIRED[form][index - 1])}')
         else:
-            at = kinds.index(kind, at) + 1
+            at = min(later) + 1
     return failures
 
 

@@ -139,7 +139,7 @@
 
 ### frame-captions
 
-- **Shows:** the sentence building at the top of the band as it is spoken:
+- **Shows:** the sentence building as it is spoken:
   each word enters on its own time, the words that carry the sentence at
   full weight and the rest lighter, the spoken word inside a thin frame
   with four square handles.

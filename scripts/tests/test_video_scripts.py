@@ -1704,17 +1704,18 @@ class ScriptCheckTests(unittest.TestCase):
         for form, required in screenplay.REQUIRED.items():
             for gone in required:
                 with self.subTest(form=form, gone=gone):
-                    beats = [beat(kind, 'Words.') for kind in order if kind != gone]
+                    beats = [beat(kind, 'Words.') for kind in order if kind not in gone]
                     found = screenplay.check({'format': form, 'rate': 2.5, 'beats': beats, 'claims': []})
                     self.assertFalse(found['ok'])
-                    self.assertTrue([failure for failure in found['failures'] if f'no {gone} beat' in failure])
+                    self.assertTrue([failure for failure in found['failures']
+                                     if f'no {screenplay.either(gone)} beat' in failure])
 
     def test_a_required_beat_before_the_one_it_follows_fails(self):
         """Scenario: a UGC script whose only call comes before the solution. Rule: the order is part of the format."""
         script = ugc_script()
         script['beats'].insert(1, script['beats'].pop())
         found = screenplay.check(script)
-        self.assertIn('the call beat comes too early: in a ugc script it follows solution', found['failures'])
+        self.assertIn('the call beat comes too early: in a ugc script it follows solution, demo or value', found['failures'])
 
     def test_a_call_said_early_and_again_at_the_end_holds(self):
         """Scenario: a sales letter that asks once in the middle and again at the end. Rule: a beat may be repeated; what counts is that one stands where the order needs it."""
@@ -1844,10 +1845,10 @@ class ScriptModelTests(unittest.TestCase):
         named = re.findall(r'^\| `([a-z]+)`', (self.PAGES / 'vsl.md').read_text(), re.M)
         self.assertTrue(named)
         self.assertEqual(set(named) - set(screenplay.KINDS), set())
-        self.assertEqual(set(screenplay.REQUIRED['vsl']) - set(named), set())
+        self.assertEqual({kind for slot in screenplay.REQUIRED['vsl'] for kind in slot} - set(named), set())
 
     def test_every_beat_order_of_an_ad_is_made_of_known_kinds(self):
-        """Scenario: the beat orders of the UGC model, one row per kind of ad. Rule: every beat of every order is a kind of the check, and every order starts on the hook and ends on the call."""
+        """Scenario: the beat orders of the UGC model, one row per kind of ad. Rule: every beat of every order is a kind of the check, every order starts on the hook and ends on the call, and the check holds every order the model teaches."""
         rows = re.findall(r'^\| \*\*[^|]+\*\* \| ([^|]+) \|', (self.PAGES / 'ugc.md').read_text(), re.M)
         self.assertGreaterEqual(len(rows), 5)
         for row in rows:
@@ -1855,6 +1856,7 @@ class ScriptModelTests(unittest.TestCase):
             with self.subTest(row):
                 self.assertEqual(set(kinds) - set(screenplay.KINDS), set())
                 self.assertEqual((kinds[0], kinds[-1]), ('hook', 'call'))
+                self.assertEqual(screenplay.order_failures(kinds, 'ugc'), [])
 
     def test_every_effect_a_model_names_is_in_the_catalogue(self):
         """Scenario: the effect names the script references put in backticks. Rule: a model never points a film at an effect the catalogue does not describe."""

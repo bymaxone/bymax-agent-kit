@@ -47,8 +47,8 @@ them gives a share per beat.
 | `guarantee` (when there is one) | the terms as written | 3 to 5% | `guarantee-badge` |
 | `call` | one action, said plainly; said again after the objections in a long film | 5 to 8% | `cta-button`, `end-card` |
 
-In a short VSL the proof moves up, next to the hook, and each remaining
-beat is one sentence.
+In a short VSL the hook may show the result, the proof still follows the
+mechanism, and each beat is one sentence.
 
 A long VSL for viewers who never heard of the product may spend most of its
 time on objections, one loop each, with the offer, the price and the

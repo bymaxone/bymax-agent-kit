@@ -34,7 +34,7 @@ The platforms restrict it for bodies, health and money (`claims.md`): for
 those subjects pick another kind.
 
 Other formats seen in feeds (an interview in the street, us against them, a
-day with the product) follow the same order of hook, problem, solution and
+day with the product) follow the order of hook, problem, solution and
 call; no source read for this file gives them a beat order of their own.
 
 ## Length and pace
