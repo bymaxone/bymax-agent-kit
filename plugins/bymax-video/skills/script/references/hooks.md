@@ -53,6 +53,8 @@ as one dataset from one company.
 ## Paying it off
 
 - The beat after the hook proves the film is about what the hook said.
+- The hook leaves one question open, and the body carries it
+  (`retention.md`).
 - A promise made in the hook is kept before the call to action. A film that
   opens on "three mistakes" shows three.
 - The last line may return to the hook's image or one of its words: a film

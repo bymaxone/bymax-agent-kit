@@ -216,5 +216,68 @@ class SpokenListTests(unittest.TestCase):
         self.assertTrue(any('list must be the items on screen' in failure for failure in found['failures']))
 
 
+class QuestionTests(unittest.TestCase):
+    """A question opened in the viewer's head is answered, and the film is not left with nothing to wait for."""
+
+    def script(self, middle):
+        """A reel: a hook, the beats under test, a call."""
+        return {'format': 'reel', 'rate': 2.5, 'claims': [], 'beats': [
+            {'kind': 'hook', 'spoken': 'Not every run makes you faster.', 'on_screen': 'NOT EVERY RUN',
+             'opens': 'which run does'}] + middle + [{'kind': 'call', 'spoken': 'Save this.', 'on_screen': 'SAVE'}]}
+
+    def test_a_question_no_later_beat_answers_is_refused(self):
+        """Scenario: the hook opens a question and the film ends. Rule: a promise never paid fails by name."""
+        found = screenplay.check(self.script([{'kind': 'value', 'spoken': 'Rest matters.', 'on_screen': 'REST'}]))
+        self.assertEqual(found['failures'], ['beat 1 opens "which run does" and no later beat answers it'])
+
+    def test_an_answer_to_a_question_nobody_opened_is_refused(self):
+        """Scenario: a beat closes a question under another name. Rule: both the orphan answer and the open question fail."""
+        found = screenplay.check(self.script([{'kind': 'value', 'spoken': 'The slow one.', 'on_screen': 'SLOW',
+                                               'closes': 'which one'}]))
+        self.assertEqual(found['failures'], ['beat 2 answers "which one" and no earlier beat opened it',
+                                             'beat 1 opens "which run does" and no later beat answers it'])
+
+    def test_a_question_opened_and_answered_in_one_beat_is_refused(self):
+        """Scenario: one beat names the same question in both fields. Rule: an answer needs an earlier beat, or nobody waited."""
+        found = screenplay.check(self.script([
+            {'kind': 'value', 'spoken': 'The slow one.', 'on_screen': 'SLOW', 'closes': 'which run does'},
+            {'kind': 'value', 'spoken': 'Why? It builds.', 'on_screen': 'WHY', 'opens': 'why', 'closes': 'why'}]))
+        self.assertEqual(found['failures'], ['beat 3 answers "why" and no earlier beat opened it',
+                                             'beat 3 opens "why" and no later beat answers it'])
+
+    def test_a_chain_that_opens_the_next_before_closing_the_last_holds_without_a_warning(self):
+        """Scenario: each beat answers one question after opening another. Rule: nothing fails and no stretch is idle."""
+        long_line = ' '.join(['word'] * 20)
+        found = screenplay.check(self.script([
+            {'kind': 'value', 'spoken': long_line, 'on_screen': 'A', 'opens': 'and the fast one', 'closes': 'Which run does'},
+            {'kind': 'value', 'spoken': long_line, 'on_screen': 'B', 'closes': ['and the fast one']}]))
+        self.assertTrue(found['ok'])
+        self.assertEqual(found['warnings'], [])
+
+    def test_a_stretch_with_nothing_open_is_reported_and_does_not_fail(self):
+        """Scenario: the only question is answered at once and a beat of 8 s follows. Rule: the idle stretch is a LOOK line."""
+        long_line = ' '.join(['word'] * 20)
+        found = screenplay.check(self.script([
+            {'kind': 'value', 'spoken': long_line, 'on_screen': 'A', 'closes': 'which run does'},
+            {'kind': 'value', 'spoken': long_line, 'on_screen': 'B'}]))
+        self.assertTrue(found['ok'])
+        self.assertEqual(found['warnings'], ['no question is open from beat 3 to beat 3 (8.0 s): '
+                                             'over 6 s with nothing to wait for in a reel'])
+
+    def test_a_script_that_names_no_question_is_left_alone(self):
+        """Scenario: a script written before the fields existed. Rule: it gets neither a failure nor a warning."""
+        plain = self.script([{'kind': 'value', 'spoken': ' '.join(['word'] * 40), 'on_screen': 'A'}])
+        del plain['beats'][0]['opens']
+        found = screenplay.check(plain)
+        self.assertTrue(found['ok'])
+        self.assertEqual(found['warnings'], [])
+
+    def test_a_question_written_as_a_number_is_refused(self):
+        """Scenario: `opens` holds a count. Rule: a field the check cannot read fails instead of passing."""
+        found = screenplay.check(self.script([{'kind': 'value', 'spoken': 'Rest.', 'on_screen': 'REST', 'opens': 2,
+                                               'closes': 'which run does'}]))
+        self.assertEqual(found['failures'], ['beat 2: opens and closes name questions, as a line or a list of lines'])
+
+
 if __name__ == '__main__':
     unittest.main()

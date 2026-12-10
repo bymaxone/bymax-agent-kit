@@ -1,6 +1,6 @@
 ---
 name: script
-description: 'Writes the script of a short video, a UGC-style ad or a video sales letter (VSL) before anything is recorded or generated: the hook written twice (the words said and the words shown), the beats in the order the format needs with the time each takes, several hooks over one body when the film will be tested, and a list of every claim with what backs it. A script written from a saved pattern or a reference keeps the way that video worked and none of its words. A command times the beats and refuses a script with a missing beat, a figure nobody can source, or a testimonial nobody gave. Usually invoked by /bymax-video:video; on its own it asks what it needs. Triggers: "write the script", "write a VSL", "video sales letter", "UGC ad script", "hooks for this video", "roteiro do vídeo", "roteiro de VSL", "roteiro de anúncio UGC", "ganchos para o vídeo", "/bymax-video:script".'
+description: 'Writes the script of a short video, a UGC-style ad or a video sales letter (VSL) before anything is recorded or generated: the hook written twice (the words said and the words shown), the beats in the order the format needs with the time each takes, several hooks over one body when the film will be tested, and a list of every claim with what backs it. A script written from a saved pattern or a reference keeps the way that video worked and none of its words. The body is written around a question the viewer waits on, so they stay to the end. A command times the beats and refuses a script with a missing beat, a figure nobody can source, a testimonial nobody gave, or a question the film opens and never answers. Usually invoked by /bymax-video:video; on its own it asks what it needs. Triggers: "write the script", "write a VSL", "video sales letter", "UGC ad script", "hooks for this video", "roteiro do vídeo", "roteiro de VSL", "roteiro de anúncio UGC", "ganchos para o vídeo", "/bymax-video:script".'
 user-invocable: true
 argument-hint: "[reel | ugc | vsl] [what the film sells or shows] [a pattern or a reference to follow]"
 allowed-tools:
@@ -62,8 +62,15 @@ asked). The format decides the list:
    (`references/hooks.md`), each as two lines: what is said and what is
    shown. Show them to the user with the kind named and recommend one. When
    the film will run as a paid ad, keep the others: they are the variants.
-3. **Write the body once**, beat by beat, in the order the format's
-   reference gives. One idea per beat. Sentences a person says aloud: short,
+3. **Lay the loop** before the body (`references/retention.md`): what is
+   at stake for the viewer, the question the hook leaves open, the turn
+   that answers it, and the question opened before that answer lands.
+   Write them as one line each and show them with the hooks. A subject
+   with no true stakes or no surprise gets a shorter film, not an invented
+   one.
+4. **Write the body once**, beat by beat, in the order the format's
+   reference gives. One idea per beat. A beat names the question it `opens`
+   and the one it `closes`. Sentences a person says aloud: short,
    with contractions, no greeting, no "in this video".
    A beat that draws a list the voice walks through (the days of a week,
    the steps of a plan, the items of a comparison) says every item the
@@ -72,10 +79,10 @@ asked). The format decides the list:
    `shown` and the word `spoken` for it. Measured: a week of seven bars
    whose voice named three days was heard as the film skipping days, and
    the narration was recorded again.
-4. **Write the claims list**: every figure, result, price, guarantee and
+5. **Write the claims list**: every figure, result, price, guarantee and
    quoted person in the script, each with its source. A line you cannot
    source is cut or rewritten without the claim, not softened.
-5. **Save and check.**
+6. **Save and check.**
 
    ```text
    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-script.py" check <film>/script.json
@@ -86,11 +93,11 @@ asked). The format decides the list:
    voice when there is one (`/bymax-video:voice`, `words`), otherwise the
    pace `/bymax-video:video` uses for the language. Exit 1 lists what fails:
    a missing beat, a figure without a source, an item of a `list` the voice
-   never names.
-6. **Read it twice**, as two different viewers: once only the spoken lines
+   never names, a question opened and never answered.
+7. **Read it twice**, as two different viewers: once only the spoken lines
    (someone listening without looking), once only the on-screen lines
    (someone watching muted). Each must make sense alone. Fix what does not.
-7. **Hand over** the script, the kept variants and the claims list to
+8. **Hand over** the script, the kept variants and the claims list to
    `/bymax-video:video` for the brief. Nothing is recorded or generated from
    this skill.
 
@@ -108,6 +115,7 @@ test is read by.
 | Doing | Read |
 | --- | --- |
 | choosing and writing the hook | `references/hooks.md` |
+| keeping the viewer to the end: stakes, the open question, the turn, the next hook | `references/retention.md` |
 | a UGC-style ad: kinds, beats, look, measures | `references/ugc.md` |
 | a video sales letter: lengths, beats, variants | `references/vsl.md` |
 | testimonials, disclosure, generated people, platform rules | `references/claims.md` |

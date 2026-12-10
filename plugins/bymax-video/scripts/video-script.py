@@ -11,7 +11,10 @@ or out of order, whose figures have no sourced claim behind them, or whose testi
 or guarantee has nothing on file. A beat that draws a list the voice walks through (the days
 of a week, the steps of a plan) names it in `list`: one entry per item on screen, each with
 what is `shown` and the word `spoken` for it; an item the voice never names is refused, because
-a viewer hears the list skip what the screen shows. A figure is matched as it is written: a sourced claim
+a viewer hears the list skip what the screen shows. A beat may name the questions it `opens`
+in the viewer's head and the ones it `closes` (a line, or a list of lines): a question no later
+beat answers is refused, and so is an answer to a question no earlier beat opened; a stretch
+before the last beat that neither waits on a question nor opens one is reported for a person to look at. A figure is matched as it is written: a sourced claim
 that states the same figure backs it, whatever that claim measures, so the claims list is
 still read by a person. What only a person can judge, such as whether the hook is any
 good, it does not grade.
@@ -34,6 +37,7 @@ REQUIRED = {
 HOOK_SECONDS = {'reel': 3.0, 'ugc': 3.0, 'vsl': 10.0}
 HOOK_WORDS_ON_SCREEN = 6
 LENGTH_SLACK = 0.10
+IDLE_SECONDS = {'reel': 6.0, 'ugc': 6.0, 'vsl': 30.0}
 FIGURE = re.compile(r'\d[\d.,]*\d|\d')
 
 
@@ -126,6 +130,50 @@ def list_failures(beats):
     return failures
 
 
+def questions(value):
+    """The questions a field names, folded: a line is one, a list of lines is several; None when it is neither."""
+    if value is None:
+        return []
+    named = [value] if isinstance(value, str) else value
+    if not isinstance(named, list) or not all(isinstance(one, str) and one.strip() for one in named):
+        return None
+    return [fold(one) for one in named]
+
+
+def loop_walk(beats):
+    """What fails in the questions the beats open and close, and how many the viewer waits on during each beat."""
+    failures, waiting, held = [], {}, []
+    for number, beat in enumerate(beats, 1):
+        before = len(waiting)
+        closes, opens = questions(beat.get('closes')), questions(beat.get('opens'))
+        if closes is None or opens is None:
+            failures.append(f'beat {number}: opens and closes name questions, as a line or a list of lines')
+            closes, opens = closes or [], opens or []
+        for question in closes:
+            if waiting.pop(question, None) is None:
+                failures.append(f'beat {number} answers "{question}" and no earlier beat opened it')
+        for question in opens:
+            waiting.setdefault(question, number)
+        held.append(max(before, len(waiting)))
+    failures += [f'beat {number} opens "{question}" and no later beat answers it' for question, number in waiting.items()]
+    return failures, held
+
+
+def idle_warnings(rows, held, form):
+    """Stretches before the last beat in which the viewer waits on no question, when the script names any."""
+    warnings, start, seconds = [], None, 0.0
+    spans = [(number, row['seconds'], count) for number, (row, count) in enumerate(zip(rows, held), 1)][:-1]
+    for number, length, count in spans + [(len(rows), 0.0, 1)]:
+        if count == 0:
+            start, seconds = start or number, seconds + length
+            continue
+        if start and seconds > IDLE_SECONDS[form]:
+            warnings.append(f'no question is open from beat {start} to beat {number - 1} ({seconds:.1f} s): '
+                            f'over {IDLE_SECONDS[form]:g} s with nothing to wait for in a {form}')
+        start, seconds = None, 0.0
+    return warnings
+
+
 def check(script):
     """The whole report: the timed beats, what fails and what a person should look at again."""
     form, rate = script.get('format'), script.get('rate')
@@ -145,8 +193,10 @@ def check(script):
     failures += order_failures(kinds, form)
     failures += claim_failures(script)
     failures += list_failures(beats)
+    loop, held = loop_walk(beats)
+    failures += loop
     rows, total = timed(beats, rate)
-    warnings = []
+    warnings = idle_warnings(rows, held, form) if any(beat.get('opens') for beat in beats) else []
     if kinds[0] == 'hook':
         if rows[0]['seconds'] > HOOK_SECONDS[form]:
             warnings.append(f'the hook takes {rows[0]["seconds"]} s to say; over {HOOK_SECONDS[form]:g} s for a {form}')
