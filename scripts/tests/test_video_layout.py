@@ -165,7 +165,7 @@ class LayoutCheckTests(unittest.TestCase):
         self.assertFalse(layout.check({'scenes': []})['ok'])
 
     def test_two_cards_on_the_same_place_fail(self):
-        """Scenario: two panels drawn over each other. Rule: things of one kind may touch and may not overlap."""
+        """Scenario: two panels drawn over each other. Rule: two panels may touch and may not overlap."""
         found = layout.check(film({'name': 'a', 'kind': 'panel', 'box': [70, 412, 940, 300]},
                                   {'name': 'b', 'kind': 'panel', 'box': [70, 600, 940, 300]}))
         self.assertEqual(found['failures'], ['week: a and b overlap by 112 px'])
