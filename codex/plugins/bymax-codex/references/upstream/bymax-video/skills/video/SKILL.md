@@ -141,7 +141,11 @@ Announce each stage in one line as you enter it.
    goal, platform, length, language, script, who is on screen, layout,
    effects, voice, music, the call to action, the last screen, the cover.
    Read the brand kit; when there
-   is none, run `init` first. Then read the material (`references/intake.md`).
+   is none, run `init` first. Then read the material (`references/intake.md`),
+   the brand's earlier films included: what they share (the mark at the
+   top, the captions, the end card and its mascot) is the standard this
+   film follows without being asked, and a beat that shows the app is
+   promised only after its screen was reached.
    A video sent as a model to follow ("make one like this") is broken down
    by `/bymax-video:reference`, and its blueprint is the starting point of
    the interview. A request to find out what is performing on a subject

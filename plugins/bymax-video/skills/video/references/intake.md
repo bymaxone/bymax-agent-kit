@@ -48,6 +48,41 @@ sheet stays readable (about thirty frames).
   mentions, a clean take of a sentence. Ask for it in the interview, with the
   alternative when there is one.
 
+## The brand's earlier films
+
+When `.claude/video/films.json` lists films, or the user points at videos
+of the brand already published, they are the standard this film is held to.
+Make a frame sheet of the most recent two and read, from the sheets:
+
+| Element | What to read | Where it is kept |
+| --- | --- | --- |
+| brand mark | whether a logo stays at the top, which version, where | `wordmark`, `top_mark` |
+| progress bar | whether there is one, and where | `top_mark.progress` |
+| captions | words per group, size, height, the lit colour | `captions` |
+| end card | background, logo, headline, line, link, and the mascot: which pose, still or moving | `end_card` |
+
+Compare each with `brand.json`. An element those films share and the kit
+does not hold is written into the kit after one question that shows what
+you saw ("the last two films keep the logo at the top and end on a still
+mascot: keep both as the standard?"). From then on it is a default the
+film follows without asking. The look that must differ from film to film
+(the wash, the accent, the backdrop) is not a standing element
+(`/bymax-video:compose`, `references/house-style.md`, "A new look per
+film").
+
+A film that leaves out a standing element, or animates what the standard
+keeps still, is a change the user asked for by name. Otherwise it is a
+defect the user will ask to have fixed.
+
+## What the app can do
+
+A beat that shows the app promises a screen. Before that beat goes into the
+brief, open the app on the plan the film is about and reach that screen
+with the data the beat names. Measured: a brief promised three saved
+workouts on screen, and the free plan the film advertised keeps one; the
+scene was rebuilt after approval. A screen the app cannot show is replaced
+in the interview, with what it can show instead.
+
 ## Recording the app
 
 When the film shows an app and no recording of it came with the request, the

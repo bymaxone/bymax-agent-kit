@@ -74,7 +74,32 @@ Two rules hold everywhere in this skill:
    the brief's beats: a card appears on the word that names it, never on a
    round number picked by eye. Follow the engine's contract
    (`references/hyperframes.md`, "The contract") to the letter.
-5. **Captions.** Generate the captions scene from the film's `words.json`:
+5. **Marks.** When the brand kit's `top_mark.show` is true, copy the kit's
+   `wordmark` to `assets/wordmark.png`, fit `compositions/marks.html` to
+   the film's beats and mount it for the film without its end card
+   (`references/house-style.md`, "Standing marks"). Every scene's first row
+   then starts at 412 px.
+6. **Layout.** Before a scene's geometry is final, write
+   `<film>/material/layout.json`: for each scene, every mark, panel, subject
+   and caption band with its box, and the widest tilt of anything that
+   rotates. A cut-out goes in by its visible box, never by its file's box:
+
+   ```text
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-layout.py" box <film>/project/assets/<cut-out>
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-layout.py" fit --size <WxH> --box <x1,y1,x2,y2> --lane <top,bottom> --centre-x <x>
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-layout.py" check <film>/material/layout.json
+   ```
+
+   `box` prints the source size and the visible box; `fit` prints the
+   element's box for the scene (`element`) and the box to write into the
+   layout file (`visible`). `check` exits 1 when two things of different kinds overlap, when
+   something crowds a mark or a subject, or when a mark sits above the
+   clear band; the file's shape is in the script's header. A scene is not
+   rendered while `check` fails, and the file is checked again after every
+   change of geometry. The boxes in the file are the ones in the scene: a
+   layout file that passes while the scene differs from it is a false
+   report.
+7. **Captions.** Generate the captions scene from the film's `words.json`:
 
    ```text
    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-captions.py" <film>/audio/words.json --out <film>/project/compositions/captions.html --duration <seconds> --font-file assets/fonts/brand.ttf --font-family Brand --centre-y 1170 --size 96
@@ -86,7 +111,7 @@ Two rules hold everywhere in this skill:
    `--centre-x`, `--fit`). `--style frame` writes the `frame-captions` of
    the catalogue instead: the sentence builds word by word with a selection
    frame on the spoken word; give it `--max-words 4` and a smaller `--size`.
-6. **Durations.** The root's duration, each scene's `data-duration` and the
+8. **Durations.** The root's duration, each scene's `data-duration` and the
    `tl.set("#root", {}, <end>)` line of each timeline agree with the brief.
 
 ## Check
@@ -97,6 +122,7 @@ safe area of the brand kit's platform, and read every finding:
 | Finding | Meaning | Do |
 | --- | --- | --- |
 | an error | the film is broken | fix it |
+| a failure of `video-layout.py check` | two elements of different kinds overlap, something crowds a mark or a subject, or a mark is above the clear band | move the element to its lane; never edit the layout file to pass |
 | `outside_safe_zone` | text or the product sits where the platform draws its interface | move it inside; text that is decoration on purpose is marked `data-layout-allow-safe-zone` and named in the report |
 | `content_overlap`, `container_overflow` | two things collide, or text runs out of its box | fix the geometry or the timing |
 | `first_frame_empty` | frame 0 is the thumbnail and it shows nothing | put the hook's picture or headline on screen at 0 s |
@@ -107,9 +133,22 @@ safe area of the brand kit's platform, and read every finding:
 Then take snapshots at the middle of every beat and **look at them**: the
 check measures boxes, not whether a card covers the face or a caption sits on
 the app's button. A problem you can see and the check did not report is still
-a problem. Two to look for on every sheet: a subject smaller than the house
-sizes (the phone, a mascot, the headline), and a third of the frame left to
-the bare backdrop.
+a problem. Look for these on every sheet, and name in the report the
+beats you looked at:
+
+- a subject smaller than the house sizes (the phone, a mascot, the
+  headline);
+- a third of the frame left to the bare backdrop;
+- a mascot or a person with anything over it: a panel on the ears, a
+  caption on the feet, a card on a hand;
+- a panel, a title or a tilted box touching the brand mark or the progress
+  bar;
+- the brand mark missing from a film whose brand kit turns it on;
+- a box that rests tilted when the brief did not ask for a tilt.
+
+A snapshot in the middle of a beat misses what happens while something
+enters: take one more inside every entrance that tilts or slides past
+another element.
 
 ## Render and deliver
 

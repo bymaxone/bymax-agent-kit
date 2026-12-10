@@ -47,6 +47,9 @@ what the viewer will see and for how long:
 - **The last screen** is described element by element: background, logo,
   headline, line, link, mascot. When the brand's earlier films end on the
   same card, propose that card and say it keeps the series recognisable.
+  The mascot's line says which pose and whether it moves, from the kit's
+  `end_card.mascot`; a mascot that moves where the earlier films keep it
+  still is offered as a change, never chosen silently.
 - **The cover** is a still of 1080×1920 delivered beside the film. A profile
   grid crops it: keep the headline and the subject inside the middle
   1080×1080, and say that the platform's crop may differ. Each suggestion
