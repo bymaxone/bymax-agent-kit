@@ -1,0 +1,104 @@
+<template>
+  <!--
+    Effect scene: grade-wipe and social-rail.
+    Rendered and checked on the pinned engine as a 6.5 s scene at 1080x1920.
+    To use it: copy this file to the film's compositions/ folder, give the root a
+    data-composition-id that is unique in the film and register the timeline under the
+    same id, prefix nothing else (the ids here are already prefixed). Then change only
+    the words in the markup, the times in the timeline (to the film's word times), the
+    colours, and the asset: assets/take.mp4 is the take, used twice.
+    The graded copy is the same file under a CSS filter: change the filter to the look
+    the film sells, and keep both copies at the same start so they never drift.
+    The buttons are drawn for the film and belong to no platform.
+    The motion, the layering and the order of the tweens are the effect: leave them.
+  -->
+  <style>
+    @font-face { font-family: "Brand"; font-weight: 800; src: url("assets/fonts/brand.ttf"); }
+    #root { position: absolute; inset: 0; font-family: "Brand"; font-weight: 800; color: var(--text); background: #07060d; overflow: hidden; }
+    #gr-plain, #gr-look { position: absolute; inset: 0; }
+    #gr-plain video, #gr-look video { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    /* The look: lifted contrast, warmer, a little less colour. It is the only difference between the two copies. */
+    #gr-look video { filter: contrast(1.28) saturate(0.82) sepia(0.28) hue-rotate(-12deg) brightness(0.94); }
+    #gr-look { clip-path: inset(0px 0px 0px 1080px); }
+    #gr-line { position: absolute; left: -4px; top: 0; width: 8px; height: 1920px; background: #ffffff; box-shadow: 0 0 24px rgba(255,255,255,0.8); opacity: 0; }
+    #gr-knob { position: absolute; left: -46px; top: 914px; width: 92px; height: 92px; border-radius: 50%; background: #ffffff; color: #0b0914; font-size: 44px; line-height: 88px; text-align: center; opacity: 0; }
+    .gr-bar { position: absolute; left: 0; width: 1080px; height: 230px; background: #000000; }
+    #gr-top { top: -230px; }
+    #gr-bottom { top: 1920px; }
+    .gr-name { position: absolute; top: 300px; height: 66px; padding: 0 28px; border-radius: 33px; font-size: 30px; line-height: 62px; letter-spacing: 4px; white-space: nowrap; opacity: 0; }
+    #gr-n1 { left: 90px; border: 2px solid rgba(255,255,255,0.6); background: rgba(14,12,22,0.8); }
+    #gr-n2 { left: 760px; background: var(--accent); color: #0b0914; }
+    #gr-follow { position: absolute; left: 330px; top: 300px; width: 420px; height: 96px; border-radius: 48px; background: var(--accent); color: #0b0914; opacity: 0; overflow: hidden; }
+    #gr-done { position: absolute; left: 0; top: 0; width: 420px; height: 96px; border-radius: 48px; background: rgba(14,12,22,0.94); border: 3px solid var(--accent); opacity: 0; }
+    .gr-say { position: absolute; left: 0; top: 0; width: 420px; font-size: 42px; line-height: 92px; text-align: center; white-space: nowrap; }
+    #gr-say2 { color: #ffffff; opacity: 0; }
+    .gr-act { position: absolute; left: 900px; width: 110px; height: 110px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35); background: rgba(14,12,22,0.82); opacity: 0; }
+    .gr-act svg { position: absolute; left: 25px; top: 25px; width: 60px; height: 60px; }
+    .gr-act path { fill: none; stroke: #ffffff; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+    #gr-heart { fill: rgba(255,90,120,0); stroke: #ffffff; }
+    .gr-count { position: absolute; left: 905px; width: 100px; height: 40px; border-radius: 20px; background: rgba(14,12,22,0.86); font-size: 28px; line-height: 38px; text-align: center; opacity: 0; }
+    #gr-k2 { opacity: 0; }
+  </style>
+  <div id="root" data-composition-id="grade" data-width="1080" data-height="1920">
+    <div id="gr-plain" data-layout-ignore>
+      <video id="gr-va" class="clip" data-start="0" data-duration="6.5" data-track-index="1" muted playsinline src="assets/take.mp4"></video>
+    </div>
+    <div id="gr-look" data-layout-ignore>
+      <video id="gr-vb" class="clip" data-start="0" data-duration="6.5" data-track-index="2" muted playsinline src="assets/take.mp4"></video>
+    </div>
+    <div class="gr-bar" id="gr-top" data-layout-ignore></div>
+    <div class="gr-bar" id="gr-bottom" data-layout-ignore></div>
+    <div id="gr-line" data-layout-ignore></div>
+    <div id="gr-knob" data-layout-ignore>↔</div>
+    <div class="gr-name" id="gr-n1">ORIGINAL</div>
+    <div class="gr-name" id="gr-n2">CINEMA</div>
+    <div id="gr-follow">
+      <div class="gr-say" id="gr-say1">+ Follow</div>
+      <div id="gr-done" data-layout-ignore></div>
+      <div class="gr-say" id="gr-say2">✓ Following</div>
+    </div>
+    <div class="gr-act" id="gr-a1" style="top: 660px">
+      <svg viewBox="0 0 60 60"><path id="gr-heart" d="M30 52 C 8 36, 4 24, 10 15 C 16 6, 27 8, 30 18 C 33 8, 44 6, 50 15 C 56 24, 52 36, 30 52 Z" /></svg>
+    </div>
+    <div class="gr-count" id="gr-k1" style="top: 782px">2.4k</div>
+    <div class="gr-count" id="gr-k2" style="top: 782px">2.5k</div>
+    <div class="gr-act" id="gr-a2" style="top: 850px">
+      <svg viewBox="0 0 60 60"><path d="M8 12 H 52 V 40 H 28 L 16 52 V 40 H 8 Z" /></svg>
+    </div>
+    <div class="gr-act" id="gr-a3" style="top: 990px">
+      <svg viewBox="0 0 60 60"><path d="M8 30 L 52 8 L 40 52 L 28 34 Z M 28 34 L 52 8" /></svg>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // grade-wipe: one line crosses the frame; the look is on its right, the take as shot on its left.
+    tl.fromTo("#gr-top", { y: 0 }, { y: 230, duration: 0.4, ease: "power3.out" }, 0.2);
+    tl.fromTo("#gr-bottom", { y: 0 }, { y: -230, duration: 0.4, ease: "power3.out" }, 0.2);
+    tl.fromTo(["#gr-line", "#gr-knob"], { opacity: 0 }, { opacity: 1, duration: 0.15 }, 0.5);
+    tl.fromTo(["#gr-line", "#gr-knob"], { x: 1080 }, { x: 330, duration: 1.1, ease: "power2.inOut" }, 0.5);
+    tl.fromTo("#gr-look", { clipPath: "inset(0px 0px 0px 1080px)" }, { clipPath: "inset(0px 0px 0px 330px)", duration: 1.1, ease: "power2.inOut" }, 0.5);
+    tl.fromTo("#gr-n2", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.2, ease: "back.out(2)" }, 1.1);
+    tl.fromTo("#gr-n1", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.2, ease: "back.out(2)" }, 1.3);
+    tl.to(["#gr-line", "#gr-knob"], { x: 700, duration: 0.8, ease: "sine.inOut" }, 1.9);
+    tl.to("#gr-look", { clipPath: "inset(0px 0px 0px 700px)", duration: 0.8, ease: "sine.inOut" }, 1.9);
+    tl.to(["#gr-line", "#gr-knob"], { x: 0, duration: 0.7, ease: "power2.inOut" }, 2.8);
+    tl.to("#gr-look", { clipPath: "inset(0px 0px 0px 0px)", duration: 0.7, ease: "power2.inOut" }, 2.8);
+    tl.to(["#gr-line", "#gr-knob", "#gr-n1", "#gr-n2"], { opacity: 0, duration: 0.2 }, 3.5);
+    tl.to("#gr-top", { y: 0, duration: 0.35, ease: "power2.in" }, 3.6);
+    tl.to("#gr-bottom", { y: 0, duration: 0.35, ease: "power2.in" }, 3.6);
+    // social-rail: the button is pressed and changes state; the heart fills and its count goes up by one step.
+    tl.fromTo("#gr-follow", { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: 0.25, ease: "back.out(1.6)" }, 4.0);
+    tl.fromTo(".gr-act", { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.22, ease: "power3.out", stagger: 0.08 }, 4.1);
+    tl.fromTo("#gr-k1", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 4.2);
+    tl.to("#gr-follow", { scale: 0.92, duration: 0.08, yoyo: true, repeat: 1 }, 4.8);
+    tl.to("#gr-done", { opacity: 1, duration: 0.14 }, 4.88);
+    tl.to("#gr-say1", { opacity: 0, duration: 0.1 }, 4.86);
+    tl.to("#gr-say2", { opacity: 1, duration: 0.14 }, 4.9);
+    tl.to("#gr-a1", { scale: 1.3, duration: 0.12, yoyo: true, repeat: 1, ease: "power2.out" }, 5.4);
+    tl.to("#gr-heart", { fill: "rgba(255,90,120,1)", stroke: "#ff5a78", duration: 0.12 }, 5.4);
+    tl.to("#gr-k1", { opacity: 0, y: -16, duration: 0.12 }, 5.44);
+    tl.fromTo("#gr-k2", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.14 }, 5.5);
+    tl.set("#root", {}, 6.5);
+    window.__timelines["grade"] = tl;
+  </script>
+</template>

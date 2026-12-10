@@ -1,0 +1,100 @@
+<template>
+  <!--
+    Effect scene: disclosure-tag, testimonial-card, offer-stack and guarantee-badge.
+    Rendered and checked on the pinned engine as a 10.3 s scene at 1080x1920.
+    To use it: copy this file to the film's compositions/ folder, give the root a
+    data-composition-id that is unique in the film and register the timeline under the
+    same id, prefix nothing else (the ids here are already prefixed). Then change only
+    the words in the markup, the times in the timeline (to the film's word times), the
+    colours, and the asset: assets/room-b.jpg is the backdrop.
+    Every word here is a placeholder for a line of the script's claims list: a quote a real
+    person gave and allowed, the offer as it is sold, the guarantee's written terms.
+    The motion, the layering and the order of the tweens are the effect: leave them.
+  -->
+  <style>
+    @font-face { font-family: "Brand"; font-weight: 800; src: url("assets/fonts/brand.ttf"); }
+    #root { position: absolute; inset: 0; font-family: "Brand"; font-weight: 800; color: var(--text); background: #07060d; overflow: hidden; }
+    #of-back { position: absolute; inset: 0; background: url("assets/room-b.jpg") center / cover; }
+    #of-dim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,6,13,0.9), rgba(7,6,13,0.72) 45%, rgba(7,6,13,0.92)); }
+    #of-tag { position: absolute; left: 110px; top: 284px; height: 56px; padding: 0 22px; border-radius: 12px; background: rgba(255,255,255,0.92); color: #0b0914; font-size: 30px; line-height: 56px; letter-spacing: 2px; opacity: 0; }
+    .of-card { position: absolute; left: 110px; top: 380px; width: 860px; border-radius: 34px; border: 2px solid rgba(255,255,255,0.34); background: rgba(14,12,22,0.9); box-shadow: 0 24px 60px rgba(0,0,0,0.6); opacity: 0; }
+    #of-said { height: 470px; }
+    #of-who { position: absolute; left: 40px; top: 40px; width: 110px; height: 110px; border-radius: 50%; background: var(--accent); color: #0b0914; font-size: 60px; line-height: 110px; text-align: center; }
+    #of-name { position: absolute; left: 176px; top: 44px; font-size: 48px; line-height: 56px; }
+    #of-role { position: absolute; left: 178px; top: 104px; font-size: 30px; line-height: 40px; color: var(--soft); }
+    .of-quote { position: absolute; left: 40px; width: 780px; font-size: 50px; line-height: 64px; opacity: 0; }
+    #of-from { position: absolute; left: 40px; top: 392px; font-size: 28px; line-height: 38px; letter-spacing: 1px; color: var(--soft); }
+    #of-stack { height: 560px; }
+    #of-title { position: absolute; left: 40px; top: 30px; font-size: 34px; line-height: 44px; letter-spacing: 3px; color: var(--soft); }
+    .of-row { position: absolute; left: 40px; width: 780px; height: 84px; border-bottom: 2px solid rgba(255,255,255,0.14); font-size: 44px; line-height: 84px; opacity: 0; }
+    .of-row b { position: absolute; right: 0; top: 0; font-weight: 800; color: var(--soft); }
+    #of-sum { position: absolute; left: 40px; top: 392px; width: 780px; height: 130px; }
+    #of-was { position: absolute; left: 0; top: 30px; font-size: 54px; line-height: 70px; color: var(--soft); opacity: 0; }
+    #of-cross { position: absolute; left: -8px; top: 62px; width: 200px; height: 8px; border-radius: 4px; background: #ff6b6b; transform-origin: 0 50%; }
+    #of-now { position: absolute; left: 430px; top: 0; width: 350px; height: 130px; border-radius: 26px; background: var(--accent); color: #0b0914; font-size: 84px; line-height: 130px; text-align: center; opacity: 0; }
+    #of-seal { position: absolute; left: 110px; top: 560px; width: 300px; height: 300px; opacity: 0; }
+    #of-ring { fill: none; stroke: #ffd66b; stroke-width: 8; stroke-dasharray: 20 14; }
+    #of-disc { fill: rgba(14,12,22,0.94); stroke: #ffd66b; stroke-width: 6; }
+    #of-tick { fill: none; stroke: #ffd66b; stroke-width: 18; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 170; stroke-dashoffset: 170; }
+    #of-terms { position: absolute; left: 450px; top: 600px; width: 520px; opacity: 0; }
+    #of-days { font-size: 76px; line-height: 88px; color: #ffd66b; }
+    #of-what { font-size: 40px; line-height: 52px; margin-top: 12px; }
+  </style>
+  <div id="root" data-composition-id="offer" data-width="1080" data-height="1920">
+    <div id="of-back" data-layout-ignore></div>
+    <div id="of-dim" data-layout-ignore></div>
+    <div id="of-tag">AD · PAID PARTNERSHIP</div>
+    <div class="of-card" id="of-said">
+      <div id="of-who">A</div>
+      <div id="of-name">Ana R.</div>
+      <div id="of-role">customer since March</div>
+      <div class="of-quote" id="of-q1" style="top: 184px">“I stopped guessing my pace.</div>
+      <div class="of-quote" id="of-q2" style="top: 256px">My long runs feel steady now.”</div>
+      <div id="of-from">HER OWN WORDS, SHOWN WITH PERMISSION</div>
+    </div>
+    <div class="of-card" id="of-stack">
+      <div id="of-title">WHAT YOU GET</div>
+      <div class="of-row" id="of-r1" style="top: 96px">The 12-week plan<b>$49</b></div>
+      <div class="of-row" id="of-r2" style="top: 188px">Pace coach<b>$29</b></div>
+      <div class="of-row" id="of-r3" style="top: 280px">Recovery guide<b>$19</b></div>
+      <div id="of-sum">
+        <div id="of-was">$97<div id="of-cross"></div></div>
+        <div id="of-now">$39</div>
+      </div>
+    </div>
+    <svg id="of-seal" viewBox="0 0 300 300" data-layout-ignore>
+      <circle id="of-ring" cx="150" cy="150" r="140" />
+      <circle id="of-disc" cx="150" cy="150" r="112" />
+      <path id="of-tick" d="M 96 154 L 136 194 L 208 112" />
+    </svg>
+    <div id="of-terms">
+      <div id="of-days">30 DAYS</div>
+      <div id="of-what">Full refund, no questions, within 30 days of buying.</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#of-back", { scale: 1.02 }, { scale: 1.12, duration: 10.3, ease: "none" }, 0);
+    // disclosure-tag: on screen before the first claim and until the last one.
+    tl.fromTo("#of-tag", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.2, ease: "power2.out" }, 0.1);
+    // testimonial-card: who says it first, then the words line by line, then where they come from.
+    tl.fromTo("#of-said", { opacity: 0, y: 60, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "power3.out" }, 0.3);
+    tl.fromTo("#of-q1", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.22 }, 0.7);
+    tl.fromTo("#of-q2", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.22 }, 1.3);
+    tl.to("#of-said", { opacity: 0, y: -50, duration: 0.25 }, 3.6);
+    // offer-stack: each part with its price, then the sum struck through and the price asked.
+    tl.fromTo("#of-stack", { opacity: 0, y: 60, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "power3.out" }, 3.8);
+    tl.fromTo(".of-row", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.22, ease: "power3.out", stagger: 0.28 }, 4.1);
+    tl.fromTo("#of-was", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 5.0);
+    tl.fromTo("#of-cross", { scaleX: 0 }, { scaleX: 1, duration: 0.2, ease: "power2.out" }, 5.3);
+    tl.fromTo("#of-now", { opacity: 0, scale: 0.4, rotate: -8 }, { opacity: 1, scale: 1, rotate: 0, duration: 0.28, ease: "back.out(2.2)" }, 5.55);
+    tl.to("#of-stack", { y: -80, scale: 0.82, opacity: 0, duration: 0.3 }, 6.5);
+    // guarantee-badge: the seal lands, its tick draws, the written terms stand beside it.
+    tl.fromTo("#of-seal", { opacity: 0, scale: 2.2, rotate: -20 }, { opacity: 1, scale: 1, rotate: 0, duration: 0.24, ease: "power4.in" }, 6.7);
+    tl.fromTo("#of-ring", { rotate: 0 }, { rotate: 40, duration: 1.4, ease: "none", svgOrigin: "150 150" }, 6.95);
+    tl.to("#of-tick", { strokeDashoffset: 0, duration: 0.3, ease: "power2.out" }, 7.0);
+    tl.fromTo("#of-terms", { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.25, ease: "power3.out" }, 7.05);
+    tl.set("#root", {}, 10.3);
+    window.__timelines["offer"] = tl;
+  </script>
+</template>

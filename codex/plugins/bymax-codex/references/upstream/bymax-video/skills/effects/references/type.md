@@ -136,3 +136,61 @@
 - **Template:** `starter/effects/collage.html` of `/bymax-video:compose`.
 - **Watch:** two short lines at most. Typefaces outside the engine's
   bundled list need their files under `assets/fonts/`.
+
+### frame-captions
+
+- **Shows:** the sentence building as it is spoken:
+  each word enters on its own time, the words that carry the sentence at
+  full weight and the rest lighter, the spoken word inside a thin frame
+  with four square handles.
+- **Build:** `video-captions.py --style frame` writes the whole scene from
+  the word timings (`/bymax-video:compose`). A word is strong when the
+  word list marks it `"strong": true`; when no word is marked, the long
+  ones are. Never typed by hand.
+- **Needs:** local. Word timings need the local speech model.
+- **Watch:** it reads as a sentence, so give it three or four words a
+  group and a smaller size than `word-captions`, and keep it clear of the
+  cards below. Mark the strong words yourself when the film's language has
+  long function words. The frame is generic: never the look of a real
+  design product.
+
+### beat-label
+
+- **Shows:** a tilted pill at the foot of the band that restates the beat
+  in two to four capital words, replaced when the beat changes.
+- **Build:** one element per label on the same spot, each popping in with
+  a small overshoot and a tilt of a few degrees, and dropping out as the
+  next one enters.
+- **Needs:** local.
+- **Template:** `starter/effects/scan.html` of `/bymax-video:compose`.
+- **Watch:** it is not a caption: it says the idea, not the words. One at
+  a time, inside the band, and held about half a second plus a third of a
+  second per word.
+
+### marquee-band
+
+- **Shows:** one or two rows of very large words crossing the frame without
+  stopping, in opposite directions, the second row drawn as an outline.
+- **Build:** each row is one line holding its phrase several times, wider
+  than the frame for the whole of its travel, moved by one linear `x` tween
+  that lasts the scene. Behind a person it sits between the take and the
+  cut-out of the same take.
+- **Needs:** choice. Over a backdrop, a card or a product it is local.
+  Passing behind a person needs a matte.
+- **Template:** `starter/effects/promo.html` of `/bymax-video:compose`.
+- **Watch:** it is texture, not reading: three words at most, and never the
+  only place a fact is stated. A longer scene takes more copies of the
+  phrase, never a faster row. Dim it when something else must be read.
+
+### highlighter
+
+- **Shows:** a marker crossing a phrase of a text on screen, line by line,
+  at the speed it is read.
+- **Build:** one bar per line of the phrase, under the words, with the
+  left and the width of the words it marks, each opened by `scaleX` from
+  its left edge; the second line starts as the first one ends.
+- **Needs:** local.
+- **Template:** `starter/effects/press.html` of `/bymax-video:compose`.
+- **Watch:** it marks words that are already there and already true. One
+  phrase a card. Measure the bars on a snapshot: a bar that runs into the
+  next word is seen before anything else.

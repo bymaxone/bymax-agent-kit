@@ -151,3 +151,55 @@
 - **Needs:** local.
 - **Watch:** it holds only on a locked shot whose surface is clear. Hands
   that cross it need a matte, or keep the text beside them.
+
+### time-marker
+
+- **Shows:** a moon or a sun in a corner that swaps to mark night and day
+  as the story moves.
+- **Build:** two SVG icons on one spot; one turns and shrinks out as the
+  other turns in.
+- **Needs:** local.
+- **Template:** `starter/effects/mould.html` of `/bymax-video:compose`.
+
+### grid-floor
+
+- **Shows:** a floor of glowing lines running to a horizon, moving towards
+  the camera, with the far end fading into the dark.
+- **Build:** a flat sheet of lines (two `linear-gradient` backgrounds, one
+  cell wide) turned by `rotateX` inside a box with `perspective`; the
+  sheet inside it moves by exactly one cell, linear, repeated a fixed
+  number of times, so the loop has no seam. A gradient over the far edge
+  fades it out.
+- **Needs:** local.
+- **Template:** `starter/effects/levels.html` of `/bymax-video:compose`.
+- **Watch:** a backdrop for one object, never for text. The repeat count
+  times the cell's time must cover the scene.
+
+### grid-paper
+
+- **Shows:** a light sheet ruled in squares, as a desk to draw on: dark
+  type, flat colours, one accent.
+- **Build:** two `linear-gradient` backgrounds one cell wide on a warm
+  off-white; everything on it has a dark outline or a short soft shadow.
+- **Needs:** local.
+- **Template:** `starter/effects/explain.html` of `/bymax-video:compose`.
+- **Watch:** it changes the film's palette for as long as it is up: a
+  scene in a dark film, entered and left by a move (`pull-back-reveal`),
+  not by a cut. Type and accent contrast are checked again on the light
+  ground.
+
+### paper-shapes
+
+- **Shows:** the person cut out with a white border, as if with scissors,
+  over flat paper shapes (a disc, a ring, a hill, a star) and letters on
+  separate squares, everything moving in small jumps.
+- **Build:** the border is four hard `drop-shadow` offsets of white on the
+  cut-out, and a fifth, darker one for the shadow under the sheet. Every
+  move uses a `steps(n)` ease: a pose is held for about three frames and
+  then the sheet has moved.
+- **Needs:** matte.
+- **Template:** `starter/effects/paper.html` of `/bymax-video:compose`.
+- **Watch:** a smooth tween anywhere turns it back into ordinary motion
+  graphics. The border is drawn round every hole of the cut-out too: a
+  small gap between the legs or under an arm fills with white, which reads
+  as paper only when the gap is small. The cut-out passes its audit first.

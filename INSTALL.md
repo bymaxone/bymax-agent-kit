@@ -1,7 +1,7 @@
 # Install, update and verify Bymax Agent Kit
 
 This checkout contains two independent plugin packages: ten Claude Code plugins and
-one Codex plugin with 40 skills. A plugin installation supplies instructions, not the
+one Codex plugin with 41 skills. A plugin installation supplies instructions, not the
 project's dependencies, accounts, simulator or browser. This guide covers the complete
 setup for autonomous dual-review shipping and the optional skill families.
 

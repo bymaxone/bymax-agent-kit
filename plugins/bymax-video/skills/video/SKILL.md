@@ -87,6 +87,7 @@ is spent and nothing is dropped without the user knowing.
 | writing the brief and getting it approved | `references/brief.md` |
 | the brand kit: colours, type, logo, voice, end card | `references/brand-kit.md` |
 | picking effects and learning what each one needs | `/bymax-video:effects` |
+| writing the script: hooks, a UGC-style ad, a sales letter, what a claim needs | `/bymax-video:script` |
 
 ## Mode dispatch
 
@@ -107,6 +108,7 @@ session runs in, so nothing is written into the product's source:
   brand.json            the brand kit, shared by every film
   tools.json            the last local tool report
   engine/               the render engine, installed once
+  patterns/             saved patterns of videos that worked, one file each
   <slug>/               one film
     brief.md            the approved brief
     ledger.json         approvals and spends of paid tools
@@ -144,7 +146,12 @@ Announce each stage in one line as you enter it.
    by `/bymax-video:reference`, and its blueprint is the starting point of
    the interview. A request to find out what is performing on a subject
    first goes to `/bymax-video:trends`, and the concept the user picks
-   there comes back here.
+   there comes back here. List `.claude/video/patterns/`: a saved pattern
+   that fits the request is offered in the interview as a starting point,
+   with the numbers that back it (`/bymax-video:reference`, "Saving the
+   pattern"). An ad in a creator's voice and a sales video are formats with
+   their own beats and their own questions: read `/bymax-video:script`
+   before the interview.
 2. **Access.** Run the local tool report and read the session's own tool list
    for the connectors (`references/tool-access.md`). The result is a table:
    tool, reachable or not, what it would be used for.
@@ -161,7 +168,9 @@ Announce each stage in one line as you enter it.
    film now calls for, each with what it is for, the estimate, what leaves
    the machine, and what happens to the film if it is refused
    (`references/tool-access.md`). Record each approval in the ledger.
-5. **Brief.** Write `brief.md` and show it whole (`references/brief.md`).
+5. **Brief.** A script written for the film is written and checked by
+   `/bymax-video:script` first, and the brief carries it with its claims
+   list. Write `brief.md` and show it whole (`references/brief.md`).
    Ask: approve, or change. Loop until approved. **Stop here** when the user
    only asked for a plan.
 6. **Production.** Invoke the skills the brief names, in this order, passing
@@ -181,7 +190,9 @@ Announce each stage in one line as you enter it.
    the delivery check. Send it, then report: where the file is, its measured
    numbers (size, rate, length, loudness, true peak), the layout warnings the
    engine left and why each was accepted, what the ledger says was spent, and
-   what you could not verify, starting with how the audio sounds.
+   what you could not verify, starting with how the audio sounds. When the
+   film followed a saved pattern, add its row to that pattern's file; when
+   it did not and the user is pleased with it, offer to save its pattern.
 
 ## When something is missing
 

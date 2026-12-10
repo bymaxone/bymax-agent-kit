@@ -50,6 +50,10 @@ approve the cost, take the free form or a named substitute, or leave it out).
 | `text-orbit` | type | choice | proven |
 | `depth-words` | type | choice | proven |
 | `ransom-letters` | type | local | proven |
+| `frame-captions` | type | local | proven |
+| `beat-label` | type | local | proven |
+| `marquee-band` | type | choice | proven |
+| `highlighter` | type | local | proven |
 | `jump-cut` | presenter | local | recipe |
 | `punch-in` | presenter | local | recipe |
 | `face-tile` | presenter | local | proven |
@@ -75,6 +79,11 @@ approve the cost, take the free form or a named substitute, or leave it out).
 | `object-burst` | presenter | choice | proven |
 | `hologram-panel` | presenter | matte | recipe |
 | `scene-swap` | presenter | generated | recipe |
+| `floating-screen` | presenter | local | proven |
+| `pull-back-reveal` | presenter | local | proven |
+| `shrink-explain` | presenter | local | proven |
+| `grade-wipe` | presenter | local | proven |
+| `card-orbit` | presenter | choice | recipe |
 | `phone-frame` | interface | local | proven |
 | `tap-marker` | interface | local | proven |
 | `magnifier` | interface | local | recipe |
@@ -94,6 +103,13 @@ approve the cost, take the free form or a named substitute, or leave it out).
 | `icon-badge` | interface | local | proven |
 | `selection-box` | interface | local | proven |
 | `cta-button` | interface | local | recipe |
+| `status-card` | interface | local | proven |
+| `testimonial-card` | interface | local | proven |
+| `disclosure-tag` | interface | local | proven |
+| `step-pill` | interface | local | proven |
+| `search-results` | interface | local | proven |
+| `press-clip` | interface | local | proven |
+| `social-rail` | interface | local | proven |
 | `counter` | data | local | recipe |
 | `gauge` | data | local | recipe |
 | `receipt` | data | local | recipe |
@@ -109,6 +125,20 @@ approve the cost, take the free form or a named substitute, or leave it out).
 | `script-page` | data | local | recipe |
 | `logo-3d` | data | local | recipe |
 | `sound-ring` | data | choice | proven |
+| `radar-sweep` | data | local | proven |
+| `grid-scan` | data | local | proven |
+| `roster-grid` | data | local | proven |
+| `loading-bar` | data | local | proven |
+| `template-slot` | data | local | proven |
+| `vault` | data | local | proven |
+| `offer-stack` | data | local | proven |
+| `guarantee-badge` | data | local | proven |
+| `map-locator` | data | choice | proven |
+| `flow-steps` | data | local | proven |
+| `bar-chart` | data | local | proven |
+| `hanging-tag` | data | local | proven |
+| `recap-grid` | data | local | proven |
+| `chapter-scrubber` | data | local | proven |
 | `glass-card` | texture | local | proven |
 | `progress-bar` | texture | local | proven |
 | `end-card` | texture | local | proven |
@@ -123,6 +153,10 @@ approve the cost, take the free form or a named substitute, or leave it out).
 | `neon-sign` | texture | choice | proven |
 | `accent-swap` | texture | local | proven |
 | `projected-text` | texture | local | recipe |
+| `time-marker` | texture | local | proven |
+| `grid-floor` | texture | local | proven |
+| `grid-paper` | texture | local | proven |
+| `paper-shapes` | texture | matte | proven |
 
 Each effect is described in `references/<family>.md` under a heading with its
 name: what the viewer sees, how it is built, what it needs, a registry item

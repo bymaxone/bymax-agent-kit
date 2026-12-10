@@ -22,7 +22,13 @@ downstream builds what the brief says and nothing else.
    (the kind of hook, the kind of call) and the number that backs keeping it.
 4. **Script.** Every word that will be spoken or shown, beat by beat, with
    start and end times. For a script cut from a recording, the kept sentences
-   with their source times and what is cut.
+   with their source times and what is cut. A script written for the film
+   passed `video-script.py check` (`/bymax-video:script`): say so, with the
+   spoken seconds it printed. Under it, **the claims**: one row per figure,
+   result, price, guarantee and quoted person, with its source and, for a
+   person, the permission. For an ad: who speaks, whether they used the
+   product, and the disclosure line with where it shows. For a film that
+   will be tested: the other hooks kept as variants.
 5. **Storyboard.** One row per beat:
 
    | Beat | Time | On screen | Effect | Needs |

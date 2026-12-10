@@ -83,7 +83,9 @@ Two rules hold everywhere in this skill:
    It prints the element that mounts the scene; put it in `index.html` above
    every other scene. Colours, group size and position come from the brand
    kit (`--active`, `--base`, `--stroke`, `--max-words`, `--centre-y`,
-   `--centre-x`, `--fit`).
+   `--centre-x`, `--fit`). `--style frame` writes the `frame-captions` of
+   the catalogue instead: the sentence builds word by word with a selection
+   frame on the spoken word; give it `--max-words 4` and a smaller `--size`.
 6. **Durations.** The root's duration, each scene's `data-duration` and the
    `tl.set("#root", {}, <end>)` line of each timeline agree with the brief.
 
