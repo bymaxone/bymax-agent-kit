@@ -1,0 +1,86 @@
+<template>
+  <!--
+    Effect scene: step-pill, grid-floor and floating-screen.
+    Rendered and checked on the pinned engine as a 5.5 s scene at 1080x1920.
+    To use it: copy this file to the film's compositions/ folder, give the root a
+    data-composition-id that is unique in the film and register the timeline under the
+    same id, prefix nothing else (the ids here are already prefixed). Then change only
+    the words in the markup, the times in the timeline (to the film's word times), the
+    colours, and the asset: assets/take.mp4 is the take.
+    The pill has one segment per step of the film: add or remove a segment and its fill
+    together. The floor moves by whole cells, so its loop has no seam.
+    The motion, the layering and the order of the tweens are the effect: leave them.
+  -->
+  <style>
+    @font-face { font-family: "Brand"; font-weight: 800; src: url("assets/fonts/brand.ttf"); }
+    #root { position: absolute; inset: 0; font-family: "Brand"; font-weight: 800; color: var(--text); background: #07060d; overflow: hidden; }
+    #lv-glow { position: absolute; left: 140px; top: 420px; width: 800px; height: 800px; border-radius: 50%; background: radial-gradient(circle, rgba(139,108,255,0.42), rgba(139,108,255,0) 68%); opacity: 0; }
+    /* The floor is a flat sheet of lines laid down under a camera: the far end fades into the room. */
+    #lv-space { position: absolute; left: 0; top: 1180px; width: 1080px; height: 740px; perspective: 800px; perspective-origin: 50% 0%; overflow: hidden; opacity: 0; }
+    #lv-floor { position: absolute; left: -1080px; top: 0; width: 3240px; height: 2160px; transform-origin: 50% 0%; transform: rotateX(70deg); }
+    #lv-lines { position: absolute; left: 0; top: -120px; width: 3240px; height: 2400px; background-image: linear-gradient(rgba(139,108,255,0.85) 3px, rgba(139,108,255,0) 3px), linear-gradient(90deg, rgba(139,108,255,0.85) 3px, rgba(139,108,255,0) 3px); background-size: 120px 120px; }
+    #lv-haze { position: absolute; left: 0; top: 1180px; width: 1080px; height: 300px; background: linear-gradient(180deg, #07060d, rgba(7,6,13,0)); }
+    #lv-shadow { position: absolute; left: 290px; top: 1500px; width: 500px; height: 90px; border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,0.75), rgba(0,0,0,0) 70%); opacity: 0; }
+    #lv-stage { position: absolute; inset: 0; perspective: 1800px; }
+    #lv-screen { position: absolute; left: 210px; top: 520px; width: 660px; height: 940px; border-radius: 44px; overflow: hidden; border: 3px solid rgba(255,255,255,0.55); box-shadow: 0 0 70px rgba(139,108,255,0.5), 0 40px 90px rgba(0,0,0,0.6); }
+    #lv-screen video { position: absolute; left: 0; top: -116px; width: 660px; height: 1173px; object-fit: cover; }
+    /* A band of light across the glass says "screen" where a plain rounded crop says "sticker". */
+    #lv-shine { position: absolute; left: -200px; top: 0; width: 240px; height: 940px; background: linear-gradient(100deg, rgba(255,255,255,0), rgba(255,255,255,0.22) 50%, rgba(255,255,255,0)); }
+    #lv-pill { position: absolute; left: 230px; top: 286px; width: 620px; height: 116px; border-radius: 30px; border: 2px solid rgba(255,255,255,0.3); background: rgba(14,12,22,0.92); box-shadow: 0 16px 44px rgba(0,0,0,0.55); opacity: 0; }
+    #lv-mark { position: absolute; left: 22px; top: 18px; width: 52px; height: 52px; border-radius: 16px; background: var(--accent); color: #0b0914; font-size: 34px; line-height: 52px; text-align: center; }
+    .lv-step { position: absolute; left: 92px; top: 14px; font-size: 40px; line-height: 60px; letter-spacing: 2px; white-space: nowrap; }
+    #lv-s2 { opacity: 0; }
+    .lv-seg { position: absolute; top: 84px; width: 130px; height: 12px; border-radius: 6px; background: rgba(255,255,255,0.2); overflow: hidden; }
+    .lv-fill { position: absolute; left: 0; top: 0; width: 130px; height: 12px; border-radius: 6px; background: var(--accent); transform-origin: 0% 50%; }
+    #lv-ask { position: absolute; left: 150px; top: 414px; width: 780px; height: 96px; text-align: center; opacity: 0; }
+    #lv-ask span { display: inline-block; height: 88px; padding: 0 36px; border-radius: 22px; background: rgba(14,12,22,0.92); border: 2px solid var(--accent); font-size: 40px; line-height: 84px; white-space: nowrap; }
+  </style>
+  <div id="root" data-composition-id="levels" data-width="1080" data-height="1920">
+    <div id="lv-glow" data-layout-ignore></div>
+    <div id="lv-space" data-layout-ignore>
+      <div id="lv-floor"><div id="lv-lines"></div></div>
+    </div>
+    <div id="lv-haze" data-layout-ignore></div>
+    <div id="lv-shadow" data-layout-ignore></div>
+    <div id="lv-stage">
+      <div id="lv-screen" data-layout-ignore>
+        <video id="lv-video" class="clip" data-start="0" data-duration="5.5" data-track-index="1" muted playsinline src="assets/take.mp4"></video>
+        <div id="lv-shine"></div>
+      </div>
+    </div>
+    <div id="lv-pill">
+      <div id="lv-mark">▲</div>
+      <div class="lv-step" id="lv-s1">STEP 1 OF 4</div>
+      <div class="lv-step" id="lv-s2">STEP 2 OF 4</div>
+      <div class="lv-seg" style="left: 22px"><div class="lv-fill" id="lv-f1"></div></div>
+      <div class="lv-seg" style="left: 170px"><div class="lv-fill" id="lv-f2"></div></div>
+      <div class="lv-seg" style="left: 318px"><div class="lv-fill" id="lv-f3"></div></div>
+      <div class="lv-seg" style="left: 466px"><div class="lv-fill" id="lv-f4"></div></div>
+    </div>
+    <div id="lv-ask"><span>put me on a glass screen</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // step-pill: it stays for the whole film; the label and one segment change when a step begins.
+    tl.fromTo("#lv-pill", { opacity: 0, y: -50 }, { opacity: 1, y: 0, duration: 0.3, ease: "back.out(1.5)" }, 0.1);
+    tl.set(["#lv-f2", "#lv-f3", "#lv-f4"], { scaleX: 0 }, 0);
+    tl.to("#lv-s1", { opacity: 0, y: -24, duration: 0.16 }, 1.5);
+    tl.fromTo("#lv-s2", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.2, ease: "power2.out" }, 1.58);
+    tl.fromTo("#lv-f2", { scaleX: 0 }, { scaleX: 1, duration: 0.4, ease: "power2.out" }, 1.58);
+    tl.fromTo("#lv-mark", { scale: 1 }, { scale: 1.28, duration: 0.12, yoyo: true, repeat: 1, ease: "power2.out" }, 1.58);
+    // floating-screen: the take fills the frame, then pulls back into a pane of glass that hangs over the floor.
+    tl.fromTo("#lv-screen", { scale: 2.12, y: 0, rotateY: 0, rotateX: 0, borderRadius: 0 }, { scale: 1, rotateY: -11, rotateX: 5, borderRadius: 44, duration: 0.8, ease: "power3.inOut" }, 1.6);
+    tl.fromTo("#lv-glow", { opacity: 0 }, { opacity: 1, duration: 0.6 }, 1.8);
+    tl.fromTo("#lv-space", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 1.9);
+    tl.fromTo("#lv-shadow", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.4 }, 2.0);
+    // grid-floor: the lines travel one whole cell a turn towards the camera.
+    tl.fromTo("#lv-lines", { y: 0 }, { y: 120, duration: 0.6, ease: "none", repeat: 8 }, 0);
+    tl.to("#lv-screen", { y: -26, rotateY: -7, duration: 1.0, ease: "sine.inOut", yoyo: true, repeat: 2 }, 2.4);
+    tl.to("#lv-shadow", { scale: 0.88, duration: 1.0, ease: "sine.inOut", yoyo: true, repeat: 2 }, 2.4);
+    tl.fromTo("#lv-shine", { x: 0 }, { x: 1000, duration: 0.9, ease: "power1.inOut" }, 2.7);
+    tl.fromTo("#lv-ask", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" }, 2.5);
+    tl.to("#lv-ask", { opacity: 0, duration: 0.2 }, 5.2);
+    tl.set("#root", {}, 5.5);
+    window.__timelines["levels"] = tl;
+  </script>
+</template>

@@ -43,6 +43,7 @@ not have, or a paid one, is shown with its options.
 | `/bymax-video:voice` | Narration in the brand voice (paid, asked first), the time of every spoken word (local), and the mix: voice, ducked music, effects, loudness normalised and measured. |
 | `/bymax-video:generate` | Paid generation behind a gate: images, clips, an animated mascot keyed off green, sounds, music, cut-outs. Provider notes for Runway, ElevenLabs and Buzzy. |
 | `/bymax-video:reference <video>` | Reads a video sent as a model and writes its breakdown: the hook, the beats, what is said with its times, every cut and on-screen change, the animation points in the catalogue's names, the pacing in numbers. Then maps it onto your product as a blueprint. Local and free. A reference shows a pattern; its words, footage and music are never reused. |
+| `/bymax-video:script [reel \| ugc \| vsl]` | Writes the script before anything is recorded: the hook written twice (said and shown) in several kinds, the beats in the order the format needs, every claim with its source, and a check that times the beats and refuses a missing beat, an unsourced figure or a testimonial nobody gave. Holds the models of a UGC-style ad and of a video sales letter, and the rules on testimonials, disclosure and generated people. |
 | `/bymax-video:trends <subject>` | Research of what performs on a subject on TikTok and Instagram: scans sixty videos or more, measures thirty, ranks them by the numbers the pages showed, and reports a shortlist where every video has its link and the measured reason it was chosen; then reads the chosen ones and extracts the patterns. Without a sign-in wherever the platforms allow. Read-only, and a download only when you approve it. |
 | `/bymax-video:effects [list \| names]` | The catalogue of effects and what each one needs: nothing but the local engine, a cut-out of the person, or a paid generation. |
 
@@ -90,11 +91,12 @@ Python 3, standard library only, in `scripts/`, and Swift programs that
 | --- | --- |
 | `video-tools.py` | reports which local tools are usable |
 | `video-words.py` | times every spoken word with `whisper-cli` |
-| `video-captions.py` | writes the captions scene from the word timings |
+| `video-captions.py` | writes the captions scene from the word timings, in the pop style or the frame style |
 | `video-audio.py` | mixes voice, music and effects; joins a mix onto a render; cleans a recorded voice and measures its room noise |
 | `video-cutout.py` | keys a subject off green to a WebM with alpha; finds foot landings; on macOS cuts a person or an object out of ordinary footage, tracks the body, and audits any cut-out (haze, flicker, old background kept, magnified sheets of head, hands and feet, and with a track the hands through the clip) |
 | `video-matte.swift`, `video-track.swift` | the cut-out and the body tracking themselves, run by `video-cutout.py` |
-| `video-shots.py` | finds the cuts and on-screen changes of a reference video, with a frame per shot |
+| `video-shots.py` | finds the cuts and on-screen changes of a reference video, with a frame per shot and, when asked, the colours that fill its shots |
+| `video-script.py` | times the beats of a script and refuses a missing or misplaced beat, a figure with no sourced claim, a testimonial without permission |
 | `video-trends.py` | ranks a research sample and says in numbers why each video stands out |
 | `video-browser.py` | reads platform pages in your own browser on macOS, with a closed set of read-only moves |
 | `video-check.py` | measures a finished file, makes a frame sheet, and writes full-size close-ups of neighbouring frames to read before delivery |
@@ -119,6 +121,6 @@ Python 3, standard library only, in `scripts/`, and Swift programs that
 
 The same procedures are in the Codex package as `bymax-video`,
 `bymax-video-compose`, `bymax-video-edit`, `bymax-video-voice`,
-`bymax-video-generate`, `bymax-video-effects`, `bymax-video-reference` and
-`bymax-video-trends`. Connectors differ by host:
+`bymax-video-generate`, `bymax-video-effects`, `bymax-video-reference`,
+`bymax-video-script` and `bymax-video-trends`. Connectors differ by host:
 the access check reads whatever the Codex session lists.

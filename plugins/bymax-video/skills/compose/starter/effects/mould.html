@@ -1,0 +1,97 @@
+<template>
+  <!--
+    Effect scene: template-slot, vault and time-marker.
+    Rendered and checked on the pinned engine as a 7.3 s scene at 1080x1920.
+    To use it: copy this file to the film's compositions/ folder, give the root a
+    data-composition-id that is unique in the film and register the timeline under the
+    same id, prefix nothing else (the ids here are already prefixed). Then change only
+    the words in the markup, the times in the timeline (to the film's word times), the
+    colours, and the asset: assets/room-b.jpg is the backdrop.
+    The motion, the layering and the order of the tweens are the effect: leave them.
+  -->
+  <style>
+    @font-face { font-family: "Brand"; font-weight: 800; src: url("assets/fonts/brand.ttf"); }
+    #root { position: absolute; inset: 0; font-family: "Brand"; font-weight: 800; color: var(--text); background: #07060d; overflow: hidden; }
+    #md-back { position: absolute; inset: 0; background: url("assets/room-b.jpg") center / cover; }
+    #md-dim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,6,13,0.9), rgba(7,6,13,0.72) 45%, rgba(7,6,13,0.92)); }
+    #md-time { position: absolute; left: 820px; top: 290px; width: 130px; height: 130px; }
+    #md-moon, #md-sun { position: absolute; left: 0; top: 0; width: 130px; height: 130px; }
+    #md-sun { opacity: 0; }
+    #md-src { position: absolute; left: 130px; top: 480px; width: 300px; height: 400px; border-radius: 26px; border: 3px solid rgba(255,255,255,0.7); background: linear-gradient(180deg, #4b5a78, #1a2030); box-shadow: 0 24px 60px rgba(0,0,0,0.6); overflow: hidden; opacity: 0; }
+    .md-face { position: absolute; left: 96px; top: 60px; width: 108px; height: 108px; border-radius: 50%; background: rgba(255,255,255,0.7); }
+    .md-body { position: absolute; left: 56px; top: 188px; width: 188px; height: 212px; border-radius: 46% 46% 0 0; background: rgba(255,255,255,0.7); }
+    #md-srctag { position: absolute; left: 20px; top: 340px; height: 44px; padding: 0 16px; border-radius: 12px; background: #0b0914; font-size: 28px; line-height: 44px; letter-spacing: 2px; }
+    #md-arrow { position: absolute; left: 444px; top: 640px; width: 180px; height: 80px; }
+    #md-shaft { fill: none; stroke: #ffd66b; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 150; stroke-dashoffset: 150; }
+    #md-head { fill: none; stroke: #ffd66b; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+    #md-slot { position: absolute; left: 640px; top: 480px; width: 300px; height: 400px; opacity: 0; }
+    #md-slot rect { fill: rgba(139,108,255,0.08); stroke: var(--accent); stroke-width: 6; stroke-dasharray: 22 16; }
+    #md-slotname { position: absolute; left: 640px; top: 900px; width: 300px; font-size: 40px; line-height: 50px; letter-spacing: 3px; text-align: center; color: var(--text); opacity: 0; }
+    #md-ghost { position: absolute; left: 130px; top: 480px; width: 300px; height: 400px; border-radius: 26px; border: 5px solid #ffd66b; box-shadow: 0 0 30px rgba(255,214,107,0.7); opacity: 0; }
+    #md-new { position: absolute; left: 652px; top: 492px; width: 276px; height: 376px; border-radius: 20px; background: linear-gradient(180deg, var(--accent), #4a35b8); box-shadow: 0 0 46px rgba(139,108,255,0.7); opacity: 0; }
+    #md-newtag { position: absolute; left: 24px; top: 24px; font-size: 40px; line-height: 48px; color: #0b0914; }
+    .md-bar { position: absolute; left: 24px; height: 18px; border-radius: 9px; background: rgba(11,9,20,0.72); }
+    #md-stage { position: absolute; inset: 0; perspective: 1400px; }
+    #md-vault { position: absolute; left: 330px; top: 500px; width: 420px; height: 420px; border-radius: 34px; border: 5px solid var(--accent); background: #0d0b17; box-shadow: 0 0 60px rgba(139,108,255,0.4), 0 30px 70px rgba(0,0,0,0.65); opacity: 0; }
+    #md-tile { position: absolute; left: 70px; top: 100px; width: 280px; height: 220px; border-radius: 22px; background: linear-gradient(180deg, #ffd66b, #f08a3a); color: #0b0914; font-size: 50px; line-height: 220px; text-align: center; letter-spacing: 3px; opacity: 0; }
+    #md-door { position: absolute; left: 330px; top: 500px; width: 420px; height: 420px; border-radius: 34px; border: 5px solid var(--accent); background: linear-gradient(160deg, #241d3d, #0d0b17); transform-origin: 0 50%; opacity: 0; }
+    #md-dial { position: absolute; left: 130px; top: 130px; width: 160px; height: 160px; border-radius: 50%; border: 8px solid var(--accent); }
+    #md-hand { position: absolute; left: 68px; top: 10px; width: 8px; height: 62px; border-radius: 4px; background: #ffffff; }
+    #md-saved { position: absolute; left: 140px; top: 1010px; width: 800px; height: 100px; text-align: center; opacity: 0; }
+    #md-saved span { display: inline-block; height: 92px; padding: 0 40px; border-radius: 24px; background: var(--accent); color: #0b0914; font-size: 50px; line-height: 92px; white-space: nowrap; letter-spacing: 2px; box-shadow: 0 14px 40px rgba(0,0,0,0.55); }
+  </style>
+  <div id="root" data-composition-id="mould" data-width="1080" data-height="1920">
+    <div id="md-back" data-layout-ignore></div>
+    <div id="md-dim" data-layout-ignore></div>
+    <div id="md-time" data-layout-ignore>
+      <svg id="md-moon" viewBox="0 0 130 130"><path d="M 86 14 A 54 54 0 1 0 116 96 A 44 44 0 0 1 86 14 Z" fill="#ffd66b" /></svg>
+      <svg id="md-sun" viewBox="0 0 130 130"><circle cx="65" cy="65" r="26" fill="#ffd66b" /><g stroke="#ffd66b" stroke-width="8" stroke-linecap="round"><line x1="65" y1="8" x2="65" y2="24" /><line x1="65" y1="106" x2="65" y2="122" /><line x1="8" y1="65" x2="24" y2="65" /><line x1="106" y1="65" x2="122" y2="65" /><line x1="25" y1="25" x2="36" y2="36" /><line x1="94" y1="94" x2="105" y2="105" /><line x1="25" y1="105" x2="36" y2="94" /><line x1="94" y1="36" x2="105" y2="25" /></g></svg>
+    </div>
+    <div id="md-src" data-layout-ignore><div class="md-face"></div><div class="md-body"></div><div id="md-srctag">THEIRS</div></div>
+    <svg id="md-arrow" viewBox="0 0 180 80" data-layout-ignore><path id="md-shaft" d="M 10 40 L 160 40" /><path id="md-head" d="M 132 14 L 162 40 L 132 66" /></svg>
+    <svg id="md-slot" viewBox="0 0 300 400" data-layout-ignore><rect x="4" y="4" width="292" height="392" rx="24" /></svg>
+    <div id="md-slotname">PATTERN</div>
+    <div id="md-ghost" data-layout-ignore></div>
+    <div id="md-new" data-layout-ignore>
+      <div id="md-newtag">YOURS</div>
+      <div class="md-bar" style="top: 110px; width: 228px"></div>
+      <div class="md-bar" style="top: 150px; width: 180px"></div>
+      <div class="md-bar" style="top: 190px; width: 210px"></div>
+      <div class="md-bar" style="top: 230px; width: 130px"></div>
+    </div>
+    <div id="md-stage" data-layout-ignore>
+      <div id="md-vault"><div id="md-tile">PATTERN</div></div>
+      <div id="md-door"><div id="md-dial"><div id="md-hand"></div></div></div>
+    </div>
+    <div id="md-saved"><span>SAVED FOR NEXT TIME</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#md-back", { scale: 1.02 }, { scale: 1.12, duration: 7.3, ease: "none" }, 0);
+    // template-slot: someone else's film, an arrow, an empty dashed slot; the outline crosses, the slot takes new content.
+    tl.fromTo("#md-src", { opacity: 0, scale: 0.7, rotate: -8 }, { opacity: 1, scale: 1, rotate: -3, duration: 0.3, ease: "back.out(1.6)" }, 0.2);
+    tl.to("#md-shaft", { strokeDashoffset: 0, duration: 0.3, ease: "power2.out" }, 0.7);
+    tl.fromTo("#md-head", { opacity: 0 }, { opacity: 1, duration: 0.1 }, 0.95);
+    tl.fromTo("#md-slot", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(1.6)" }, 1.0);
+    tl.fromTo("#md-slotname", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.2 }, 1.2);
+    tl.fromTo("#md-ghost", { opacity: 0, x: 0, rotate: -3 }, { opacity: 1, duration: 0.12 }, 1.5);
+    tl.to("#md-ghost", { x: 510, rotate: 0, duration: 0.5, ease: "power3.inOut" }, 1.62);
+    tl.to("#md-src", { opacity: 0.3, duration: 0.3 }, 1.7);
+    tl.to("#md-ghost", { opacity: 0, duration: 0.2 }, 2.2);
+    tl.fromTo("#md-new", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(1.8)" }, 2.25);
+    // vault: the pattern goes into a safe, the door shuts, the dial turns.
+    tl.to(["#md-src", "#md-arrow", "#md-slot", "#md-slotname", "#md-new"], { opacity: 0, y: -40, duration: 0.25 }, 3.2);
+    tl.fromTo("#md-vault", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(1.5)" }, 3.35);
+    tl.fromTo("#md-door", { opacity: 0, rotateY: -112 }, { opacity: 1, duration: 0.2 }, 3.4);
+    tl.fromTo("#md-tile", { opacity: 0, y: -160, scale: 1.3 }, { opacity: 1, y: 0, scale: 1, duration: 0.35, ease: "power3.in" }, 3.7);
+    tl.to("#md-door", { rotateY: 0, duration: 0.45, ease: "power2.in" }, 4.3);
+    tl.to("#md-stage", { x: 10, duration: 0.04, yoyo: true, repeat: 3 }, 4.75);
+    tl.fromTo("#md-dial", { rotate: 0 }, { rotate: 250, duration: 0.6, ease: "power2.inOut" }, 4.95);
+    tl.fromTo("#md-saved", { opacity: 0, scale: 0.6, rotate: -8 }, { opacity: 1, scale: 1, rotate: -2, duration: 0.24, ease: "back.out(2.2)" }, 5.2);
+    // time-marker: night turns into day as the story moves on.
+    tl.to("#md-moon", { opacity: 0, rotate: 90, scale: 0.4, duration: 0.3, ease: "power2.in" }, 5.6);
+    tl.fromTo("#md-sun", { opacity: 0, rotate: -90, scale: 0.4 }, { opacity: 1, rotate: 0, scale: 1, duration: 0.35, ease: "back.out(1.8)" }, 5.85);
+    tl.set("#root", {}, 7.3);
+    window.__timelines["mould"] = tl;
+  </script>
+</template>

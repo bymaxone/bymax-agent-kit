@@ -1,0 +1,87 @@
+<template>
+  <!--
+    Effect scene: pull-back-reveal, shrink-explain, flow-steps, bar-chart and grid-paper.
+    Rendered and checked on the pinned engine as an 8 s scene at 1080x1920.
+    To use it: copy this file to the film's compositions/ folder, give the root a
+    data-composition-id that is unique in the film and register the timeline under the
+    same id, prefix nothing else (the ids here are already prefixed). Then change only
+    the words in the markup, the times in the timeline (to the film's word times), the
+    colours, and the asset: assets/take.mp4 is the take.
+    A bar's height is its value: set each bar's height in the markup from the number it
+    shows, on one scale, and write the number the source gives.
+    The motion, the layering and the order of the tweens are the effect: leave them.
+  -->
+  <style>
+    @font-face { font-family: "Brand"; font-weight: 800; src: url("assets/fonts/brand.ttf"); }
+    #root { position: absolute; inset: 0; font-family: "Brand"; font-weight: 800; color: #1b1722; background: #efe9df; overflow: hidden; }
+    /* grid-paper: ruled squares under everything; they are the desk the take is put down on. */
+    #ex-paper { position: absolute; inset: 0; background-image: linear-gradient(rgba(27,23,34,0.09) 2px, rgba(27,23,34,0) 2px), linear-gradient(90deg, rgba(27,23,34,0.09) 2px, rgba(27,23,34,0) 2px); background-size: 60px 60px; }
+    #ex-card { position: absolute; left: 190px; top: 500px; width: 700px; height: 1080px; border-radius: 40px; overflow: hidden; border: 6px solid #1b1722; background: #1b1722; box-shadow: 0 30px 70px rgba(27,23,34,0.35); transform-origin: 50% 50%; }
+    #ex-card video { position: absolute; left: 0; top: -82px; width: 700px; height: 1244px; object-fit: cover; }
+    #ex-tag { position: absolute; left: 330px; top: 300px; width: 420px; height: 76px; border-radius: 38px; border: 3px solid #1b1722; background: #ffffff; font-size: 34px; line-height: 70px; text-align: center; opacity: 0; }
+    #ex-note { position: absolute; left: 90px; top: 396px; width: 900px; height: 60px; font-size: 40px; line-height: 60px; text-align: center; opacity: 0; }
+    #ex-note b { font-weight: 800; color: #c4552d; }
+    .ex-node { position: absolute; top: 320px; width: 200px; height: 200px; opacity: 0; }
+    .ex-disc { position: absolute; left: 30px; top: 0; width: 140px; height: 140px; border-radius: 50%; border: 5px solid #c4552d; background: #f6d9c8; font-size: 64px; line-height: 130px; text-align: center; color: #c4552d; }
+    .ex-word { position: absolute; left: 0; top: 150px; width: 200px; font-size: 34px; line-height: 44px; text-align: center; white-space: nowrap; }
+    #ex-wire { position: absolute; left: 0; top: 0; width: 1080px; height: 700px; }
+    #ex-wire path { fill: none; stroke: #c4552d; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 1; }
+    #ex-chart { position: absolute; left: 90px; top: 640px; width: 900px; height: 520px; border-radius: 34px; border: 4px solid #1b1722; background: #ffffff; box-shadow: 0 20px 50px rgba(27,23,34,0.22); opacity: 0; }
+    #ex-what { position: absolute; left: 40px; top: 26px; font-size: 38px; line-height: 48px; white-space: nowrap; }
+    #ex-base { position: absolute; left: 40px; top: 450px; width: 820px; height: 4px; background: rgba(27,23,34,0.5); }
+    .ex-bar { position: absolute; top: 110px; width: 110px; height: 340px; }
+    .ex-fill { position: absolute; left: 0; width: 110px; bottom: 0; border-radius: 14px 14px 0 0; background: #e3b29b; transform-origin: 50% 100%; }
+    .ex-top .ex-fill { background: #c4552d; }
+    .ex-val { position: absolute; left: -20px; width: 150px; font-size: 32px; line-height: 40px; text-align: center; opacity: 0; }
+    .ex-wk { position: absolute; left: -20px; top: 350px; width: 150px; font-size: 28px; line-height: 34px; text-align: center; color: rgba(27,23,34,0.6); }
+    #ex-from { position: absolute; left: 90px; top: 1180px; width: 560px; font-size: 28px; line-height: 34px; letter-spacing: 1px; color: rgba(27,23,34,0.62); white-space: nowrap; opacity: 0; }
+  </style>
+  <div id="root" data-composition-id="explain" data-width="1080" data-height="1920">
+    <div id="ex-paper" data-layout-ignore></div>
+    <svg id="ex-wire" viewBox="0 0 1080 700" data-layout-ignore>
+      <path id="ex-w1" pathLength="1" d="M300 390 L 440 390" />
+      <path id="ex-w2" pathLength="1" d="M640 390 L 780 390" />
+    </svg>
+    <div class="ex-node" id="ex-n1" style="left: 100px"><div class="ex-disc">1</div><div class="ex-word">Record</div></div>
+    <div class="ex-node" id="ex-n2" style="left: 440px"><div class="ex-disc">2</div><div class="ex-word">Edit</div></div>
+    <div class="ex-node" id="ex-n3" style="left: 780px"><div class="ex-disc">3</div><div class="ex-word">Publish</div></div>
+    <div id="ex-chart">
+      <div id="ex-what">Kilometres a week</div>
+      <div id="ex-base"></div>
+      <div class="ex-bar" style="left: 70px"><div class="ex-fill" style="height: 102px"></div><div class="ex-val" style="top: 194px">12</div><div class="ex-wk">W1</div></div>
+      <div class="ex-bar" style="left: 230px"><div class="ex-fill" style="height: 153px"></div><div class="ex-val" style="top: 143px">18</div><div class="ex-wk">W2</div></div>
+      <div class="ex-bar" style="left: 390px"><div class="ex-fill" style="height: 187px"></div><div class="ex-val" style="top: 109px">22</div><div class="ex-wk">W3</div></div>
+      <div class="ex-bar" style="left: 550px"><div class="ex-fill" style="height: 238px"></div><div class="ex-val" style="top: 58px">28</div><div class="ex-wk">W4</div></div>
+      <div class="ex-bar ex-top" style="left: 710px"><div class="ex-fill" style="height: 340px"></div><div class="ex-val" style="top: -44px">40</div><div class="ex-wk">W5</div></div>
+    </div>
+    <div id="ex-from">Source: the runner's own log, 2026</div>
+    <div id="ex-card" data-layout-ignore>
+      <video id="ex-video" class="clip" data-start="0" data-duration="8" data-track-index="1" muted playsinline src="assets/take.mp4"></video>
+    </div>
+    <div id="ex-tag">pull back, reveal</div>
+    <div id="ex-note">a card <b>on a desk</b></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // pull-back-reveal: the take fills the frame; the camera backs away and it turns out to be a card on a sheet of paper.
+    tl.fromTo("#ex-card", { scale: 1.95, rotate: 0, borderRadius: 0 }, { scale: 1, rotate: -2.5, borderRadius: 40, duration: 0.9, ease: "power3.inOut" }, 0.7);
+    tl.fromTo("#ex-tag", { opacity: 0, y: 30, scale: 0.8 }, { opacity: 1, y: 0, scale: 1, duration: 0.25, ease: "back.out(2)" }, 1.5);
+    tl.fromTo("#ex-note", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" }, 1.7);
+    tl.to(["#ex-tag", "#ex-note"], { opacity: 0, duration: 0.2 }, 3.5);
+    // shrink-explain: the card goes to a corner and keeps playing; the sheet it leaves is where the idea is drawn.
+    tl.to("#ex-card", { x: 290, y: 370, scale: 0.4, rotate: 3, duration: 0.6, ease: "power3.inOut" }, 3.6);
+    // flow-steps: a step, the line to the next one, the next step.
+    tl.fromTo("#ex-n1", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.24, ease: "back.out(2)" }, 4.1);
+    tl.fromTo("#ex-w1", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.22, ease: "none" }, 4.34);
+    tl.fromTo("#ex-n2", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.24, ease: "back.out(2)" }, 4.5);
+    tl.fromTo("#ex-w2", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.22, ease: "none" }, 4.74);
+    tl.fromTo("#ex-n3", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.24, ease: "back.out(2)" }, 4.9);
+    // bar-chart: the bars rise from the base in order and each number lands as its bar stops.
+    tl.fromTo("#ex-chart", { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, 5.3);
+    tl.fromTo(".ex-fill", { scaleY: 0 }, { scaleY: 1, duration: 0.5, ease: "power3.out", stagger: 0.14 }, 5.55);
+    tl.fromTo(".ex-val", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.18, stagger: 0.14 }, 5.95);
+    tl.fromTo("#ex-from", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 6.0);
+    tl.set("#root", {}, 8);
+    window.__timelines["explain"] = tl;
+  </script>
+</template>

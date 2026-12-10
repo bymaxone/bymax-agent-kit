@@ -44,6 +44,7 @@ ledger = module('video-ledger')
 shots = module('video-shots')
 trends = module('video-trends')
 browser = module('video-browser')
+screenplay = module('video-script')
 
 
 def token(text, start, end):
@@ -135,7 +136,8 @@ class CaptionSceneTests(unittest.TestCase):
         """The script's defaults as parsed options."""
         base = dict(max_words=2, long_word=9, size=108, centre_y=1150, centre_x=540, width=1080, height=1920,
                     fit=960, active='#ffcc70', base='#ffffff', stroke='#1b1436', em=0.70, duration=6.0,
-                    font_file='assets/fonts/x.ttf', font_family='X')
+                    font_file='assets/fonts/x.ttf', font_family='X', style='pop',
+                    dim='rgba(255, 255, 255, 0.62)', strong_length=5)
         return argparse.Namespace(**{**base, **changes})
 
     def test_a_sentence_end_and_a_long_word_each_close_a_group(self):
@@ -178,6 +180,44 @@ class CaptionSceneTests(unittest.TestCase):
         """A band centred left of the frame centre starts at a negative offset of the same size."""
         text = captions.scene([spoken('A', 0.5, 0.9)], self.options(centre_x=450))
         self.assertIn('left: -90px;', text)
+
+    def test_the_pop_style_carries_no_frame(self):
+        """Scenario: the default style. Rule: a film that never asked for the frame style gets none of its markup or its CSS."""
+        text = captions.scene([spoken('A', 0.5, 0.9), spoken('B', 1.0, 1.4)], self.options())
+        self.assertNotIn('class="cf"', text)
+        self.assertNotIn('.cf {', text)
+
+    def test_the_frame_style_brings_each_word_in_when_it_is_spoken(self):
+        """Scenario: two words of one group in the frame style. Rule: a word enters on its own start, and the frame leaves a word when the next one is spoken and stays on the last."""
+        text = captions.scene([spoken('STOP', 0.5, 0.9), spoken('GUESSING', 1.0, 1.4)], self.options(style='frame'))
+        self.assertRegex(text, r'tl\.fromTo\("#cap-w0", \{ opacity: 0, y: 12 \}, \{[^}]*\}, 0\.500\);')
+        self.assertRegex(text, r'tl\.fromTo\("#cap-w1", \{ opacity: 0, y: 12 \}, \{[^}]*\}, 1\.000\);')
+        self.assertIn('tl.set("#cap-f0", { opacity: 1 }, 0.500);', text)
+        self.assertIn('tl.set("#cap-f0", { opacity: 0 }, 1.000);', text)
+        self.assertIn('tl.set("#cap-f1", { opacity: 1 }, 1.000);', text)
+        self.assertNotIn('tl.set("#cap-f1", { opacity: 0 }', text)
+
+    def test_the_frame_style_keeps_the_scene_contract(self):
+        """Scenario: a frame-style scene with markup characters in a word. Rule: the timeline is registered, the word stays text and nothing repeats for ever."""
+        text = captions.scene([spoken('A<B', 0.5, 0.9), spoken('C&D', 1.0, 1.4)], self.options(style='frame'))
+        self.assertIn('window.__timelines["captions"] = tl;', text)
+        self.assertIn('A&lt;B', text)
+        self.assertIn('C&amp;D', text)
+        self.assertNotIn('repeat: -1', text)
+        self.assertIn('.cf {', text)
+
+    def test_the_strong_words_are_the_marked_ones_or_failing_that_the_long_ones(self):
+        """Scenario: a list with a mark, and one with none. Rule: one mark anywhere means the marks decide; with no mark, a word of the given length without its punctuation is strong."""
+        marked = [spoken('every', 0, 1), {**spoken('night', 1, 2), 'strong': True}, spoken('it', 2, 3)]
+        plain = [spoken('it', 0, 1), spoken('scans,', 1, 2), spoken('feed.', 2, 3)]
+        self.assertEqual(captions.strong_words(marked, 5), [False, True, False])
+        self.assertEqual(captions.strong_words(plain, 5), [False, True, False])
+
+    def test_a_strong_word_is_marked_in_the_frame_scene(self):
+        """Scenario: a short word and a long one. Rule: only the strong word carries the class that gives it the full colour."""
+        text = captions.scene([spoken('it', 0.5, 0.9), spoken('scans', 1.0, 1.4)], self.options(style='frame'))
+        self.assertIn('<span id="cap-w0" class="cw">it', text)
+        self.assertIn('<span id="cap-w1" class="cw cs">scans', text)
 
 
 class AudioMixTests(unittest.TestCase):
@@ -1331,6 +1371,79 @@ class ShotTests(unittest.TestCase):
             self.assertTrue(sheet.is_file())
         self.assertEqual([shot['start'] for shot in report['shots']], [0.0, 1.0, 2.0])
 
+    def test_colours_are_grouped_and_reported_by_share(self):
+        """Scenario: three near-red pixels and one blue. Rule: close pixels are one colour reported as their mean, and the shares add up to the whole."""
+        raw = bytes([250, 10, 10, 252, 12, 8, 248, 8, 12, 0, 0, 255])
+        self.assertEqual(shots.colours(raw, 5), [{'hex': '#fa0a0a', 'share': 0.75}, {'hex': '#0000ff', 'share': 0.25}])
+
+    def test_only_as_many_colours_as_asked_are_reported(self):
+        """Scenario: two colours read, one asked for. Rule: the list is cut at the count and keeps the shares of the whole sample."""
+        raw = bytes([250, 10, 10, 252, 12, 8, 0, 0, 255])
+        self.assertEqual(shots.colours(raw, 1), [{'hex': '#fb0b09', 'share': 0.667}])
+
+    def test_a_cut_off_pixel_and_an_empty_read_are_not_colours(self):
+        """Scenario: output that ends inside a pixel, and no output. Rule: only whole pixels count, and nothing read is an empty list, not an error."""
+        self.assertEqual(shots.colours(bytes([0, 0, 0, 9]), 3), [{'hex': '#000000', 'share': 1.0}])
+        self.assertEqual(shots.colours(b'', 3), [])
+        self.assertEqual(shots.colours(None, 3), [])
+
+    def colour_run(self, arguments, read):
+        """Run the reporter with a stand-in ffmpeg whose colour read is `read(command)`; returns status, report, commands, stderr."""
+        commands = []
+
+        def run(command, **_):
+            commands.append(command)
+            if 'rawvideo' in command:
+                return read(command)
+            return subprocess.CompletedProcess(command, 0, '', '')
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(shots, 'probe', lambda video, runner: (3.0, 10.0)), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+            out = Path(folder) / 'shots.json'
+            status = shots.main(['c.mp4', '--out', str(out), *arguments], run)
+            return status, json.loads(out.read_text()), commands, err.getvalue()
+
+    def test_colours_are_read_only_when_asked_for(self):
+        """Scenario: the report without `--colours`. Rule: no frame is decoded for colour and the report has no colours key."""
+        status, report, commands, _ = self.colour_run([], lambda command: self.fail('colours were read'))
+        self.assertEqual(status, 0)
+        self.assertNotIn('colours', report)
+        self.assertFalse([command for command in commands if 'rawvideo' in command])
+
+    def test_colours_that_were_read_are_in_the_report(self):
+        """Scenario: `--colours 2` and a read of two black pixels. Rule: the report carries the colours and the command passes."""
+        status, report, _, _ = self.colour_run(
+            ['--colours', '2'], lambda command: subprocess.CompletedProcess(command, 0, bytes(6), b''))
+        self.assertEqual(status, 0)
+        self.assertEqual(report['colours'], [{'hex': '#000000', 'share': 1.0}])
+
+    def test_colours_asked_for_and_not_read_fail_the_report(self):
+        """Scenario: the colour read exits 1, or exits 0 with no pixel. Rule: the command fails and says so, and the shots are still saved with an empty colour list."""
+        for exit_status, printed in ((1, bytes(6)), (0, b''), (0, None)):
+            with self.subTest(exit_status=exit_status, printed=printed):
+                status, report, _, err = self.colour_run(
+                    ['--colours', '2'], lambda command: subprocess.CompletedProcess(command, exit_status, printed, b''))
+                self.assertEqual(status, 1)
+                self.assertEqual(report['colours'], [])
+                self.assertTrue(report['shots'])
+                self.assertIn('colours could not be read', err)
+
+    @unittest.skipUnless(HAS_FFMPEG, 'ffmpeg is not installed')
+    def test_the_colours_of_a_black_white_black_clip_are_two_thirds_black(self):
+        """Scenario: three one-second shots, black, white, black, read by the real ffmpeg. Rule: the colour graph parses and the shares follow the shots."""
+        with tempfile.TemporaryDirectory() as folder:
+            clip, out = Path(folder) / 'c.mp4', Path(folder) / 'shots.json'
+            parts = ''.join(f'color=c={colour}:s=160x284:r=10:d=1[v{i}];'
+                            for i, colour in enumerate(('black', 'white', 'black')))
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-filter_complex',
+                            parts + '[v0][v1][v2]concat=n=3:v=1[out]', '-map', '[out]', '-pix_fmt', 'yuv420p',
+                            str(clip)], check=True)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(shots.main([str(clip), '--out', str(out), '--colours', '2']), 0)
+            found = json.loads(out.read_text())['colours']
+        self.assertEqual([colour['share'] for colour in found], [0.667, 0.333])
+        self.assertLess(int(found[0]['hex'][1:3], 16), 0x20)
+        self.assertGreater(int(found[1]['hex'][1:3], 16), 0xe0)
+
 
 def trend_video(link, likes, account='a', **more):
     """One row of a research sample, as the agent records it from a page."""
@@ -1548,6 +1661,211 @@ class BrowserReaderTests(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             code = browser.main(['list'], subprocess.run, lambda: 'Linux')
         self.assertEqual((code, json.loads(out.getvalue())['state']), (1, 'unsupported'))
+
+
+def beat(kind, said='', shown=''):
+    """One beat of a script file."""
+    return {'kind': kind, 'spoken': said, 'on_screen': shown}
+
+
+def ugc_script(**changes):
+    """A UGC script that holds: its beats in order, its figure sourced, 22 seconds at 2.5 words a second."""
+    base = {'format': 'ugc', 'rate': 2.5, 'length': 22, 'beats': [
+        beat('hook', 'I stopped guessing my pace.', 'I stopped guessing my pace'),
+        beat('problem', 'Every long run I went out too fast and paid for it near the end.'),
+        beat('solution', 'Now the app tells me the pace for today before I leave the door.'),
+        beat('proof', 'Four weeks in, my long run is 38 seconds a kilometre steadier.'),
+        beat('call', 'It is free to try. Link below.', 'Free to try')],
+        'claims': [{'says': '38 seconds a kilometre steadier', 'source': 'the run log, weeks one and four'}]}
+    return {**base, **changes}
+
+
+class ScriptCheckTests(unittest.TestCase):
+    """A script is refused when a beat it needs is missing or misplaced, or a claim has nothing behind it."""
+
+    def run_main(self, content):
+        """Run the command on a file holding `content` (None for a file that does not exist); returns status, stdout, stderr."""
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as out, \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            path = Path(folder) / 'script.json'
+            if content is not None:
+                path.write_text(content)
+            status = screenplay.main(['check', str(path)])
+            return status, out.getvalue(), err.getvalue()
+
+    def test_a_script_in_order_with_its_figure_sourced_holds(self):
+        """Scenario: a UGC script with every required beat in order and one sourced figure. Rule: it holds, with no failure and no warning."""
+        found = screenplay.check(ugc_script())
+        self.assertEqual((found['ok'], found['failures'], found['warnings']), (True, [], []))
+
+    def test_every_required_beat_is_missed_when_it_is_gone(self):
+        """Scenario: each format with each of its required beats removed in turn. Rule: the missing beat is named and the script fails."""
+        order = ('hook', 'problem', 'mechanism', 'solution', 'proof', 'offer', 'call')
+        for form, required in screenplay.REQUIRED.items():
+            for gone in required:
+                with self.subTest(form=form, gone=gone):
+                    beats = [beat(kind, 'Words.') for kind in order if kind != gone]
+                    found = screenplay.check({'format': form, 'rate': 2.5, 'beats': beats, 'claims': []})
+                    self.assertFalse(found['ok'])
+                    self.assertTrue([failure for failure in found['failures'] if f'no {gone} beat' in failure])
+
+    def test_a_required_beat_before_the_one_it_follows_fails(self):
+        """Scenario: a UGC script whose only call comes before the solution. Rule: the order is part of the format."""
+        script = ugc_script()
+        script['beats'].insert(1, script['beats'].pop())
+        found = screenplay.check(script)
+        self.assertIn('the call beat comes too early: in a ugc script it follows solution', found['failures'])
+
+    def test_a_call_said_early_and_again_at_the_end_holds(self):
+        """Scenario: a sales letter that asks once in the middle and again at the end. Rule: a beat may be repeated; what counts is that one stands where the order needs it."""
+        kinds = ('hook', 'problem', 'call', 'mechanism', 'proof', 'offer', 'objection', 'call')
+        found = screenplay.check({'format': 'vsl', 'rate': 2.5, 'beats': [beat(kind, 'Words.') for kind in kinds]})
+        self.assertEqual(found['failures'], [])
+
+    def test_the_first_beat_is_the_hook(self):
+        """Scenario: a script that opens on the problem and has its hook second. Rule: nothing comes before the hook."""
+        script = ugc_script()
+        script['beats'][0], script['beats'][1] = script['beats'][1], script['beats'][0]
+        self.assertIn('the first beat is not the hook', screenplay.check(script)['failures'])
+
+    def test_a_kind_the_check_does_not_know_fails(self):
+        """Scenario: a beat named with a word outside the list. Rule: a misspelt beat is not silently skipped by the order check."""
+        script = ugc_script()
+        script['beats'][3]['kind'] = 'prof'
+        self.assertIn('beat 4: "prof" is not a kind of beat', screenplay.check(script)['failures'])
+
+    def test_a_figure_said_or_shown_needs_a_claim_with_a_source(self):
+        """Scenario: a figure with no claim, with a claim that has no source, and with a claim for another figure; said and shown. Rule: every figure of the script is backed by a sourced claim that states it."""
+        cases = {
+            'no claim': [],
+            'no source': [{'says': '38 seconds a kilometre steadier', 'source': ' '}],
+            'another figure': [{'says': '380 seconds', 'source': 'the run log'}],
+        }
+        for name, claims in cases.items():
+            with self.subTest(name):
+                found = screenplay.check(ugc_script(claims=claims))
+                self.assertIn('beat 4: the figure 38 has no claim with a source', found['failures'])
+        shown = ugc_script()
+        shown['beats'][4]['on_screen'] = 'Free for 7 days'
+        self.assertIn('beat 5: the figure 7 has no claim with a source', screenplay.check(shown)['failures'])
+
+    def test_a_claim_without_a_source_fails_on_its_own(self):
+        """Scenario: a claim with words and no figure, and no source. Rule: the claims list holds nothing unsourced, whether or not the check can match it to a beat."""
+        script = ugc_script()
+        script['claims'].append({'says': 'the steadiest pace coach', 'source': ''})
+        self.assertIn('the claim "the steadiest pace coach" has no source', screenplay.check(script)['failures'])
+
+    def test_a_testimonial_needs_permission(self):
+        """Scenario: a sourced testimonial with no permission, then with one. Rule: a person's words are used only with that person's agreement on file."""
+        script = ugc_script()
+        script['claims'].append({'says': 'It changed my long runs', 'source': 'an e-mail from the customer', 'kind': 'testimonial'})
+        self.assertIn('the testimonial "It changed my long runs" has no permission on file',
+                      screenplay.check(script)['failures'])
+        script['claims'][-1]['permission'] = 'the customer, by e-mail, 2026-12-01'
+        self.assertEqual(screenplay.check(script)['failures'], [])
+
+    def test_a_spoken_guarantee_needs_its_written_terms(self):
+        """Scenario: a guarantee beat with no guarantee claim, with one that has no source, then with a sourced one. Rule: a guarantee is said only from its written terms."""
+        script = ugc_script()
+        script['beats'].insert(4, beat('guarantee', 'Money back if it does not help.'))
+        failure = 'a guarantee is spoken and no guarantee claim names the written terms'
+        self.assertIn(failure, screenplay.check(script)['failures'])
+        script['claims'].append({'says': 'money back', 'source': '', 'kind': 'guarantee'})
+        self.assertIn(failure, screenplay.check(script)['failures'])
+        script['claims'][-1]['source'] = 'the refund policy page, read 2026-12-09'
+        self.assertEqual(screenplay.check(script)['failures'], [])
+
+    def test_a_beat_runs_for_its_words_at_the_voice_rate(self):
+        """Scenario: beats of five and fifteen words at 2.5 words a second. Rule: the seconds are the words over the rate and the shares are of the spoken whole."""
+        found = screenplay.check({'format': 'reel', 'rate': 2.5, 'beats': [
+            beat('hook', 'one two three four five'), beat('call', ' '.join(['word'] * 15))]})
+        self.assertEqual([(row['words'], row['seconds'], row['share']) for row in found['beats']],
+                         [(5, 2.0, 0.25), (15, 6.0, 0.75)])
+        self.assertEqual(found['seconds'], 8.0)
+
+    def test_what_a_person_should_look_at_again_is_flagged_and_does_not_fail(self):
+        """Scenario: a hook of ten words shown in full, in a script far shorter than its length. Rule: the hook's time, its words on screen and the length are warnings; the script still holds."""
+        long_hook = 'This is the one thing nobody tells you about pace.'
+        script = ugc_script(length=60)
+        script['beats'][0] = beat('hook', long_hook, long_hook)
+        found = screenplay.check(script)
+        self.assertTrue(found['ok'])
+        self.assertEqual(len(found['warnings']), 3)
+        self.assertIn('the hook takes 4.0 s to say; over 3 s for a ugc', found['warnings'])
+        self.assertIn('the hook shows 10 words; over 6 is not read at a glance', found['warnings'])
+
+    def test_a_format_or_a_rate_that_cannot_be_used_fails_before_anything_is_timed(self):
+        """Scenario: an unknown format, a rate that is missing, zero, true or text, and no beats. Rule: each is one named failure and nothing is divided by it."""
+        cases = [({'format': 'ad'}, 'format must be'), ({'rate': None}, 'rate must be'), ({'rate': 0}, 'rate must be'),
+                 ({'rate': True}, 'rate must be'), ({'rate': '2.5'}, 'rate must be'), ({'beats': []}, 'no beats')]
+        for change, said in cases:
+            with self.subTest(change):
+                found = screenplay.check(ugc_script(**change))
+                self.assertFalse(found['ok'])
+                self.assertEqual(len(found['failures']), 1)
+                self.assertIn(said, found['failures'][0])
+
+    def test_fields_of_another_type_fail_as_empty_ones(self):
+        """Scenario: a kind that is a list, spoken words that are a number, a claim whose words and source are not text. Rule: a field of the wrong type reads as empty and is reported, never a crash."""
+        script = {'format': 'reel', 'rate': 2.5, 'beats': [{'kind': ['hook'], 'spoken': 7}, beat('call', 'Save this.')],
+                  'claims': [{'says': 5, 'source': None, 'kind': 'testimonial'}]}
+        found = screenplay.check(script)
+        self.assertIn('beat 1: "" is not a kind of beat', found['failures'])
+        self.assertIn('the claim "" has no source', found['failures'])
+        self.assertEqual(found['beats'][0]['words'], 0)
+
+    def test_the_command_exits_0_when_the_script_holds_and_1_when_it_does_not(self):
+        """Scenario: the command on a script that holds and on one with an unsourced figure. Rule: exit 1 is what stops the brief, and the failure is printed."""
+        status, out, _ = self.run_main(json.dumps(ugc_script()))
+        self.assertEqual(status, 0)
+        self.assertIn('the script holds', out)
+        status, out, _ = self.run_main(json.dumps(ugc_script(claims=[])))
+        self.assertEqual(status, 1)
+        self.assertIn('FAIL  beat 4: the figure 38 has no claim with a source', out)
+
+    def test_a_file_that_is_not_a_script_exits_2(self):
+        """Scenario: no file, text that is not JSON, a number, a list, beats that are not a list, a beat that is not an object, claims that are not a list. Rule: exit 2 with one line, apart from a script that fails a rule."""
+        cases = [None, 'not json', '5', '[]', '{"beats": 5}', '{"beats": ["hook"]}', '{"beats": [], "claims": {}}']
+        for content in cases:
+            with self.subTest(content):
+                status, out, err = self.run_main(content)
+                self.assertEqual(status, 2)
+                self.assertEqual(out, '')
+                self.assertEqual(len(err.strip().splitlines()), 1)
+
+
+class ScriptModelTests(unittest.TestCase):
+    """The film models a script is written from name only beats the check knows and effects the catalogue holds."""
+
+    PAGES = ROOT / 'plugins/bymax-video/skills/script/references'
+
+    def test_the_sales_letter_lists_every_beat_its_check_requires(self):
+        """Scenario: the beats table of the sales letter model. Rule: each beat it names is a kind of the check, and each beat the check requires of a sales letter is in the table."""
+        named = re.findall(r'^\| `([a-z]+)`', (self.PAGES / 'vsl.md').read_text(), re.M)
+        self.assertTrue(named)
+        self.assertEqual(set(named) - set(screenplay.KINDS), set())
+        self.assertEqual(set(screenplay.REQUIRED['vsl']) - set(named), set())
+
+    def test_every_beat_order_of_an_ad_is_made_of_known_kinds(self):
+        """Scenario: the beat orders of the UGC model, one row per kind of ad. Rule: every beat of every order is a kind of the check, and every order starts on the hook and ends on the call."""
+        rows = re.findall(r'^\| \*\*[^|]+\*\* \| ([^|]+) \|', (self.PAGES / 'ugc.md').read_text(), re.M)
+        self.assertGreaterEqual(len(rows), 5)
+        for row in rows:
+            kinds = [re.match(r'[a-z]+', part.strip()).group(0) for part in row.split(' · ')]
+            with self.subTest(row):
+                self.assertEqual(set(kinds) - set(screenplay.KINDS), set())
+                self.assertEqual((kinds[0], kinds[-1]), ('hook', 'call'))
+
+    def test_every_effect_a_model_names_is_in_the_catalogue(self):
+        """Scenario: the effect names the script references put in backticks. Rule: a model never points a film at an effect the catalogue does not describe."""
+        catalogue = {name for name, _, _, _ in ROW.findall((EFFECTS / 'SKILL.md').read_text())}
+        single = {'counter', 'receipt', 'gears', 'stamp', 'mascot'}
+        seen = set()
+        for page in self.PAGES.glob('*.md'):
+            text = page.read_text()
+            seen |= set(re.findall(r'`([a-z]+(?:-[a-z0-9]+)+)`', text)) | (set(re.findall(r'`([a-z]+)`', text)) & single)
+        self.assertGreater(len(seen), 10)
+        self.assertEqual(seen - catalogue, set())
 
 
 class EffectsCatalogueTests(unittest.TestCase):

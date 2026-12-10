@@ -1,0 +1,120 @@
+<template>
+  <!--
+    Effect scene: status-card, radar-sweep, grid-scan and beat-label.
+    Rendered and checked on the pinned engine as a 6 s scene at 1080x1920.
+    To use it: copy this file to the film's compositions/ folder, give the root a
+    data-composition-id that is unique in the film and register the timeline under the
+    same id, prefix nothing else (the ids here are already prefixed). Then change only
+    the words in the markup, the times in the timeline (to the film's word times), the
+    colours, and the asset: assets/room-b.jpg is the backdrop.
+    A blip lights when the sweep passes its angle: move a blip and its time together.
+    The motion, the layering and the order of the tweens are the effect: leave them.
+  -->
+  <style>
+    @font-face { font-family: "Brand"; font-weight: 800; src: url("assets/fonts/brand.ttf"); }
+    #root { position: absolute; inset: 0; font-family: "Brand"; font-weight: 800; color: var(--text); background: #07060d; overflow: hidden; }
+    #sn-back { position: absolute; inset: 0; background: url("assets/room-b.jpg") center / cover; }
+    #sn-dim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,6,13,0.9), rgba(7,6,13,0.72) 45%, rgba(7,6,13,0.92)); }
+    #sn-status { position: absolute; left: 150px; top: 290px; width: 780px; height: 130px; border-radius: 28px; border: 3px solid var(--accent); background: rgba(14,12,22,0.9); box-shadow: 0 18px 50px rgba(0,0,0,0.55); opacity: 0; }
+    #sn-letter { position: absolute; left: 22px; top: 20px; width: 84px; height: 84px; border-radius: 50%; background: var(--accent); color: #0b0914; font-size: 50px; line-height: 84px; text-align: center; }
+    #sn-name { position: absolute; left: 128px; top: 14px; font-size: 52px; line-height: 62px; }
+    #sn-role { position: absolute; left: 130px; top: 78px; font-size: 28px; line-height: 36px; letter-spacing: 3px; color: var(--soft); }
+    #sn-chip { position: absolute; left: 590px; top: 38px; width: 166px; height: 54px; border-radius: 27px; border: 2px solid var(--accent); font-size: 28px; line-height: 50px; text-align: center; letter-spacing: 2px; color: var(--accent); opacity: 0; }
+    #sn-panel { position: absolute; left: 110px; top: 440px; width: 860px; height: 620px; border-radius: 34px; border: 3px solid var(--accent); background: rgba(10,9,18,0.92); box-shadow: 0 0 60px rgba(139,108,255,0.28), 0 24px 60px rgba(0,0,0,0.6); overflow: hidden; opacity: 0; }
+    #sn-head { position: absolute; left: 0; top: 0; width: 854px; height: 84px; border-bottom: 2px solid rgba(255,255,255,0.16); font-size: 34px; line-height: 84px; letter-spacing: 3px; padding-left: 70px; }
+    #sn-dot { position: absolute; left: 32px; top: 32px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); }
+    #sn-radar { position: absolute; left: 190px; top: 106px; width: 480px; height: 480px; }
+    #sn-sweep { position: absolute; left: 190px; top: 106px; width: 480px; height: 480px; border-radius: 50%; background: conic-gradient(from 0deg, rgba(139,108,255,0) 0deg, rgba(139,108,255,0) 290deg, rgba(139,108,255,0.6) 360deg); }
+    .sn-ring { fill: none; stroke: rgba(255,255,255,0.22); stroke-width: 2; }
+    .sn-blip { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 16px var(--accent); opacity: 0; }
+    #sn-found { position: absolute; left: 340px; top: 226px; width: 180px; height: 240px; border-radius: 22px; border: 3px solid var(--accent); background: linear-gradient(180deg, #3a2f66, #171226); box-shadow: 0 0 40px rgba(139,108,255,0.7); opacity: 0; }
+    .sn-face { position: absolute; border-radius: 50%; background: rgba(255,255,255,0.78); }
+    .sn-body { position: absolute; border-radius: 46% 46% 0 0; background: rgba(255,255,255,0.78); }
+    #sn-tag { position: absolute; left: 25px; top: 188px; width: 130px; height: 42px; border-radius: 12px; background: #0b0914; border: 2px solid var(--accent); font-size: 28px; line-height: 38px; text-align: center; letter-spacing: 2px; }
+    #sn-big { position: absolute; left: 330px; top: 470px; width: 420px; height: 560px; border-radius: 30px; border: 4px solid var(--accent); background: linear-gradient(180deg, #3a2f66, #171226); box-shadow: 0 0 60px rgba(139,108,255,0.5), 0 24px 60px rgba(0,0,0,0.6); overflow: hidden; opacity: 0; }
+    #sn-grid { position: absolute; left: 0; top: 0; width: 420px; height: 560px; }
+    #sn-grid line { stroke: #ffd66b; stroke-width: 3; stroke-dasharray: 12 10; }
+    #sn-line { position: absolute; left: 0; top: 0; width: 420px; height: 8px; background: #ffd66b; box-shadow: 0 0 26px #ffd66b, 0 0 60px rgba(255,214,107,0.7); opacity: 0; }
+    .sn-part { position: absolute; left: 610px; height: 60px; padding: 0 22px; border-radius: 14px; background: var(--accent); color: #0b0914; font-size: 32px; line-height: 60px; letter-spacing: 2px; opacity: 0; }
+    .sn-beat { position: absolute; left: 140px; top: 1110px; width: 800px; height: 100px; text-align: center; opacity: 0; }
+    .sn-beat span { display: inline-block; height: 92px; padding: 0 40px; border-radius: 24px; background: var(--accent); color: #0b0914; font-size: 50px; line-height: 92px; white-space: nowrap; letter-spacing: 2px; box-shadow: 0 14px 40px rgba(0,0,0,0.55); }
+  </style>
+  <div id="root" data-composition-id="scan" data-width="1080" data-height="1920">
+    <div id="sn-back" data-layout-ignore></div>
+    <div id="sn-dim" data-layout-ignore></div>
+    <div id="sn-status">
+      <div id="sn-letter">S</div>
+      <div id="sn-name">Scout</div>
+      <div id="sn-role">READS WHAT WORKED</div>
+      <div id="sn-chip">● LIVE</div>
+    </div>
+    <div id="sn-panel">
+      <div id="sn-head"><div id="sn-dot"></div>SCANNING THE FEEDS</div>
+      <svg id="sn-radar" viewBox="0 0 560 560" data-layout-ignore>
+        <circle class="sn-ring" cx="280" cy="280" r="278" />
+        <circle class="sn-ring" cx="280" cy="280" r="186" />
+        <circle class="sn-ring" cx="280" cy="280" r="94" />
+        <line class="sn-ring" x1="2" y1="280" x2="558" y2="280" />
+        <line class="sn-ring" x1="280" y1="2" x2="280" y2="558" />
+      </svg>
+      <div id="sn-sweep" data-layout-ignore></div>
+      <div class="sn-blip" id="sn-b1" style="left: 542px; top: 282px" data-layout-ignore></div>
+      <div class="sn-blip" id="sn-b2" style="left: 546px; top: 484px" data-layout-ignore></div>
+      <div class="sn-blip" id="sn-b3" style="left: 371px; top: 430px" data-layout-ignore></div>
+      <div class="sn-blip" id="sn-b4" style="left: 259px; top: 248px" data-layout-ignore></div>
+      <div class="sn-blip" id="sn-b5" style="left: 474px; top: 283px" data-layout-ignore></div>
+      <div id="sn-found" data-layout-ignore>
+        <div class="sn-face" style="left: 56px; top: 28px; width: 68px; height: 68px"></div>
+        <div class="sn-body" style="left: 32px; top: 106px; width: 116px; height: 134px"></div>
+        <div id="sn-tag">▲ TOP</div>
+      </div>
+    </div>
+    <div id="sn-big" data-layout-ignore>
+      <div class="sn-face" style="left: 130px; top: 70px; width: 160px; height: 160px"></div>
+      <div class="sn-body" style="left: 76px; top: 256px; width: 268px; height: 304px"></div>
+      <svg id="sn-grid" viewBox="0 0 420 560">
+        <line x1="105" y1="0" x2="105" y2="560" /><line x1="210" y1="0" x2="210" y2="560" /><line x1="315" y1="0" x2="315" y2="560" />
+        <line x1="0" y1="140" x2="420" y2="140" /><line x1="0" y1="280" x2="420" y2="280" /><line x1="0" y1="420" x2="420" y2="420" />
+      </svg>
+      <div id="sn-line"></div>
+    </div>
+    <div class="sn-part" id="sn-p1" style="top: 540px">HOOK</div>
+    <div class="sn-part" id="sn-p2" style="top: 720px">RHYTHM</div>
+    <div class="sn-part" id="sn-p3" style="top: 900px">CUTS</div>
+    <div class="sn-beat" id="sn-l1"><span>SCAN THE FEEDS</span></div>
+    <div class="sn-beat" id="sn-l2"><span>WHAT WORKED BEST</span></div>
+    <div class="sn-beat" id="sn-l3"><span>PIECE BY PIECE</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#sn-back", { scale: 1.02 }, { scale: 1.12, duration: 6, ease: "none" }, 0);
+    // status-card: the card pops, then its chip lights.
+    tl.fromTo("#sn-status", { opacity: 0, y: -40, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(1.6)" }, 0.1);
+    tl.fromTo("#sn-chip", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.22, ease: "back.out(2.4)" }, 0.55);
+    // radar-sweep: the sweep turns at 250 degrees a second from the top; a blip at angle A lights at 0.5 + A / 250.
+    tl.fromTo("#sn-panel", { opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power3.out" }, 0.3);
+    tl.fromTo("#sn-sweep", { rotate: 0 }, { rotate: 650, duration: 2.6, ease: "none" }, 0.5);
+    [["#sn-b1", 0.74], ["#sn-b2", 1.06], ["#sn-b3", 1.36], ["#sn-b4", 1.7], ["#sn-b5", 2.08]].forEach(function (blip) {
+      tl.fromTo(blip[0], { opacity: 0, scale: 2.2 }, { opacity: 1, scale: 1, duration: 0.14, ease: "power2.out" }, blip[1]);
+      tl.to(blip[0], { opacity: 0.4, duration: 0.5 }, blip[1] + 0.2);
+    });
+    tl.fromTo("#sn-found", { opacity: 0, scale: 0.12 }, { opacity: 1, scale: 1, duration: 0.34, ease: "back.out(1.5)" }, 2.2);
+    tl.to("#sn-sweep", { opacity: 0, duration: 0.2 }, 2.9);
+    // grid-scan: the found card grows, a dashed grid draws over it and a line reads it top to bottom.
+    tl.to(["#sn-panel", "#sn-status"], { opacity: 0, scale: 0.94, duration: 0.25 }, 3.3);
+    tl.fromTo("#sn-big", { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.32, ease: "back.out(1.3)" }, 3.4);
+    tl.fromTo("#sn-grid", { clipPath: "inset(0% 100% 100% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.45, ease: "power2.out" }, 3.75);
+    tl.fromTo("#sn-line", { opacity: 0, y: 0 }, { opacity: 1, y: 552, duration: 0.9, ease: "sine.inOut" }, 4.1);
+    tl.to("#sn-line", { opacity: 0, duration: 0.12 }, 5.0);
+    tl.fromTo("#sn-p1", { opacity: 0, x: -50 }, { opacity: 1, x: 0, duration: 0.2, ease: "back.out(2)" }, 4.3);
+    tl.fromTo("#sn-p2", { opacity: 0, x: -50 }, { opacity: 1, x: 0, duration: 0.2, ease: "back.out(2)" }, 4.6);
+    tl.fromTo("#sn-p3", { opacity: 0, x: -50 }, { opacity: 1, x: 0, duration: 0.2, ease: "back.out(2)" }, 4.9);
+    // beat-label: one tilted pill at the foot per beat; the next one replaces it.
+    [["#sn-l1", 0.5, 2.1], ["#sn-l2", 2.2, 3.3], ["#sn-l3", 3.6, 5.9]].forEach(function (label) {
+      tl.fromTo(label[0], { opacity: 0, scale: 0.6, rotate: -9 }, { opacity: 1, scale: 1, rotate: -3, duration: 0.24, ease: "back.out(2.2)" }, label[1]);
+      tl.to(label[0], { opacity: 0, y: 30, duration: 0.14 }, label[2]);
+    });
+    tl.set("#root", {}, 6);
+    window.__timelines["scan"] = tl;
+  </script>
+</template>

@@ -1,0 +1,109 @@
+<template>
+  <!--
+    Effect scene: map-locator.
+    Rendered and checked on the pinned engine as a 5 s scene at 1080x1920.
+    To use it: copy this file to the film's compositions/ folder, give the root a
+    data-composition-id that is unique in the film and register the timeline under the
+    same id, prefix nothing else (the ids here are already prefixed). Then change only
+    the words in the markup, the times in the timeline (to the film's word times) and
+    the colours.
+    The streets are drawn for the film, not traced from a map product: redraw the paths
+    to suggest the place (its river, its ring road, its grid), keep the pin at the centre
+    of the world box, and state real coordinates.
+    The motion, the layering and the order of the tweens are the effect: leave them.
+  -->
+  <style>
+    @font-face { font-family: "Brand"; font-weight: 800; src: url("assets/fonts/brand.ttf"); }
+    #root { position: absolute; inset: 0; font-family: "Brand"; font-weight: 800; color: var(--text); background: #090714; overflow: hidden; }
+    #lo-world { position: absolute; left: -160px; top: -140px; width: 1400px; height: 2200px; transform-origin: 50% 50%; }
+    #lo-map { position: absolute; left: 0; top: 0; width: 1400px; height: 2200px; }
+    .lo-water { fill: #120f2b; }
+    .lo-st { fill: none; stroke: rgba(139,108,255,0.5); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; }
+    .lo-main { stroke: rgba(201,184,255,0.85); stroke-width: 9; }
+    #lo-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(9,7,20,0) 34%, rgba(9,7,20,0.9) 100%); }
+    #lo-chip { position: absolute; left: 280px; top: 286px; width: 520px; height: 70px; border-radius: 35px; border: 2px solid rgba(255,255,255,0.3); background: rgba(14,12,22,0.92); font-size: 30px; line-height: 66px; text-align: center; letter-spacing: 2px; opacity: 0; }
+    .lo-say { position: absolute; left: 0; top: 0; width: 516px; }
+    #lo-say2 { opacity: 0; color: var(--accent2); }
+    #lo-city { position: absolute; left: 90px; top: 392px; width: 900px; height: 170px; font-size: 156px; line-height: 170px; text-align: center; letter-spacing: 12px; text-shadow: 0 8px 40px rgba(0,0,0,0.9); clip-path: inset(0% 100% 0% 0%); }
+    #lo-city b { font-weight: 800; color: var(--accent2); }
+    .lo-ring { position: absolute; left: 440px; top: 860px; width: 200px; height: 200px; border-radius: 50%; border: 4px solid var(--accent); opacity: 0; }
+    #lo-pin { position: absolute; left: 480px; top: 800px; width: 120px; height: 160px; opacity: 0; transform-origin: 50% 100%; }
+    .lo-corner { position: absolute; width: 54px; height: 54px; border: 6px solid #ffffff; opacity: 0; }
+    #lo-c1 { left: 420px; top: 780px; border-right: 0; border-bottom: 0; }
+    #lo-c2 { left: 606px; top: 780px; border-left: 0; border-bottom: 0; }
+    #lo-c3 { left: 420px; top: 966px; border-right: 0; border-top: 0; }
+    #lo-c4 { left: 606px; top: 966px; border-left: 0; border-top: 0; }
+    #lo-card { position: absolute; left: 220px; top: 1090px; width: 640px; height: 124px; border-radius: 28px; border: 3px solid var(--accent); background: rgba(14,12,22,0.94); box-shadow: 0 18px 50px rgba(0,0,0,0.6); opacity: 0; }
+    #lo-place { position: absolute; left: 34px; top: 14px; font-size: 46px; line-height: 56px; white-space: nowrap; }
+    #lo-where { position: absolute; left: 36px; top: 72px; font-size: 28px; line-height: 36px; letter-spacing: 3px; color: var(--soft); white-space: nowrap; }
+  </style>
+  <div id="root" data-composition-id="locator" data-width="1080" data-height="1920">
+    <div id="lo-world" data-layout-ignore>
+      <svg id="lo-map" viewBox="0 0 1400 2200">
+        <path class="lo-water" d="M-20 1500 C 240 1420, 420 1560, 640 1640 S 1080 1780, 1420 1700 L 1420 1900 C 1100 1980, 840 1860, 620 1800 S 220 1640, -20 1720 Z" />
+        <path class="lo-st lo-main" pathLength="1" d="M-20 1100 L 1420 1100" />
+        <path class="lo-st lo-main" pathLength="1" d="M700 -20 L 700 2220" />
+        <path class="lo-st lo-main" pathLength="1" d="M700 660 C 1010 660, 1140 880, 1140 1100 S 1010 1540, 700 1540 S 260 1320, 260 1100 S 390 660, 700 660" />
+        <path class="lo-st lo-main" pathLength="1" d="M-20 300 L 1420 1900" />
+        <path class="lo-st" pathLength="1" d="M-20 520 L 1420 420" />
+        <path class="lo-st" pathLength="1" d="M-20 760 L 1420 800" />
+        <path class="lo-st" pathLength="1" d="M-20 940 L 1420 900" />
+        <path class="lo-st" pathLength="1" d="M-20 1280 L 1420 1320" />
+        <path class="lo-st" pathLength="1" d="M-20 1440 L 1420 1400" />
+        <path class="lo-st" pathLength="1" d="M-20 2020 L 1420 1960" />
+        <path class="lo-st" pathLength="1" d="M180 -20 L 240 2220" />
+        <path class="lo-st" pathLength="1" d="M420 -20 L 380 2220" />
+        <path class="lo-st" pathLength="1" d="M560 -20 L 580 2220" />
+        <path class="lo-st" pathLength="1" d="M860 -20 L 840 2220" />
+        <path class="lo-st" pathLength="1" d="M1020 -20 L 1060 2220" />
+        <path class="lo-st" pathLength="1" d="M1240 -20 L 1200 2220" />
+        <path class="lo-st" pathLength="1" d="M1420 240 L -20 1700" />
+        <path class="lo-st" pathLength="1" d="M-20 60 C 300 200, 500 160, 760 260 S 1200 260, 1420 140" />
+        <path class="lo-st" pathLength="1" d="M300 2220 C 420 1980, 640 1960, 780 2060 S 1100 2100, 1260 2220" />
+      </svg>
+    </div>
+    <div id="lo-vignette" data-layout-ignore></div>
+    <div id="lo-chip">
+      <div class="lo-say" id="lo-say1">OPENING THE MAP</div>
+      <div class="lo-say" id="lo-say2">PIN SET · 38.72 N  9.14 W</div>
+    </div>
+    <div id="lo-city">LIS<b>BON</b></div>
+    <div class="lo-ring" id="lo-r1" data-layout-ignore></div>
+    <div class="lo-ring" id="lo-r2" data-layout-ignore></div>
+    <div class="lo-ring" id="lo-r3" data-layout-ignore></div>
+    <svg id="lo-pin" viewBox="0 0 120 160" data-layout-ignore>
+      <path d="M60 156 C 22 104, 8 84, 8 58 A 52 52 0 1 1 112 58 C 112 84, 98 104, 60 156 Z" fill="#8b6cff" stroke="#ffffff" stroke-width="6" />
+      <circle cx="60" cy="58" r="20" fill="#ffffff" />
+    </svg>
+    <div class="lo-corner" id="lo-c1" data-layout-ignore></div>
+    <div class="lo-corner" id="lo-c2" data-layout-ignore></div>
+    <div class="lo-corner" id="lo-c3" data-layout-ignore></div>
+    <div class="lo-corner" id="lo-c4" data-layout-ignore></div>
+    <div id="lo-card">
+      <div id="lo-place">Lisbon, Portugal</div>
+      <div id="lo-where">THE EXACT SPOT</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#lo-chip", { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: 0.25, ease: "back.out(1.6)" }, 0.1);
+    // The main roads draw first and the side streets after them, so the place is read from its shape.
+    tl.fromTo(".lo-main", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.9, ease: "power2.out", stagger: 0.08 }, 0.15);
+    tl.fromTo(".lo-st:not(.lo-main)", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.8, ease: "power2.out", stagger: 0.04 }, 0.5);
+    // The camera comes down on the pin for the whole scene: one move, no cut.
+    tl.fromTo("#lo-world", { scale: 0.82, rotate: -5 }, { scale: 1.5, rotate: 0, duration: 4.9, ease: "power1.inOut" }, 0);
+    tl.fromTo("#lo-city", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.5, ease: "power3.out" }, 1.1);
+    tl.fromTo("#lo-pin", { opacity: 0, y: -520, scale: 1 }, { opacity: 1, y: 0, duration: 0.42, ease: "power3.in" }, 1.9);
+    tl.to("#lo-pin", { scaleY: 0.82, scaleX: 1.12, duration: 0.08, yoyo: true, repeat: 1, ease: "power1.out" }, 2.32);
+    ["#lo-r1", "#lo-r2", "#lo-r3"].forEach(function (ring, index) {
+      tl.fromTo(ring, { opacity: 0.9, scale: 0.2 }, { opacity: 0, scale: 2.4, duration: 1.1, ease: "power2.out" }, 2.36 + index * 0.42);
+    });
+    tl.to("#lo-say1", { opacity: 0, duration: 0.14 }, 2.3);
+    tl.fromTo("#lo-say2", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 2.4);
+    // The corners close on the pin after it lands: found, then framed.
+    tl.fromTo(".lo-corner", { opacity: 0, scale: 2.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power3.out" }, 2.7);
+    tl.fromTo("#lo-card", { opacity: 0, y: 40, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(1.6)" }, 3.0);
+    tl.set("#root", {}, 5);
+    window.__timelines["locator"] = tl;
+  </script>
+</template>

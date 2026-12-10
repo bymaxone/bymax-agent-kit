@@ -195,6 +195,28 @@ Use only tab ids that `open` returned in this run, and close every one.
     user picks, and to delete the downloaded videos. Nothing is produced
     from this skill.
 
+## Running it again on a schedule
+
+A subject can be read again every week to see what changed. The user sets
+that up with the scheduler they use (this skill does not schedule itself),
+and an unattended run has nobody to ask, so it is narrower than a run in
+conversation:
+
+- The scope is decided once, in conversation, and written to
+  `<research>/scope.md`: the phrasings, the platforms, the sizes, and the
+  user's answer to step 2. A scheduled run reads that file and nothing
+  wider. No scope file, no run.
+- It reads only what needs no sign-in and no browser of the user's. It
+  downloads nothing and opens no video file.
+- It writes `<research>/report-<date>.md` and, against the report before
+  it, what is new in the shortlist and what fell out.
+- It starts no film, saves no pattern and spends nothing. Those wait for
+  the user.
+
+The platforms' terms restrict automated reading, and a run every night
+multiplies it: once a week is the recommended pace, and the report says how
+often the subject has been read.
+
 ## Without any browser
 
 The user saves or screen-records the videos they consider strong and passes

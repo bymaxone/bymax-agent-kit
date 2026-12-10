@@ -14,11 +14,12 @@ them. A suggestion that would fit any film is too vague to choose from.
 
 | Question | Asked when | Suggestions to adapt |
 | --- | --- | --- |
+| What kind of film is it? | the request does not say, or says "ad", "sales video", "VSL" or "UGC" | a reel in the house style (recommended for showing the product in use) · a UGC-style ad: a person talking to the feed, 15 to 30 s · a short sales letter: the whole case for one offer, 60 to 120 s · a sales letter for a page, as long as its traffic calls for. The last three follow `/bymax-video:script` |
 | What is the call to action, and what is the last screen? | always, even when the brand kit has an end card: then the kit's card is the recommended answer and the question is whether it stays | the brand kit's end card as it is, quoted: headline, line, link (recommended when the kit has one) · a spoken call before it ("save this", "comment a word", "follow for the next one") plus the end card · the call of the reference video, rewritten for this product (recommended when the film starts from a video that performed, see "Keeping what worked") · no call, the logo alone |
 | Where will it be posted? | no platform was given | Instagram Reels, 9:16 (recommended) · Reels, TikTok and Shorts together (narrower safe area, captions sit higher) · Stories, 9:16, up to 15 s · landscape 16:9 |
 | How long? | always, unless the request gave a length | one recommended length in seconds with the reason, then a shorter and a longer one, each with what it gains and what it drops. The numbers come from "Suggesting the length", never from habit |
 | Who is on screen? | the material allows more than one answer | the presenter beside the app (recommended when there is footage of a face and a screen recording) · the presenter full screen with cards · the app alone with a narrator · a mascot or illustration with a narrator |
-| Where does the script come from? | no script was given | cut it from what is said in the recording (recommended when someone speaks) · I write it from your material and show it in the brief · you send it |
+| Where does the script come from? | no script was given | cut it from what is said in the recording (recommended when someone speaks) · I write it from your material and show it in the brief · written from a saved pattern (recommended when `.claude/video/patterns/` holds one that fits and has numbers behind it) · you send it |
 
 ## Round 2 — how it looks and sounds
 
@@ -158,6 +159,23 @@ and its call to action before writing suggestions.
   What is never kept is the video: its words, its footage, its art, its
   music, its person. Every line is written fresh for this product and the
   people it is for, so the result is recognisably the user's, not a copy.
+
+## A film that sells
+
+A UGC-style ad or a sales letter adds questions no reel needs. Ask the ones
+the request and the material leave open, each with suggestions written from
+the product:
+
+| Question | Asked when | Suggestions to adapt |
+| --- | --- | --- |
+| Who speaks, and did they use the product? | a UGC-style ad | a customer or creator who used it and agreed to appear (recommended when such a recording exists) · the founder, as the founder · a narrator over the app in use · a generated presenter as an announcer, labelled as generated |
+| How is it labelled as advertising? | the speaker was paid, given the product or works for the brand, or the film runs as an ad | the platform's partnership label plus a plain line on screen (recommended) · a spoken line at the start · the user states no label applies, and why |
+| What proof exists, and may it be shown? | always | each item the material holds, named, with whether its source and permission are on file |
+| What is the offer, its price and its guarantee? | a sales letter | read from the page or the material when it is there, quoted for confirmation |
+| Is any deadline or limit real? | the request mentions one | yes, until a date the user gives · no: the film has none |
+
+An answer that leaves a claim without a source removes the claim from the
+script (`/bymax-video:script`, `references/claims.md`).
 
 ## Suggesting the look
 

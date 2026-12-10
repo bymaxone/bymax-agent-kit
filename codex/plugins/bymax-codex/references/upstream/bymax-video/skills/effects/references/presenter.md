@@ -327,10 +327,90 @@ person's likeness; it applies to every entry here.
 
 - **Shows:** the same person in another place or other clothes from one
   sentence to the next.
-- **Build:** a generative edit of the footage, shot by shot.
+- **Build:** a generative edit of the take, one shot at a time, cut back
+  into the original on a word (`/bymax-video:generate`,
+  `references/runway.md`, "Changing what is in a take"). The edit keeps the
+  motion of the take, so the cut lands on the same frame of the same
+  gesture.
 - **Needs:** generated.
 - **Watch:** this alters a real person's likeness: only on the user's
   request, with that person's agreement stated. It is the most expensive and
-  least stable effect here; faces drift between shots. Offer `face-tile`
-  over a `background-video`, or a cut-out placed over a generated still, as
-  the cheaper forms.
+  least stable effect here; faces drift between shots. The edited clip can
+  come back smaller and at another frame rate than the take: read both
+  before the cut is made. Offer `face-tile` over a `background-video`, or a
+  cut-out placed over a generated still, as the cheaper forms.
+
+### floating-screen
+
+- **Shows:** the take filling the frame, then pulling back into a pane of
+  glass that hangs, slightly turned, over a floor, with a band of light
+  crossing it.
+- **Build:** the pane is laid out at its final size inside a stage with
+  `perspective` and starts scaled up until it covers the frame, with no
+  corner radius and no turn; one tween brings it to its size, its radius
+  and its turn. It then rises and falls a little a fixed number of times
+  while a soft shadow under it shrinks and grows in step.
+- **Needs:** local.
+- **Template:** `starter/effects/levels.html` of `/bymax-video:compose`.
+- **Watch:** the starting scale must cover the frame from the pane's own
+  centre: check the first frame for a strip of background. The speaker
+  keeps talking through it, so captions stay where they were.
+
+### pull-back-reveal
+
+- **Shows:** the take filling the frame; the camera backs away and it
+  turns out to be a card lying on something larger (a sheet of paper, a
+  desk, a wall of other cards).
+- **Build:** the card is laid out at its resting size and starts scaled up
+  to cover the frame; one tween brings it down with a small rotation and a
+  corner radius while what it lies on, already there under it, comes into
+  view.
+- **Needs:** local.
+- **Template:** `starter/effects/explain.html` of `/bymax-video:compose`.
+- **Watch:** what is revealed must be worth the move: the next thing the
+  film says is drawn on it. Used once a film.
+
+### shrink-explain
+
+- **Shows:** the speaker's picture going to a corner and staying there,
+  still talking, while the space it leaves is used to draw what they are
+  explaining.
+- **Build:** one tween on the card's `x`, `y` and `scale` to the lower
+  corner; the diagram (`flow-steps`, `bar-chart`, `info-cards`) builds in
+  the freed space on the words.
+- **Needs:** local.
+- **Template:** `starter/effects/explain.html` of `/bymax-video:compose`.
+- **Watch:** the corner picture is never under the app's own buttons: keep
+  it left of the action rail's side or above it. The face in it stays
+  large enough to read as the same person, about a quarter of the width.
+
+### grade-wipe
+
+- **Shows:** a line crossing the frame with the take as shot on one side
+  and the same take with a look on the other, each side named.
+- **Build:** two copies of the take with the same start, the upper one
+  under a CSS `filter` and cropped by `clip-path: inset(...)`; the line and
+  its knob move by `x` with the same times and eases as the inset. Black
+  bars slide in from the top and the bottom for the length of the
+  comparison.
+- **Needs:** local.
+- **Template:** `starter/effects/grade.html` of `/bymax-video:compose`.
+- **Watch:** the engine warns that two clips share a source and a start:
+  here that is the effect. The look shown is one the film can deliver: if
+  the grade is sold as a preset or a service, it is that grade and not a
+  stronger one.
+
+### card-orbit
+
+- **Shows:** cards (clips, pictures, covers) circling the presenter,
+  passing in front of them and behind them.
+- **Build:** as `icon-ring`, with cards for icons: one angle is tweened,
+  each card's place and size come from it, and each card exists in a layer
+  under the cut-out and in one over it, with only the copy on its side
+  visible.
+- **Needs:** choice. Circling a product, a logo or a card is local.
+  Passing behind a person needs a matte.
+- **Template:** `starter/effects/background-swap.html` of `/bymax-video:compose`.
+- **Watch:** five cards at most, each a still: a moving clip inside a
+  moving card is not read. A card is at least a quarter of the frame wide
+  when it is at the front.

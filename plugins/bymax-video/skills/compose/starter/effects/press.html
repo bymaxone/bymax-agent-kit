@@ -1,0 +1,95 @@
+<template>
+  <!--
+    Effect scene: search-results, press-clip and highlighter.
+    Rendered and checked on the pinned engine as a 7.5 s scene at 1080x1920.
+    To use it: copy this file to the film's compositions/ folder, give the root a
+    data-composition-id that is unique in the film and register the timeline under the
+    same id, prefix nothing else (the ids here are already prefixed). Then change only
+    the words in the markup, the times in the timeline (to the film's word times), the
+    colours, and the asset: assets/take.mp4 is the take.
+    Every result and the clipping are real: a headline as it was published, the name of
+    who published it and its date. The words here are placeholders, not news.
+    The highlight is one bar per line of the marked phrase: give each bar the left and
+    the width of its words.
+    The motion, the layering and the order of the tweens are the effect: leave them.
+  -->
+  <style>
+    @font-face { font-family: "Brand"; font-weight: 800; src: url("assets/fonts/brand.ttf"); }
+    #root { position: absolute; inset: 0; font-family: "Brand"; font-weight: 800; color: var(--text); background: #07060d; overflow: hidden; }
+    #pr-take { position: absolute; left: 60px; top: 1010px; width: 960px; height: 620px; border-radius: 36px; overflow: hidden; border: 3px solid rgba(255,255,255,0.3); }
+    #pr-take video { position: absolute; left: 0; top: -420px; width: 960px; height: 1707px; object-fit: cover; }
+    #pr-bar { position: absolute; left: 90px; top: 286px; width: 900px; height: 84px; border-radius: 42px; border: 2px solid rgba(255,255,255,0.3); background: rgba(22,19,34,0.96); opacity: 0; }
+    #pr-lens { position: absolute; left: 28px; top: 22px; width: 32px; height: 32px; border-radius: 50%; border: 5px solid var(--accent); }
+    #pr-lens i { position: absolute; left: 26px; top: 24px; width: 6px; height: 18px; border-radius: 3px; background: var(--accent); transform: rotate(-45deg); }
+    #pr-query { position: absolute; left: 86px; top: 14px; font-size: 36px; line-height: 56px; white-space: nowrap; clip-path: inset(0% 100% 0% 0%); }
+    .pr-dot { position: absolute; top: 34px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); opacity: 0.3; }
+    .pr-row { position: absolute; left: 90px; width: 900px; height: 150px; border-radius: 24px; border: 2px solid rgba(255,255,255,0.18); background: rgba(16,13,26,0.94); opacity: 0; }
+    .pr-src { position: absolute; left: 30px; top: 16px; font-size: 28px; line-height: 34px; letter-spacing: 3px; color: var(--accent2); white-space: nowrap; }
+    .pr-date { position: absolute; left: 640px; top: 16px; width: 230px; font-size: 28px; line-height: 34px; text-align: right; color: var(--soft); white-space: nowrap; }
+    .pr-head { position: absolute; left: 30px; top: 62px; width: 840px; font-size: 42px; line-height: 56px; white-space: nowrap; }
+    #pr-pick { position: absolute; left: 86px; top: 392px; width: 908px; height: 158px; border-radius: 28px; border: 4px solid var(--accent); box-shadow: 0 0 36px rgba(139,108,255,0.6); opacity: 0; }
+    /* The clipping is paper in a dark film: it is the one light thing on screen, so the eye goes to it. */
+    #pr-clip { position: absolute; left: 90px; top: 290px; width: 900px; height: 660px; border-radius: 20px; background: #f4efe6; color: #17131f; box-shadow: 0 26px 70px rgba(0,0,0,0.7); overflow: hidden; opacity: 0; }
+    #pr-mast { position: absolute; left: 0; top: 0; width: 900px; height: 86px; border-bottom: 4px solid #17131f; font-size: 38px; line-height: 86px; text-align: center; letter-spacing: 8px; }
+    .pr-mark { position: absolute; left: 50px; height: 62px; border-radius: 6px; background: #ffd84d; transform-origin: 0% 50%; }
+    #pr-title { position: absolute; left: 50px; top: 120px; width: 800px; font-size: 60px; line-height: 72px; }
+    #pr-lede { position: absolute; left: 52px; top: 428px; width: 780px; font-size: 30px; line-height: 40px; color: rgba(23,19,31,0.72); }
+    #pr-foot { position: absolute; left: 52px; top: 576px; width: 560px; font-size: 28px; line-height: 34px; letter-spacing: 2px; color: rgba(23,19,31,0.6); white-space: nowrap; }
+    #pr-stamp { position: absolute; left: 640px; top: 536px; width: 210px; height: 84px; border: 6px solid #c62f2f; border-radius: 12px; color: #c62f2f; font-size: 50px; line-height: 72px; text-align: center; letter-spacing: 4px; opacity: 0; }
+  </style>
+  <div id="root" data-composition-id="press" data-width="1080" data-height="1920">
+    <div id="pr-take" data-layout-ignore>
+      <video id="pr-video" class="clip" data-start="0" data-duration="7.5" data-track-index="1" muted playsinline src="assets/take.mp4"></video>
+    </div>
+    <div id="pr-bar">
+      <div id="pr-lens"><i></i></div>
+      <div id="pr-query">morning running news today</div>
+      <div class="pr-dot" id="pr-d1" style="left: 780px"></div>
+      <div class="pr-dot" id="pr-d2" style="left: 808px"></div>
+      <div class="pr-dot" id="pr-d3" style="left: 836px"></div>
+    </div>
+    <div class="pr-row" id="pr-r1" style="top: 396px">
+      <div class="pr-src">THE DAILY EXAMPLE</div><div class="pr-date">9 Dec 2026</div>
+      <div class="pr-head">City opens a riverside track</div>
+    </div>
+    <div class="pr-row" id="pr-r2" style="top: 566px">
+      <div class="pr-src">EXAMPLE SPORT</div><div class="pr-date">8 Dec 2026</div>
+      <div class="pr-head">Why start a run slowly</div>
+    </div>
+    <div class="pr-row" id="pr-r3" style="top: 736px">
+      <div class="pr-src">THE EXAMPLE POST</div><div class="pr-date">7 Dec 2026</div>
+      <div class="pr-head">Clubs report record sign-ups</div>
+    </div>
+    <div id="pr-pick" data-layout-ignore></div>
+    <div id="pr-clip">
+      <div id="pr-mast">THE DAILY EXAMPLE</div>
+      <div class="pr-mark" id="pr-m1" style="top: 198px; width: 530px" data-layout-ignore></div>
+      <div class="pr-mark" id="pr-m2" style="top: 270px; width: 436px" data-layout-ignore></div>
+      <div id="pr-title">City opens<br />ten kilometres of<br />riverside track for<br />runners</div>
+      <div id="pr-lede">The path follows the water and is lit until midnight.</div>
+      <div id="pr-foot">dailyexample.com · 9 Dec 2026</div>
+      <div id="pr-stamp">TODAY</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // search-results: the question is typed, three dots work, the answers arrive one under the other.
+    tl.fromTo("#pr-bar", { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: 0.25, ease: "back.out(1.5)" }, 0.1);
+    tl.fromTo("#pr-query", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, ease: "steps(26)" }, 0.3);
+    tl.to(".pr-dot", { opacity: 1, duration: 0.16, stagger: { each: 0.12, repeat: 3, yoyo: true } }, 1.0);
+    [["#pr-r1", 1.4], ["#pr-r2", 1.62], ["#pr-r3", 1.84]].forEach(function (row) {
+      tl.fromTo(row[0], { opacity: 0, y: 46 }, { opacity: 1, y: 0, duration: 0.26, ease: "power3.out" }, row[1]);
+    });
+    tl.fromTo("#pr-pick", { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.2, ease: "power2.out" }, 2.7);
+    // press-clip: the chosen result opens as the page itself; the list leaves under it.
+    tl.to([".pr-row", "#pr-pick", "#pr-bar"], { opacity: 0, duration: 0.2 }, 3.9);
+    tl.fromTo("#pr-clip", { opacity: 0, scale: 0.7, rotate: -5, y: 60 }, { opacity: 1, scale: 1, rotate: -1.5, y: 0, duration: 0.42, ease: "back.out(1.3)" }, 3.95);
+    // highlighter: the marker crosses the phrase at reading speed, line by line, under the words.
+    tl.fromTo("#pr-m1", { scaleX: 0 }, { scaleX: 1, duration: 0.42, ease: "power1.inOut" }, 4.8);
+    tl.fromTo("#pr-m2", { scaleX: 0 }, { scaleX: 1, duration: 0.46, ease: "power1.inOut" }, 5.22);
+    tl.fromTo("#pr-stamp", { opacity: 0, scale: 2.6, rotate: -24 }, { opacity: 1, scale: 1, rotate: -8, duration: 0.2, ease: "power4.in" }, 6.0);
+    tl.to("#pr-clip", { y: 10, duration: 0.06, yoyo: true, repeat: 1 }, 6.2);
+    tl.set("#root", {}, 7.5);
+    window.__timelines["press"] = tl;
+  </script>
+</template>

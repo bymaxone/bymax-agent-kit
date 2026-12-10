@@ -56,6 +56,10 @@ else's.
    changes inside a shot, the pacing numbers, and a sheet with the middle
    frame of each shot. A film made of motion graphics has few cuts and many
    changes; lower `--change` to find more of them, and expect false ones.
+   Add `--colours 5` to have it report the colours that fill the middle
+   frame of every shot, each as a hex value with its share. It measures
+   what fills the frame, not which colour the eye goes to: read the accent
+   off the sheet.
 3. **Speech.** Time the words (`/bymax-video:voice`, `words`), with the
    video's language. No speech, or speech under music the model cannot
    separate, is reported as such.
@@ -94,7 +98,8 @@ else's.
    Something the catalogue does not hold is described and marked as new.
 6. **Look.** Layout (where the person, the product and the text sit),
    caption style (words per group, size, colours, position), type, colour,
-   how scenes change.
+   how scenes change. The colours come from `--colours`, as hex values with
+   their shares, and the accent from the sheet.
 7. **Sound, as far as it can be measured.** Whether there is speech, its
    rate, the loudness. Then: "Music, voice tone and sound effects were not
    heard."
@@ -123,6 +128,44 @@ show in that beat, the effect, and what it needs. Then:
 
 The blueprint is a proposal. `/bymax-video:video` still interviews, asks
 permission and writes the brief; nothing is produced from a blueprint alone.
+
+## Saving the pattern
+
+A breakdown is worth more than one film. When the user wants to make more
+films this way, or the video came out of a research report that ranked it,
+offer to save its pattern: the way it worked, as numbers and a table, with
+nothing of the video in it.
+
+Write it to `.claude/video/patterns/<name>.md`, in this order:
+
+1. **Where it comes from.** The link or the file, the account, the date it
+   was read, and whether it is someone else's video or the user's own film
+   (then the path of its project).
+2. **What backs it.** The numbers that show it performed and where they
+   come from (a research report, counts the user gave), or "nothing
+   measured".
+3. **Numbers.** Format and length; shots, cuts per minute and when the
+   first cut comes; words a second; how much of the film has a person on
+   screen; the colours.
+4. **Hook.** Its kind (`/bymax-video:script`, `references/hooks.md`), how
+   long it takes to say, how many words are shown, what is on screen at
+   frame 0.
+5. **Beats.** One row each: the beat, its share of the film, what it does
+   for the viewer, what is on screen, the catalogue effect.
+6. **Look.** Layout, caption style, how scenes change.
+7. **Call.** Its kind, where it falls, what the last screen shows.
+8. **What does not transfer.**
+9. **Films made from it.** A table that starts empty: the date, the film,
+   what was changed, and how it did once the user reports numbers.
+
+A pattern never holds the video's words beyond one short quoted line, its
+frames, its art or its music. A pattern of the user's own film may point at
+the project to copy.
+
+`/bymax-video:video` reads the folder at intake and offers a saved pattern
+as a starting point; after a delivery it adds the film's row. A pattern
+whose films did worse than the user's usual is said to be so the next time
+it is offered.
 
 ## Several references
 

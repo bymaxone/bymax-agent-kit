@@ -224,3 +224,102 @@ name, handle, number or words they did not write.
 - **Needs:** local.
 - **Watch:** the words are the brief's call to action, and the film ends on
   the end card, not on the button.
+
+### status-card
+
+- **Shows:** a pill card that introduces who or what is acting: a round
+  badge with a letter, a name, a line in small capitals, and a chip that
+  lights ("live", "done").
+- **Build:** a bordered card that pops in; the chip scales in a moment
+  later, on the word that names the state.
+- **Needs:** local.
+- **Template:** `starter/effects/scan.html` of `/bymax-video:compose`.
+- **Watch:** the name is the brand's own or a generic role. Never a real
+  product's name or mark the user may not use.
+
+### testimonial-card
+
+- **Shows:** what a customer said: who they are first, then their words
+  line by line, then a line saying where the words come from.
+- **Build:** a card with an initial or the person's own picture, a name
+  and one line about them; the quote's lines fade in on their times; a
+  small line at the foot names the source.
+- **Needs:** local, and a quote a real person gave and allowed
+  (`/bymax-video:script`, `references/claims.md`).
+- **Template:** `starter/effects/offer.html` of `/bymax-video:compose`.
+- **Watch:** never an invented person, an invented quote, or stars nobody
+  gave. No quote on file means no card: show the product instead.
+
+### disclosure-tag
+
+- **Shows:** a small plain label that says the film is advertising, or
+  that a person in it is generated.
+- **Build:** a light pill at the top of the band, on screen before the
+  first claim and held to the end of the film.
+- **Needs:** local.
+- **Template:** `starter/effects/offer.html` of `/bymax-video:compose`.
+- **Watch:** the wording is the user's, in plain words for the country
+  and the platform (`/bymax-video:script`, `references/claims.md`). It is
+  never animated away, shrunk under 28 px or set in a low-contrast colour.
+
+### step-pill
+
+- **Shows:** a small card at the top of the band that stays for the whole
+  film and says where the film is: "step 2 of 4", with one segment per
+  step filling as its step begins.
+- **Build:** one element per label on the same spot, swapped when a step
+  begins, and a row of segments each filled by `scaleX` at that time; the
+  mark beside the label pulses once on the change.
+- **Needs:** local.
+- **Template:** `starter/effects/levels.html` of `/bymax-video:compose`.
+- **Watch:** the count is the script's own: four steps means four
+  segments and four changes. A label stays at least half a second plus a
+  third of a second per word before it changes. It replaces
+  `progress-bar`, never both.
+
+### search-results
+
+- **Shows:** a question typed into a bar, three dots working, and the
+  answers arriving one under the other; a frame then settles on the one
+  the film will open.
+- **Build:** the question revealed by a stepped `clip-path`, three dots
+  that light in turn a fixed number of times, rows that rise in with a
+  short stagger, and a border that pops on the chosen row.
+- **Needs:** local, and results that exist: a title as it was published,
+  who published it and when (`/bymax-video:script`, `references/claims.md`).
+- **Template:** `starter/effects/press.html` of `/bymax-video:compose`.
+- **Watch:** never an invented headline and never the look of a real
+  search product. Five or six words a row, or the row leaves before it is
+  read. Three rows; a fourth is not read.
+
+### press-clip
+
+- **Shows:** a clipping of a published piece: who published it across the
+  top, the headline, one line of the text and, at the foot, where and when
+  it appeared. It lands a little crooked, as paper does.
+- **Build:** a light card on the dark film that scales in with a small
+  rotation; a `highlighter` crosses the phrase that matters and a `stamp`
+  lands on the word that dates it.
+- **Needs:** local, and a real piece the user may quote
+  (`/bymax-video:script`, `references/claims.md`).
+- **Template:** `starter/effects/press.html` of `/bymax-video:compose`.
+- **Watch:** the headline is quoted as published and the source line is
+  on screen while it is. The publication is named in the film's own type:
+  never its logo, its page or a screenshot of its site unless the user has
+  the right to show them. A headline nobody published is a fabricated
+  record: no clipping, say it in the film's own words instead.
+
+### social-rail
+
+- **Shows:** the buttons a viewer already knows, acted out: a follow
+  button pressed and turned to "following", a heart that fills and its
+  count going up, a comment and a share button beside them.
+- **Build:** the button dips, a second state fades in over the first and
+  the label is swapped; the heart scales up and back while its fill and
+  stroke change colour; the old count slides out as the new one slides in.
+- **Needs:** local.
+- **Template:** `starter/effects/grade.html` of `/bymax-video:compose`.
+- **Watch:** the buttons are drawn for the film: never a platform's own
+  icons, colours or layout. They stay inside the clear band, where the
+  app's real buttons do not cover them. A count on screen is the account's
+  real count or none.

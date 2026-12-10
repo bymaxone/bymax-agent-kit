@@ -1,0 +1,75 @@
+<template>
+  <!--
+    Effect scene: recap-grid and chapter-scrubber.
+    Rendered and checked on the pinned engine as a 7 s scene at 1080x1920.
+    To use it: copy this file to the film's compositions/ folder, give the root a
+    data-composition-id that is unique in the film and register the timeline under the
+    same id, prefix nothing else (the ids here are already prefixed). Then change only
+    the words in the markup, the times in the timeline (to the film's word times), the
+    colours, and the assets: assets/part-1.jpg to part-4.jpg are one still of each part
+    of the film, and assets/take.mp4 is the take.
+    A dot of the scrubber sits where its part begins: left = 40 + 760 x start / length.
+    The motion, the layering and the order of the tweens are the effect: leave them.
+  -->
+  <style>
+    @font-face { font-family: "Brand"; font-weight: 800; src: url("assets/fonts/brand.ttf"); }
+    #root { position: absolute; inset: 0; font-family: "Brand"; font-weight: 800; color: var(--text); background: radial-gradient(ellipse at 50% 30%, #1d1640, #07060d 70%); overflow: hidden; }
+    #rc-title { position: absolute; left: 90px; top: 290px; width: 900px; height: 110px; font-size: 92px; line-height: 110px; text-align: center; white-space: nowrap; letter-spacing: 2px; }
+    #rc-title b { font-weight: 800; color: var(--accent2); }
+    .rc-tile { position: absolute; width: 420px; height: 380px; border-radius: 30px; overflow: hidden; border: 3px solid rgba(255,255,255,0.25); background: #14101f; opacity: 0; }
+    .rc-tile img { position: absolute; left: 0; top: 0; width: 420px; height: 380px; object-fit: cover; }
+    .rc-num { position: absolute; left: 18px; top: 18px; width: 64px; height: 64px; border-radius: 50%; background: #ffffff; color: #0b0914; font-size: 38px; line-height: 64px; text-align: center; }
+    .rc-name { position: absolute; left: 0; top: 290px; width: 420px; height: 90px; background: linear-gradient(180deg, rgba(7,6,13,0), rgba(7,6,13,0.92)); font-size: 34px; line-height: 100px; text-align: center; letter-spacing: 3px; }
+    #rc-pick { position: absolute; left: 86px; top: 426px; width: 428px; height: 388px; border-radius: 34px; border: 6px solid var(--accent); box-shadow: 0 0 44px rgba(139,108,255,0.7); opacity: 0; }
+    #rc-play { position: absolute; left: 90px; top: 430px; width: 900px; height: 670px; border-radius: 36px; overflow: hidden; border: 4px solid var(--accent); box-shadow: 0 0 60px rgba(139,108,255,0.5); opacity: 0; transform-origin: 100% 100%; }
+    #rc-play video { position: absolute; left: 0; top: -420px; width: 900px; height: 1600px; object-fit: cover; }
+    #rc-rail { position: absolute; left: 120px; top: 1122px; width: 840px; height: 110px; opacity: 0; }
+    #rc-track { position: absolute; left: 40px; top: 30px; width: 760px; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.25); }
+    #rc-done { position: absolute; left: 40px; top: 30px; width: 760px; height: 8px; border-radius: 4px; background: var(--accent); transform-origin: 0% 50%; }
+    .rc-dot { position: absolute; top: 22px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: #ffffff; }
+    #rc-head { position: absolute; left: 24px; top: 14px; width: 32px; height: 40px; border-radius: 10px; background: var(--accent); border: 3px solid #ffffff; }
+    #rc-time { position: absolute; left: 40px; top: 60px; width: 760px; font-size: 28px; line-height: 40px; letter-spacing: 3px; color: var(--soft); text-align: center; white-space: nowrap; }
+  </style>
+  <div id="root" data-composition-id="recap" data-width="1080" data-height="1920">
+    <div id="rc-title"><b>4 ASKS.</b> 1 VIDEO.</div>
+    <div class="rc-tile" id="rc-t1" style="left: 90px; top: 430px"><img src="assets/part-1.jpg" alt="" data-layout-ignore /><div class="rc-num">1</div><div class="rc-name">CAPTIONS</div></div>
+    <div class="rc-tile" id="rc-t2" style="left: 570px; top: 430px"><img src="assets/part-2.jpg" alt="" data-layout-ignore /><div class="rc-num">2</div><div class="rc-name">GLASS</div></div>
+    <div class="rc-tile" id="rc-t3" style="left: 90px; top: 840px"><img src="assets/part-3.jpg" alt="" data-layout-ignore /><div class="rc-num">3</div><div class="rc-name">MAP</div></div>
+    <div class="rc-tile" id="rc-t4" style="left: 570px; top: 840px"><img src="assets/part-4.jpg" alt="" data-layout-ignore /><div class="rc-num">4</div><div class="rc-name">NEWS</div></div>
+    <div id="rc-pick" data-layout-ignore></div>
+    <div id="rc-play" data-layout-ignore>
+      <video id="rc-video" class="clip" data-start="0" data-duration="7" data-track-index="1" muted playsinline src="assets/take.mp4"></video>
+    </div>
+    <div id="rc-rail">
+      <div id="rc-track"></div>
+      <div id="rc-done"></div>
+      <div class="rc-dot" style="left: 40px"></div>
+      <div class="rc-dot" style="left: 230px"></div>
+      <div class="rc-dot" style="left: 420px"></div>
+      <div class="rc-dot" style="left: 610px"></div>
+      <div id="rc-head" data-layout-ignore></div>
+      <div id="rc-time">ONE TAKE · 0:32</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#rc-title", { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, 0.1);
+    // recap-grid: the parts arrive in the order they were shown, and a frame visits each one on its word.
+    tl.fromTo(".rc-tile", { opacity: 0, scale: 0.7, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: 0.28, ease: "back.out(1.5)", stagger: 0.12 }, 0.3);
+    tl.fromTo("#rc-pick", { opacity: 0, x: 0, y: 0 }, { opacity: 1, duration: 0.15 }, 1.1);
+    tl.to("#rc-pick", { x: 480, duration: 0.22, ease: "power3.inOut" }, 1.75);
+    tl.to("#rc-pick", { x: 0, y: 410, duration: 0.22, ease: "power3.inOut" }, 2.4);
+    tl.to("#rc-pick", { x: 480, duration: 0.22, ease: "power3.inOut" }, 3.05);
+    // The last part opens into the film itself: the grid was four doors into one take.
+    tl.to("#rc-pick", { opacity: 0, duration: 0.15 }, 3.7);
+    tl.fromTo("#rc-play", { opacity: 0, scale: 0.467, y: 120 }, { opacity: 1, scale: 1, y: 0, duration: 0.5, ease: "power3.inOut" }, 3.7);
+    tl.to(["#rc-t1", "#rc-t2", "#rc-t3"], { opacity: 0, duration: 0.3 }, 3.75);
+    tl.to("#rc-t4", { opacity: 0, duration: 0.2 }, 4.1);
+    // chapter-scrubber: the head crosses the rail at the take's own speed and passes one dot per part.
+    tl.fromTo("#rc-rail", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" }, 4.2);
+    tl.fromTo("#rc-head", { x: 0 }, { x: 760, duration: 2.4, ease: "none" }, 4.4);
+    tl.fromTo("#rc-done", { scaleX: 0 }, { scaleX: 1, duration: 2.4, ease: "none" }, 4.4);
+    tl.set("#root", {}, 7);
+    window.__timelines["recap"] = tl;
+  </script>
+</template>
