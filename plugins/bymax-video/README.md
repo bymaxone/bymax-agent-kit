@@ -100,7 +100,7 @@ Python 3, standard library only, in `scripts/`, and Swift programs that
 | `video-matte.swift`, `video-track.swift` | the cut-out and the body tracking themselves, run by `video-cutout.py` |
 | `video-shots.py` | finds the cuts and on-screen changes of a reference video, with a frame per shot and, when asked, the colours that fill its shots |
 | `video-script.py` | times the beats of a script and refuses a missing or misplaced beat, a figure with no sourced claim, a testimonial without permission, an item of a list on screen that the voice never names |
-| `video-layout.py` | measures the visible part of a cut-out over every frame, places it in a lane of the frame, and refuses a layout in which two things overlap, something crowds the brand mark or a subject, or a standing mark sits above the clear band |
+| `video-layout.py` | measures the visible part of a cut-out over every frame, places it in a lane of the frame, and refuses a layout in which two things of different kinds overlap, something crowds the brand mark or a subject, or a standing mark sits above the clear band |
 | `video-trends.py` | ranks a research sample and says in numbers why each video stands out |
 | `video-browser.py` | reads platform pages in your own browser on macOS, with a closed set of read-only moves |
 | `video-check.py` | measures a finished file, makes a frame sheet, and writes full-size close-ups of neighbouring frames to read before delivery |

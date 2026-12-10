@@ -48,7 +48,7 @@ asked or left empty, and an empty field is reported.
 | `voice.spellings` | What the speech-to-text model hears for the brand name, mapped to what a caption shows. Fed to the word timing script. |
 | `platforms` | `reels`, `tiktok`, `shorts`. One platform is checked against its own safe area; several against the area all of them leave clear. |
 | `captions.centre_y` | 1150 sits inside every platform's safe area on 1080×1920. A film for Reels alone may go down to 1300. |
-| `wordmark` | The horizontal logo: the symbol beside the name, on a transparent background, in the version that reads over a dark picture. It is the brand mark at the top of every film. |
+| `wordmark` | The horizontal logo: the symbol beside the name, on a transparent background, in the version that reads over a dark picture. It is the brand mark at the top of a film whose `top_mark.show` is true. |
 | `top_mark` | `show`: the brand mark stays at the top of the clear band through the film. `progress`: a progress bar sits under it. Asked once in `init`; when the brand has films already, the answer is what those films do. |
 | `end_card.mascot` | The mascot of the end card: `pose` is the image, `motion` is `still` or `animated`. Decided once, so every film ends the same way. |
 | `type.file` | A font file the project may ship. The render engine needs the file, not the name. |

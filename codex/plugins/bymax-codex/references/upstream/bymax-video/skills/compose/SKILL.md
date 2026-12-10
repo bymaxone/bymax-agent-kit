@@ -78,7 +78,7 @@ Two rules hold everywhere in this skill:
    `wordmark` to `assets/wordmark.png`, fit `compositions/marks.html` to
    the film's beats and mount it for the film without its end card
    (`references/house-style.md`, "Standing marks"). Every scene's first row
-   then starts at 392 px.
+   then starts at 412 px.
 6. **Layout.** Before a scene's geometry is final, write
    `<film>/material/layout.json`: for each scene, every mark, panel, subject
    and caption band with its box, and the widest tilt of anything that
@@ -92,7 +92,7 @@ Two rules hold everywhere in this skill:
 
    `box` prints the source size and the visible box; `fit` prints the
    element's box for the scene (`element`) and the box to write into the
-   layout file (`visible`). `check` exits 1 when two things overlap, when
+   layout file (`visible`). `check` exits 1 when two things of different kinds overlap, when
    something crowds a mark or a subject, or when a mark sits above the
    clear band; the file's shape is in the script's header. A scene is not
    rendered while `check` fails, and the file is checked again after every
@@ -122,7 +122,7 @@ safe area of the brand kit's platform, and read every finding:
 | Finding | Meaning | Do |
 | --- | --- | --- |
 | an error | the film is broken | fix it |
-| a failure of `video-layout.py check` | two elements overlap, something crowds a mark or a subject, or a mark is above the clear band | move the element to its lane; never edit the layout file to pass |
+| a failure of `video-layout.py check` | two elements of different kinds overlap, something crowds a mark or a subject, or a mark is above the clear band | move the element to its lane; never edit the layout file to pass |
 | `outside_safe_zone` | text or the product sits where the platform draws its interface | move it inside; text that is decoration on purpose is marked `data-layout-allow-safe-zone` and named in the report |
 | `content_overlap`, `container_overflow` | two things collide, or text runs out of its box | fix the geometry or the timing |
 | `first_frame_empty` | frame 0 is the thumbnail and it shows nothing | put the hook's picture or headline on screen at 0 s |

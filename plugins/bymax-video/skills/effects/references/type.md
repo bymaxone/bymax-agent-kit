@@ -32,7 +32,7 @@
 - **Needs:** local.
 - **Watch:** the box rests at 0 degrees. A box left tilted reads as a
   misplaced element; it stays tilted only when the brief asks for the tilt
-  by name. Rotate with GSAP, not CSS, when the same element is scaled by
+  by name, or in a stored scene drawn around a tilted stamp (`press`). Rotate with GSAP, not CSS, when the same element is scaled by
   the timeline. The tilted corners reach further than the upright box: give
   the widest tilt as `rotate` in the layout file so the room to the marks
   and to the subject is measured at that moment.

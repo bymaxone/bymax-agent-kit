@@ -49,7 +49,7 @@ What the film is about is large enough to read on a phone at arm's length:
 | Subject | Smallest |
 | --- | --- |
 | phone frame beside a face tile | 374 px wide |
-| phone frame without a face | 470 × 1020 px at (84, 290), or (84, 392) under the standing marks; cards in a column from 584 to 960 px |
+| phone frame without a face | 470 × 1020 px at (84, 290), or 461 × 1000 px at (84, 412) under the standing marks; cards in a column from 584 to 960 px |
 | mascot sharing a scene | 420 px tall |
 | mascot as the subject (a hook, the end card) | 540 px tall |
 | a hook's headline | 300 px for a number, 130 px for words |
@@ -67,7 +67,7 @@ and, when the film has one, the progress bar. The starter holds both
 | --- | --- | --- |
 | brand mark | centred, 270, 330 at most, 76 | the kit's `wordmark` (the horizontal logo). Without one: the kit's `logo` at 76 px beside the name in the brand type. Drawn above every scene, and gone when the end card begins, which carries its own logo |
 | progress bar | 120, 362, 840, 9 | one segment per beat, each filling while its beat plays |
-| first row of every scene | from 392 | 40 px under the last mark |
+| first row of every scene | from 412 | the room `video-layout.py check` asks between a mark and anything else |
 
 The brand kit decides (`top_mark` in `brand.json`): the mark is on when
 `top_mark.show` is true, and `/bymax-video:video` sets it true when the kit
@@ -75,20 +75,25 @@ has a `wordmark` or the brand's earlier films carry a mark at the top. A
 film never drops a mark the brand's other films have, and never adds one
 the kit turned off, without the user saying so.
 
-Both marks sit inside the clear band. Measured: a progress bar drawn at
+Both marks sit inside the clear band of Reels. Measured: a progress bar drawn at
 222 px on a Reels film was above the band and nothing reported it, because
 it carried `data-layout-ignore`. That attribute is for the backdrop and for
 decoration that carries no information (a glow, a shadow, the island of the
 phone frame). A mark, a card, a title, a subject and a caption never carry
 it.
 
-With the marks on, every layout below starts 112 px lower:
+With the marks on, every layout below starts lower:
 
 | Layout | Boxes with the marks on |
 | --- | --- |
-| Face beside the app | phone frame 110, 392, 374, 812; face tile 560, 392, 450, 480; cards from 902 down to 1160 at most; captions centred on y 1300 for Reels alone. For Shorts or all three platforms the phone frame is 332 × 720 and the captions are centred on y 1180 |
-| Face full screen | cards from 392 |
-| App alone | phone frame 84, 392, 470, 1020; cards in the column at its right from 400; the mascot in its own lane under the cards; captions centred on y 1490 |
+| Face beside the app | phone frame 110, 412, 374, 812; face tile 560, 412, 450, 480; cards from 922 down to 1180 at most; captions centred on y 1320, for Reels alone |
+| Face full screen | cards from 412 |
+| App alone | phone frame 84, 412, 461, 1000; cards in the column at its right from 420; the mascot in its own lane under the cards; captions centred on y 1490 |
+
+For Shorts, or for all three platforms, the clear band starts at 288 px:
+the brand mark starts there, and the bar and every box follow 18 px lower.
+`video-layout.py check` with that band says whether the phone frame then
+has to be smaller to leave the captions inside the band.
 
 ## Lanes and room
 

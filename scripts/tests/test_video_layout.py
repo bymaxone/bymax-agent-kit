@@ -1,5 +1,5 @@
 """Gate layer: the layout helper of the bymax-video skills places a cut-out by what it shows
-and refuses a scene whose elements overlap or crowd, and the script check refuses a list on
+and refuses a scene whose elements of different kinds overlap or crowd, and the script check refuses a list on
 screen that the voice skips.
 """
 import contextlib

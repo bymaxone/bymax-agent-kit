@@ -4,11 +4,10 @@
 Layer: plugin helper script of /bymax-video:compose (laying out the scenes).
 A cut-out's file is larger than the subject in it: a mascot of 535 by 616 px inside a
 720 by 1280 clip. Placing the file's box by eye puts a panel over the ears or a caption
-over the feet, and the engine's layout check does not see it, because a cut-out is drawn
-outside that check. `box` measures the part of a clip or an image that is not transparent,
+over the feet. `box` measures the part of a clip or an image that is not transparent,
 over every frame. `fit` turns that measure and a lane of the frame into the element's
 left, top, width and height. `check` reads the film's layout file and refuses a scene in
-which two things overlap, a subject or the standing marks are crowded, or a standing
+which two things of different kinds overlap, a subject or the standing marks are crowded, or a standing
 mark sits above the band the platform leaves clear.
 
 The layout file: `{"band": [top, bottom], "scenes": [{"name", "boxes": [{"name", "kind",
