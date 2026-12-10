@@ -37,6 +37,7 @@ import platform
 import shutil
 import subprocess
 import sys
+import tempfile
 
 SAMPLE_WIDTH = 96
 OPAQUE = 128
@@ -256,10 +257,16 @@ def stack_command(rows, out):
 def audit(footage, cutout, folder, track, runner):
     """Measure a cut-out against its footage and write the sheets a person must look at.
 
-    A sheet counts as written only when every crop it was asked for was cut and the
-    stack exists; otherwise the part is listed as unwritten and no file of it stays
-    in the folder, an older audit's included.
+    Nothing an earlier audit left in the folder is read as this one's: its report and
+    its sheets are removed before anything is measured, every picture of this run is
+    made in a new folder of its own, and a sheet enters the audit folder only when
+    every crop it was asked for was cut and its stack exists. A part without its sheet
+    is listed as unwritten.
     """
+    folder = pathlib.Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    for earlier in ('audit.json', *(f'audit-{name}.jpg' for name in REGIONS)):
+        (folder / earlier).unlink(missing_ok=True)
     width, height, rate = picture(cutout, runner)
     top, _, bottom = str(rate).partition('/')
     fps = float(top) / float(bottom or 1)
@@ -276,24 +283,19 @@ def audit(footage, cutout, folder, track, runner):
     found.update(leak_report([leaks(laid[at:at + size], half_w, half_h)
                               for at in range(0, len(laid) - size + 1, size)]))
     found['ok'] = found['ok'] and found['leak_ok']
-    folder = pathlib.Path(folder)
-    folder.mkdir(parents=True, exist_ok=True)
     times = [index / fps for index in range(0, len(shares), step)][:AUDIT_FRAMES][::2]
     found['sheets'], found['unwritten'] = [], []
-    for name, cells in boxes(track, times, width, height).items():
-        sheet = folder / f'audit-{name}.jpg'
-        sheet.unlink(missing_ok=True)
-        rows = [folder / f'.{name}-{index}.png' for index in range(len(cells))]
-        cut = [runner(sheet_command(footage, cutout, time, crop, row, pane_width(width)), check=False).returncode == 0
-               and row.is_file() for row, (time, crop) in zip(rows, cells)]
-        if cells and all(cut) and runner(stack_command(rows, sheet), check=False).returncode == 0 and sheet.is_file():
-            found['sheets'].append(str(sheet))
-        else:
-            found['unwritten'].append(name)
-        for row in rows:
-            row.unlink(missing_ok=True)
-    for name in found['unwritten']:
-        (folder / f'audit-{name}.jpg').unlink(missing_ok=True)
+    with tempfile.TemporaryDirectory(dir=folder, prefix='.audit-') as made:
+        work = pathlib.Path(made)
+        for name, cells in boxes(track, times, width, height).items():
+            sheet = work / f'audit-{name}.jpg'
+            rows = [work / f'.{name}-{index}.png' for index in range(len(cells))]
+            cut = [runner(sheet_command(footage, cutout, time, crop, row, pane_width(width)), check=False).returncode == 0
+                   and row.is_file() for row, (time, crop) in zip(rows, cells)]
+            if cells and all(cut) and runner(stack_command(rows, sheet), check=False).returncode == 0 and sheet.is_file():
+                found['sheets'].append(str(sheet.replace(folder / sheet.name)))
+            else:
+                found['unwritten'].append(name)
     (folder / 'audit.json').write_text(json.dumps(found, indent=1) + '\n')
     return found
 

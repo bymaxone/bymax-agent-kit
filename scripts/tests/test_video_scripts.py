@@ -916,6 +916,41 @@ class PersonCutoutTests(unittest.TestCase):
         self.assertEqual((status, saved['unwritten']), (1, ['hands']))
         self.assertEqual(left, ['audit-feet.jpg', 'audit-head.jpg'])
 
+    def test_a_crop_file_left_by_an_interrupted_audit_is_not_taken_for_this_one(self):
+        """Scenario: the folder holds a crop an interrupted audit left, and this run's crop of that name writes nothing. Rule: only a crop this audit cut goes into a sheet."""
+        for exit_status in (0, 1):
+            with self.subTest(exit_status):
+                status, saved, left = self.audit_in_folder(
+                    self.audit_runner(lambda command: exit_status if command[-1].endswith('.hands-0.png') else None),
+                    lambda folder: (folder / '.hands-0.png').write_bytes(b'stale'))
+                self.assertEqual((status, saved['unwritten']), (1, ['hands']))
+                self.assertEqual(left, ['audit-feet.jpg', 'audit-head.jpg'])
+
+    def test_an_audit_that_cannot_measure_leaves_no_earlier_verdict(self):
+        """Scenario: the folder holds a passed audit and this run stops while measuring. Rule: no report and no sheet of an earlier audit stays to be read as this one's."""
+        def run(command, **_):
+            if command[0] == 'ffprobe':
+                return subprocess.CompletedProcess(command, 0, '12,10,30/1\n', '')
+            raise subprocess.CalledProcessError(1, command)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(cutout, 'EDGE_WIDTH', 12):
+            (Path(folder) / 'audit.json').write_text('{"ok": true, "unwritten": []}')
+            for name in cutout.REGIONS:
+                (Path(folder) / f'audit-{name}.jpg').write_bytes(b'old')
+            with self.assertRaises(subprocess.CalledProcessError):
+                cutout.main(['audit', 'take.mp4', 'p.webm', '--out', folder], run)
+            self.assertEqual(sorted(path.name for path in Path(folder).iterdir()), [])
+
+    def test_an_audit_leaves_only_its_report_and_its_sheets(self):
+        """Scenario: a clean audit, and one whose hands crop fails. Rule: the pictures a sheet is made from are gone when the audit ends, whatever its result."""
+        for failing in (None, '.hands-0.png'):
+            with self.subTest(failing), tempfile.TemporaryDirectory() as folder, \
+                    mock.patch.object(cutout, 'EDGE_WIDTH', 12), contextlib.redirect_stdout(io.StringIO()):
+                cutout.main(['audit', 'take.mp4', 'p.webm', '--out', folder], self.audit_runner(
+                    lambda command: 1 if failing and command[-1].endswith(failing) else None))
+                left = sorted(path.name for path in Path(folder).iterdir())
+                self.assertEqual([name for name in left if not name.startswith('audit')], [])
+                self.assertIn('audit.json', left)
+
     def test_a_clean_cut_out_with_every_sheet_written_passes(self):
         """Scenario: the numbers pass and the sheets exist. Exit 0, each sheet named once."""
         status, saved, text = self.run_audit(lambda command: None)
