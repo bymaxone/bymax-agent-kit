@@ -205,7 +205,7 @@ class LayoutCheckTests(unittest.TestCase):
                 self.assertEqual(found['failures'], ['band must be the top and the bottom of the clear band, in px'], band)
 
     def test_a_number_no_frame_can_hold_is_refused_without_a_crash(self):
-        """Scenario: a 400-digit integer and 1.7e308 as a coordinate, a tilt, an edge of the band or a gap. Rule: the check answers with a failure."""
+        """Scenario: a huge integer and 1.7e308 as a coordinate, a tilt, an edge of the band or a gap. Rule: the check answers with a failure."""
         cat = {'name': 'cat', 'kind': 'subject', 'box': [300, 600, 100, 100]}
         for huge in (10 ** 400, -10 ** 400, 1.7e308, 100001):
             for card in (PANEL | {'box': [huge, 412, 940, 560]}, PANEL | {'box': [70, 412, 940, 560], 'rotate': huge}):
