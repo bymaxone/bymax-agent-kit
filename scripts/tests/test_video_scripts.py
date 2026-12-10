@@ -1048,7 +1048,7 @@ class PersonCutoutTests(unittest.TestCase):
                 self.assertEqual(left, [*self.REGION_SHEETS, 'audit.json'])
 
     def test_hand_sheets_of_an_earlier_audit_do_not_outlive_it(self):
-        """Scenario: the folder holds five hand sheets of an earlier audit; this one has no track, then a track that fills one sheet. Rule: only the hand sheets this audit wrote are left to read."""
+        """Scenario: the folder holds five hand sheets of an earlier audit; this one has no track, then a track that makes one sheet. Rule: only the hand sheets this audit wrote are left to read."""
         def before(folder):
             for number in range(1, 6):
                 (folder / f'audit-hands-all-{number}.jpg').write_bytes(b'old')

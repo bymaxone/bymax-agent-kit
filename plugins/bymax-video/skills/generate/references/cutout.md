@@ -77,8 +77,8 @@ magnified. Without `--track` the sheets show fixed thirds of the frame, which
 miss a hand that moves; pass the track file. A moment the track lost a part
 in, or one hand or foot of the two, also shows that part's fixed third.
 
-With `--track` the audit also writes `audit-hands-all-1.jpg` and on: every
-hand the track holds, at moments spread evenly over the whole clip, each
+With `--track` the audit also writes `audit-hands-all-1.jpg` and on: the
+hands the track holds, at moments spread evenly over the whole clip, each
 cell the footage beside the cut-out over the blue. A hand is wrong for a
 frame or two and right in the rest, which the few rows of `audit-hands.jpg`
 miss, so these sheets are read in full. The report names each one with the
