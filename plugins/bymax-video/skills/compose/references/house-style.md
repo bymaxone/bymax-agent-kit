@@ -49,13 +49,71 @@ What the film is about is large enough to read on a phone at arm's length:
 | Subject | Smallest |
 | --- | --- |
 | phone frame beside a face tile | 374 px wide |
-| phone frame without a face | 470 × 1020 px at (84, 290), cards in a column from 584 to 960 px |
+| phone frame without a face | 470 × 1020 px at (84, 290), or (84, 392) under the standing marks; cards in a column from 584 to 960 px |
 | mascot sharing a scene | 420 px tall |
 | mascot as the subject (a hook, the end card) | 540 px tall |
 | a hook's headline | 300 px for a number, 130 px for words |
 
 A scene that keeps the subject small so that everything fits inside the band
 made the wrong trade: enlarge the subject and move the captions down.
+
+## Standing marks
+
+What stays on screen through the film, the end card excepted: the brand mark
+and, when the film has one, the progress bar. The starter holds both
+(`../starter/compositions/marks.html`).
+
+| Mark | Box (left, top, width, height) | Notes |
+| --- | --- | --- |
+| brand mark | centred, 270, 330 at most, 76 | the kit's `wordmark` (the horizontal logo). Without one: the kit's `logo` at 76 px beside the name in the brand type. Drawn above every scene, and gone when the end card begins, which carries its own logo |
+| progress bar | 120, 362, 840, 9 | one segment per beat, each filling while its beat plays |
+| first row of every scene | from 392 | 40 px under the last mark |
+
+The brand kit decides (`top_mark` in `brand.json`): the mark is on when
+`top_mark.show` is true, and `/bymax-video:video` sets it true when the kit
+has a `wordmark` or the brand's earlier films carry a mark at the top. A
+film never drops a mark the brand's other films have, and never adds one
+the kit turned off, without the user saying so.
+
+Both marks sit inside the clear band. Measured: a progress bar drawn at
+222 px on a Reels film was above the band and nothing reported it, because
+it carried `data-layout-ignore`. That attribute is for the backdrop and for
+decoration that carries no information (a glow, a shadow, the island of the
+phone frame). A mark, a card, a title, a subject and a caption never carry
+it.
+
+With the marks on, every layout below starts 112 px lower:
+
+| Layout | Boxes with the marks on |
+| --- | --- |
+| Face beside the app | phone frame 110, 392, 374, 812; face tile 560, 392, 450, 480; cards from 902 down to 1160 at most; captions centred on y 1300 for Reels alone. For Shorts or all three platforms the phone frame is 332 × 720 and the captions are centred on y 1180 |
+| Face full screen | cards from 392 |
+| App alone | phone frame 84, 392, 470, 1020; cards in the column at its right from 400; the mascot in its own lane under the cards; captions centred on y 1490 |
+
+## Lanes and room
+
+A scene is laid out as lanes from the top down, each element in its own:
+the standing marks, the panel (a card, a chart, the phone frame, a title),
+the subject (a mascot, a person cut out), the captions. The lanes are
+decided before a scene is written and kept in `<film>/material/layout.json`,
+one entry per scene (`../SKILL.md`, "Build").
+
+| Rule | Measure |
+| --- | --- |
+| A subject is never under a panel, a card, a title or a caption | no overlap, in any frame: while something enters, tilts or leaves too |
+| A subject is placed by what it shows, not by its file | a cut-out's file is larger than the subject in it; `video-layout.py box` measures the visible part over every frame and `video-layout.py fit` turns it into the element's box |
+| Room around a standing mark | 40 px to anything that is not a mark, measured at the widest tilt the element reaches |
+| Room around a subject | 12 px to a panel or to the captions |
+
+Measured: a mascot clip of 720 × 1280 px held a mascot of 535 × 616 px.
+Placed by the clip's box, the panel above covered its ears and the captions
+its shoes, and the engine's check reported neither.
+
+When the lanes do not fit, in this order: make the panel shorter (a chart
+of 300 px reads as well as one of 400), move the captions down on a film
+for Reels or TikTok alone, cut a line from the panel. The subject does not
+go under the house sizes to make room, and nothing is solved by letting two
+things overlap.
 
 ## Layouts
 
@@ -166,7 +224,11 @@ or a scene from the product) or, without one, the film's backdrop,
 the logo, a headline of two or three words, one line saying what to do, and
 the link in a pill in the accent colour. The headline and the line stay long
 enough to read: about half a second plus a third of a second per word, and
-never under 2 s. Captions stop when the end card begins.
+never under 2 s. Captions stop when the end card begins. The mascot on it
+is what the kit's `end_card.mascot` says: which pose, and whether it moves.
+When the kit says nothing, it is the brand's own artwork of the mascot,
+still: an animated mascot on the end card is a choice the user makes, not a
+default.
 
 **Cover.** A still of 1080×1920 delivered beside the film, from the source
 the brief names: a frame of the film (the hook with its headline, taken

@@ -35,6 +35,13 @@ downstream builds what the brief says and nothing else.
    | --- | --- | --- | --- | --- |
    | Hook | 0.0–4.3 | presenter full screen, headline "…" | `kinetic-title`, `punch-in` | local |
 
+   Under the table, one line for what stays through the film: the brand
+   mark and the progress bar, on or off, as the brand kit says. A row whose
+   screen lists items (days, steps) names how many, and the script speaks
+   each one. A row that shows the app names the screen and the data on it,
+   and that screen was reached before the brief was written
+   (`intake.md`, "What the app can do").
+
    The "Needs" column uses the catalogue's words: `local`, `matte`,
    `generated`. The "Effect" column is the effects plan the user approved in
    the interview, row for row; a brief never introduces an effect the user

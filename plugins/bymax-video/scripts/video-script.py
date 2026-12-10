@@ -8,7 +8,10 @@ optionally `length` (seconds the film should run), `beats` (each with a `kind`, 
 `source`, and for a testimonial its `permission`). The command estimates the time of
 every beat from its word count, and refuses a script whose required beats are missing
 or out of order, whose figures have no sourced claim behind them, or whose testimonial
-or guarantee has nothing on file. A figure is matched as it is written: a sourced claim
+or guarantee has nothing on file. A beat that draws a list the voice walks through (the days
+of a week, the steps of a plan) names it in `list`: one entry per item on screen, each with
+what is `shown` and the word `spoken` for it; an item the voice never names is refused, because
+a viewer hears the list skip what the screen shows. A figure is matched as it is written: a sourced claim
 that states the same figure backs it, whatever that claim measures, so the claims list is
 still read by a person. What only a person can judge, such as whether the hook is any
 good, it does not grade.
@@ -100,6 +103,29 @@ def claim_failures(script):
     return failures
 
 
+def fold(text):
+    """A line as it is compared: one case, single spaces."""
+    return ' '.join(line(text).casefold().split())
+
+
+def list_failures(beats):
+    """Items a beat draws as a list and its spoken line never names."""
+    failures = []
+    for number, beat in enumerate(beats, 1):
+        entries = beat.get('list', [])
+        if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):
+            failures.append(f'beat {number}: list must be the items on screen, each with what is shown and the word spoken for it')
+            continue
+        said = fold(beat.get('spoken'))
+        for entry in entries:
+            shown, word = line(entry.get('shown')).strip(), fold(entry.get('spoken'))
+            if not word:
+                failures.append(f'beat {number}: the screen lists "{shown}" and the voice never names it')
+            elif word not in said:
+                failures.append(f'beat {number}: "{shown}" is to be spoken as "{word}" and the spoken line does not say it')
+    return failures
+
+
 def check(script):
     """The whole report: the timed beats, what fails and what a person should look at again."""
     form, rate = script.get('format'), script.get('rate')
@@ -118,6 +144,7 @@ def check(script):
         failures.append('the first beat is not the hook')
     failures += order_failures(kinds, form)
     failures += claim_failures(script)
+    failures += list_failures(beats)
     rows, total = timed(beats, rate)
     warnings = []
     if kinds[0] == 'hook':
@@ -142,7 +169,7 @@ def lines(found):
         out.append(f'spoken: {found["seconds"]} s at {found["rate"]:g} words a second')
     out += [f'FAIL  {failure}' for failure in found['failures']]
     out += [f'LOOK  {warning}' for warning in found['warnings']]
-    out.append('the script holds: order, time and claims' if found['ok'] else 'the script does not hold yet')
+    out.append('the script holds: order, time, claims and lists' if found['ok'] else 'the script does not hold yet')
     return out
 
 

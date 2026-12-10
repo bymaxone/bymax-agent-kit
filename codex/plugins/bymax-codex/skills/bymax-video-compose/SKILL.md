@@ -1,6 +1,6 @@
 ---
 name: bymax-video-compose
-description: "Build and render a short video from an approved brief: HTML scenes on a timeline, a pinned local render engine, the audio mix joined afterwards, the layout check and the delivery check. Holds the house style: presenter beside the app in a phone frame, glass cards, word captions, end card."
+description: "Build and render a short video from an approved brief: HTML scenes on a timeline, a pinned local render engine, the audio mix joined afterwards, the layout checks and the delivery check. Holds the house style: presenter beside the app in a phone frame, glass cards, word captions, end card."
 ---
 
 # Bymax Video Compose

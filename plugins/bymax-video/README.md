@@ -38,12 +38,12 @@ not have, or a paid one, is shown with its options.
 | Skill | What it does |
 | --- | --- |
 | `/bymax-video:video [init \| status] [request]` | The director above. `init` writes the brand kit (`.claude/video/brand.json`), `status` lists the films and what each has spent. |
-| `/bymax-video:compose` | Builds the film as HTML scenes on a timeline, renders it with a pinned local engine, joins the audio mix, runs the layout check and the delivery check. Holds the house-style starter. |
+| `/bymax-video:compose` | Builds the film as HTML scenes on a timeline, renders it with a pinned local engine, joins the audio mix, runs the layout checks and the delivery check: a mascot or a person is placed by what it shows and never sits under a card or a caption, and nothing crowds the brand mark. Holds the house-style starter. |
 | `/bymax-video:edit` | Cuts a recording of someone talking: a cut list from the word timings for approval, then cuts on word boundaries, punch-ins and a 9:16 reframe. Never modifies the source. |
 | `/bymax-video:voice` | Narration in the brand voice (paid, asked first), the time of every spoken word (local), and the mix: voice, ducked music, effects, loudness normalised and measured. |
 | `/bymax-video:generate` | Paid generation behind a gate: images, clips, an animated mascot keyed off green, sounds, music, cut-outs. Provider notes for Runway, ElevenLabs and Buzzy. |
 | `/bymax-video:reference <video>` | Reads a video sent as a model and writes its breakdown: the hook, the beats, what is said with its times, every cut and on-screen change, the animation points in the catalogue's names, the pacing in numbers. Then maps it onto your product as a blueprint. Local and free. A reference shows a pattern; its words, footage and music are never reused. |
-| `/bymax-video:script [reel \| ugc \| vsl]` | Writes the script before anything is recorded: the hook written twice (said and shown) in several kinds, the beats in the order the format needs, every claim with its source, and a check that times the beats and refuses a missing beat, an unsourced figure or a testimonial nobody gave. Holds the models of a UGC-style ad and of a video sales letter, and the rules on testimonials, disclosure and generated people. |
+| `/bymax-video:script [reel \| ugc \| vsl]` | Writes the script before anything is recorded: the hook written twice (said and shown) in several kinds, the beats in the order the format needs, every claim with its source, and a check that times the beats and refuses a missing beat, an unsourced figure, a testimonial nobody gave or a list on screen the voice skips. Holds the models of a UGC-style ad and of a video sales letter, and the rules on testimonials, disclosure and generated people. |
 | `/bymax-video:trends <subject>` | Research of what performs on a subject on TikTok and Instagram: scans sixty videos or more, measures thirty, ranks them by the numbers the pages showed, and reports a shortlist where every video has its link and the measured reason it was chosen; then reads the chosen ones and extracts the patterns. Without a sign-in wherever the platforms allow. Read-only, and a download only when you approve it. |
 | `/bymax-video:effects [list \| names]` | The catalogue of effects and what each one needs: nothing but the local engine, a cut-out of the person, or a paid generation. |
 
@@ -53,7 +53,10 @@ The default film is a vertical reel, 1080×1920 at 30 fps and −14 LUFS: the
 presenter's face in a tile beside the app playing inside a phone frame, glass
 cards timed to the words, two-word captions with the spoken word lit, and an
 end card. Everything a viewer must read sits inside the area Reels, TikTok
-and Shorts leave clear, and the picture fills the frame. The backdrop is
+and Shorts leave clear, and the picture fills the frame. What a brand keeps
+from film to film is kept in the brand kit and followed without asking
+again: the brand mark at the top of the clear band, the progress bar under
+it, the captions, the end card and how the mascot stands on it. The backdrop is
 asked in the interview: a clip generated for the film when a video tool is
 reachable (described first, or from your own description), a video you
 already have, or the presenter's footage or the brand's artwork, softly
@@ -96,7 +99,8 @@ Python 3, standard library only, in `scripts/`, and Swift programs that
 | `video-cutout.py` | keys a subject off green to a WebM with alpha; finds foot landings; on macOS cuts a person or an object out of ordinary footage, tracks the body, and audits any cut-out (haze, flicker, old background kept, magnified sheets of head, hands and feet, and with a track the hands through the clip) |
 | `video-matte.swift`, `video-track.swift` | the cut-out and the body tracking themselves, run by `video-cutout.py` |
 | `video-shots.py` | finds the cuts and on-screen changes of a reference video, with a frame per shot and, when asked, the colours that fill its shots |
-| `video-script.py` | times the beats of a script and refuses a missing or misplaced beat, a figure with no sourced claim, a testimonial without permission |
+| `video-script.py` | times the beats of a script and refuses a missing or misplaced beat, a figure with no sourced claim, a testimonial without permission, an item of a list on screen that the voice never names |
+| `video-layout.py` | measures the visible part of a cut-out over every frame, places it in a lane of the frame, and refuses a layout in which two things overlap, something crowds the brand mark or a subject, or a standing mark sits above the clear band |
 | `video-trends.py` | ranks a research sample and says in numbers why each video stands out |
 | `video-browser.py` | reads platform pages in your own browser on macOS, with a closed set of read-only moves |
 | `video-check.py` | measures a finished file, makes a frame sheet, and writes full-size close-ups of neighbouring frames to read before delivery |

@@ -1,0 +1,49 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+    }
+    /* Both marks sit inside the clear band, which starts at 269 px on Reels: higher, the platform's header covers them. */
+    #marks-brand {
+      position: absolute;
+      left: 375px;
+      top: 270px;
+      width: 330px;
+      height: 76px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.45));
+    }
+    /* One segment per beat: 840 px shared by the segments with 12 px between them. Content starts at 392 px, 40 px under this bar. */
+    .marks-segment {
+      position: absolute;
+      top: 362px;
+      width: 272px;
+      height: 9px;
+      border-radius: 5px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.3);
+    }
+    .marks-fill {
+      width: 100%;
+      height: 100%;
+      background: var(--accent);
+      transform-origin: 0% 50%;
+    }
+  </style>
+  <div id="root" data-composition-id="marks" data-width="1080" data-height="1920">
+    <img id="marks-brand" src="assets/wordmark.png" alt="" />
+    <div class="marks-segment" style="left: 120px"><div class="marks-fill" id="marks-fill-1"></div></div>
+    <div class="marks-segment" style="left: 404px"><div class="marks-fill" id="marks-fill-2"></div></div>
+    <div class="marks-segment" style="left: 688px"><div class="marks-fill" id="marks-fill-3"></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Each fill runs for its beat: the start and the length come from the brief's beats.
+    tl.fromTo("#marks-fill-1", { scaleX: 0 }, { scaleX: 1, duration: 2, ease: "none" }, 0);
+    tl.fromTo("#marks-fill-2", { scaleX: 0 }, { scaleX: 1, duration: 2, ease: "none" }, 2);
+    tl.fromTo("#marks-fill-3", { scaleX: 0 }, { scaleX: 1, duration: 2, ease: "none" }, 4);
+    tl.set("#root", {}, 6);
+    window.__timelines["marks"] = tl;
+  </script>
+</template>

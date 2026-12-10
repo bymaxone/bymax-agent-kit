@@ -56,7 +56,9 @@ flicker. The check cannot see any of this:
 - graphics that follow a body and have drifted off it;
 - a caption that sits on the wrong word, or over the app's control;
 - text that is off centre in its box, or cut by an edge;
-- a card over the face;
+- a card over the face, or anything over a mascot: a panel on its ears, a
+  caption on its feet;
+- a panel or a tilted box touching the brand mark or the progress bar;
 - a recording indicator, a notification or personal data in the recording;
 - a frame where the film is waiting for something that never arrives.
 

@@ -49,7 +49,7 @@ senior engineer** — and it ships for both of the agents people actually run in
 <tr>
 <td valign="top">
 
-**10 plugins** on a public marketplace — 21 slash commands, 19 skills, 10 sub-agents, 4 hooks,
+**10 plugins** on a public marketplace — 21 slash commands, 20 skills, 10 sub-agents, 4 hooks,
 26 templates.
 
 ```bash
@@ -485,17 +485,20 @@ external tool with its estimate, and writes a brief (script, storyboard, sound, 
 out and why) that you approve before anything is rendered or spent. The default film is a 9:16 reel in the
 house style: the presenter's face beside the app in a phone frame, glass cards timed to the words, two-word
 captions with the spoken word lit, an end card. What must be read stays inside the area the platforms leave
-clear; the picture fills the frame over a backdrop of footage or artwork chosen in the interview.
+clear; the picture fills the frame over a backdrop of footage or artwork chosen in the interview. What a brand
+keeps from film to film (the mark at the top, the captions, the end card and its mascot) lives in the brand kit,
+and two checks refuse what a person would otherwise send back: a list on screen the voice skips, and a mascot
+under a card or a caption.
 
 | Skill | What it does |
 |---|---|
 | `/bymax-video:video [init \| status] [request]` | The director: intake, tool access, interview, permission, brief, then routes to the skills below and delivers a measured file. `init` writes the brand kit. |
-| `/bymax-video:compose` | HTML scenes on a timeline rendered by a pinned local engine ([HyperFrames](https://github.com/heygen-com/hyperframes), not bundled), the mix joined afterwards, the layout check and the delivery check; holds the house-style starter. |
+| `/bymax-video:compose` | HTML scenes on a timeline rendered by a pinned local engine ([HyperFrames](https://github.com/heygen-com/hyperframes), not bundled), the mix joined afterwards, the layout checks and the delivery check; holds the house-style starter. |
 | `/bymax-video:edit` | Cuts a recording of someone talking from an approved cut list: word-boundary cuts, punch-ins, 9:16 reframe. Never modifies the source. |
 | `/bymax-video:voice` | Narration in the brand voice (paid, asked first), local word timings, and one mix with ducked music, normalised to −14 LUFS and measured. |
 | `/bymax-video:generate` | Paid generation behind a gate (Runway, ElevenLabs, Buzzy): images, clips, a mascot keyed off green, sounds, music, cut-outs; every call approved and recorded in a ledger. |
 | `/bymax-video:reference` | Breaks down a video sent as a model: hook, beats, speech with times, cuts and on-screen changes, animation points in the catalogue's names, pacing in numbers; then a blueprint for your product. Local and free; a reference shows a pattern and nothing of it is reused. |
-| `/bymax-video:script` | Writes and checks the script of a reel, a UGC-style ad or a video sales letter: several hooks of different kinds, the beats in the order the format needs, every claim with its source; a command times it and refuses a missing beat, an unsourced figure or a testimonial nobody gave. |
+| `/bymax-video:script` | Writes and checks the script of a reel, a UGC-style ad or a video sales letter: several hooks of different kinds, the beats in the order the format needs, every claim with its source; a command times it and refuses a missing beat, an unsourced figure, a testimonial nobody gave or a list on screen the voice skips. |
 | `/bymax-video:trends` | Research of what performs on a subject on TikTok and Instagram: a sample of sixty videos or more, thirty measured, ranked by the numbers the pages showed, a shortlist with each video's link and the measured reason it was chosen, then the patterns the chosen videos share. Without a sign-in wherever the platforms allow; read-only; a download only when you approve it. |
 | `/bymax-video:effects` | A catalogue of effects with what each one needs: the local engine only, a cut-out of the person, or a paid generation. |
 
@@ -649,7 +652,7 @@ bymax-agent-kit/
 │   ├── bymax-pm/                       ← engineering PM for multi-agent development + the portfolio layer above it
 │   ├── bymax-qa/                       ← whole-system QA + security audit (3 agents, 19 refs) + persona usability QA (7 refs, 3 helpers) + Cloudflare's security-audit skill (unchanged, MIT) + 20 Anthropic-Cybersecurity-Skills playbooks (unchanged, Apache-2.0)
 │   ├── bymax-report/                   ← weekly standup report from git, gh and your sessions
-│   ├── bymax-video/                    ← short-video production: director, script, compose, edit, voice, generate, effects, reference, trends (13 helpers, a starter)
+│   ├── bymax-video/                    ← short-video production: director, script, compose, edit, voice, generate, effects, reference, trends (14 helpers, a starter)
 │   └── bymax-all/                      ← reference index (no auto-install in Claude Code)
 │
 ├── codex/                              ← the CODEX marketplace root — register THIS, not the repo root

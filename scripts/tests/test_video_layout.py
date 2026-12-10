@@ -1,0 +1,220 @@
+"""Gate layer: the layout helper of the bymax-video skills places a cut-out by what it shows
+and refuses a scene whose elements overlap or crowd, and the script check refuses a list on
+screen that the voice skips.
+"""
+import contextlib
+import importlib.util
+import io
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import types
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPTS = ROOT / 'plugins/bymax-video/scripts'
+HAS_FFMPEG = bool(shutil.which('ffmpeg') and shutil.which('ffprobe'))
+
+
+def module(name):
+    """Import a hyphenated script file as a module."""
+    spec = importlib.util.spec_from_file_location(name.replace('-', '_'), SCRIPTS / f'{name}.py')
+    loaded = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(loaded)
+    return loaded
+
+
+layout = module('video-layout')
+screenplay = module('video-script')
+
+
+def item(name, kind, box, rotate=0):
+    """One element of a scene as the layout file holds it."""
+    return {'name': name, 'kind': kind, 'box': box, 'rotate': rotate}
+
+
+def film(*boxes, band=(269, 1248)):
+    """A layout file with one scene."""
+    return {'band': list(band), 'scenes': [{'name': 'week', 'boxes': list(boxes)}]}
+
+
+def answers(size, report, code=0):
+    """A runner that answers ffprobe with a size and ffmpeg with a bbox report."""
+    def runner(command, **_):
+        if command[0] == 'ffprobe':
+            return types.SimpleNamespace(returncode=code, stdout=size, stderr='')
+        return types.SimpleNamespace(returncode=0, stdout='', stderr=report)
+    return runner
+
+
+class VisibleBoxTests(unittest.TestCase):
+    """`box` reports what a cut-out shows over all its frames, not the size of its file."""
+
+    def test_the_box_holds_every_frame_of_a_moving_subject(self):
+        """Scenario: a runner whose arm reaches further in one frame. Rule: the box is the union of the frames."""
+        report = 'x1:100 x2:500 y1:340 y2:950 w:401\nx1:57 x2:592 y1:337 y2:953 w:536\n'
+        found = layout.measure('cat.webm', answers('720,1280\n', report))
+        self.assertEqual(found, {'size': [720, 1280], 'box': [57, 337, 592, 953]})
+
+    def test_a_webm_is_decoded_with_the_decoder_that_keeps_its_alpha(self):
+        """Scenario: a VP9 clip with alpha. Rule: the native decoder drops the alpha plane, so libvpx is asked for."""
+        self.assertIn('libvpx-vp9', layout.box_command('cat.webm'))
+        self.assertNotIn('libvpx-vp9', layout.box_command('cat.png'))
+
+    def test_a_picture_with_nothing_visible_is_refused(self):
+        """Scenario: a file with no alpha plane. Rule: no box is invented for it."""
+        with self.assertRaises(ValueError):
+            layout.measure('flat.png', answers('720,1280\n', 'no box here'))
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(layout.main(['box', 'flat.png'], runner=answers('720,1280\n', '')), 2)
+
+    @unittest.skipUnless(HAS_FFMPEG, 'ffmpeg is not installed')
+    def test_ffmpeg_reports_the_box_of_a_real_transparent_image(self):
+        """Scenario: a 200 px square drawn at (60, 40) of a transparent 400 by 300 image. Rule: the box is that square."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'square.png'
+            subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black@0:s=400x300,format=rgba',
+                            '-vf', 'drawbox=x=60:y=40:w=200:h=200:color=red@1:t=fill:replace=1', '-frames:v', '1', str(path)],
+                           check=True)
+            found = layout.measure(path)
+        self.assertEqual(found['size'], [400, 300])
+        left, top, right, bottom = found['box']
+        self.assertTrue(abs(left - 60) <= 2 and abs(top - 40) <= 2 and abs(right - 260) <= 2 and abs(bottom - 240) <= 2,
+                        found)
+
+
+class FitTests(unittest.TestCase):
+    """`fit` puts the visible part in the lane; the file's own box goes wherever that takes it."""
+
+    def test_the_visible_part_fills_the_lane_and_stands_on_its_floor(self):
+        """Scenario: a mascot of 535 by 616 px inside a 720 by 1280 clip, lane 830 to 1420. Rule: the mascot, not the clip, spans the lane."""
+        found = layout.fit([720, 1280], [57, 337, 592, 953], [830, 1420], 810)
+        left, top, width, height = found['visible']
+        self.assertEqual((top, top + height), (830, 1420))
+        self.assertAlmostEqual(left + width / 2, 810, delta=1)
+        self.assertLess(found['element'][1], 830)
+
+    def test_a_width_limit_makes_the_subject_smaller_and_keeps_it_on_the_floor(self):
+        """Scenario: half a split screen is 500 px wide. Rule: the subject shrinks to fit and still stands on the lane's floor."""
+        found = layout.fit([780, 810], [39, 61, 725, 756], [830, 1420], 270, max_width=500)
+        left, top, width, height = found['visible']
+        self.assertLessEqual(width, 500)
+        self.assertEqual(top + height, 1420)
+        self.assertGreater(top, 830)
+
+    def test_an_empty_lane_is_refused(self):
+        """Scenario: the lane's bottom is above its top. Rule: no placement is printed."""
+        with contextlib.redirect_stderr(io.StringIO()):
+            status = layout.main(['fit', '--size', '720x1280', '--box', '57,337,592,953', '--lane', '900,800',
+                                  '--centre-x', '540'])
+        self.assertEqual(status, 2)
+
+
+class LayoutCheckTests(unittest.TestCase):
+    """`check` refuses what a person had to ask to be fixed: a covered mascot, a crowded mark, a mark above the band."""
+
+    def test_a_scene_with_room_between_everything_holds(self):
+        """Scenario: mark, progress bar, panel, mascot and captions each in its own lane. Rule: the layout passes."""
+        found = layout.check(film(item('mark', 'chrome', [375, 270, 330, 76]), item('progress', 'chrome', [120, 362, 840, 9]),
+                                  item('panel', 'panel', [70, 412, 940, 560]), item('cat', 'subject', [595, 985, 378, 435]),
+                                  item('captions', 'captions', [190, 1435, 700, 110])))
+        self.assertEqual(found, {'ok': True, 'scenes': 1, 'failures': []})
+
+    def test_a_panel_over_a_mascot_fails_by_name(self):
+        """Scenario: a glass panel ends 60 px below the mascot's ears. Rule: a subject is never covered."""
+        found = layout.check(film(item('panel', 'panel', [70, 290, 940, 700]), item('cat', 'subject', [600, 930, 400, 460])))
+        self.assertFalse(found['ok'])
+        self.assertIn('week: panel and cat overlap by 60 px', found['failures'])
+
+    def test_a_caption_on_a_mascots_feet_fails(self):
+        """Scenario: the captions start above the mascot's shoes. Rule: captions and a subject keep apart."""
+        found = layout.check(film(item('cat', 'subject', [600, 900, 400, 560]), item('captions', 'captions', [190, 1435, 700, 110])))
+        self.assertTrue(any('cat and captions overlap' in failure for failure in found['failures']))
+
+    def test_a_panel_close_to_the_progress_bar_fails_and_names_the_room_to_leave(self):
+        """Scenario: a panel starts 21 px under the progress bar. Rule: the standing marks keep 40 px clear."""
+        found = layout.check(film(item('progress', 'chrome', [120, 362, 840, 9]), item('panel', 'panel', [70, 392, 940, 560])))
+        self.assertEqual(found['failures'], ['week: progress sits 21 px from panel; leave 40 px'])
+
+    def test_a_tilt_is_measured_at_its_widest(self):
+        """Scenario: a box 69 px under the bar that enters tilted by 8 degrees. Rule: the tilted corners count, so it crowds the bar."""
+        upright = film(item('progress', 'chrome', [120, 362, 840, 9]), item('stamp', 'panel', [110, 440, 860, 400]))
+        tilted = film(item('progress', 'chrome', [120, 362, 840, 9]), item('stamp', 'panel', [110, 440, 860, 400], rotate=8))
+        self.assertTrue(layout.check(upright)['ok'])
+        self.assertFalse(layout.check(tilted)['ok'])
+
+    def test_a_mark_above_the_clear_band_fails(self):
+        """Scenario: the progress bar at 222 px on Reels. Rule: what stays through the film sits inside the band."""
+        found = layout.check(film(item('progress', 'chrome', [120, 222, 840, 9])))
+        self.assertEqual(found['failures'], ['week: progress starts at 222 px, above the clear band at 269 px'])
+
+    def test_two_cards_may_touch_and_two_marks_may_sit_close(self):
+        """Scenario: stacked cards 16 px apart, the bar 16 px under the mark. Rule: the gap rule is between kinds, not inside one."""
+        found = layout.check(film(item('mark', 'chrome', [375, 270, 330, 76]), item('progress', 'chrome', [120, 362, 840, 9]),
+                                  item('card one', 'panel', [584, 420, 416, 214]), item('card two', 'panel', [584, 650, 416, 214])))
+        self.assertTrue(found['ok'], found['failures'])
+
+    def test_an_element_the_check_cannot_read_fails_instead_of_passing(self):
+        """Scenario: a box with three numbers, a kind nobody defined. Rule: an unreadable element is a failure, never a skip."""
+        for broken in (item('cat', 'subject', [1, 2, 3]), item('cat', 'hero', [1, 2, 3, 4]), {'kind': 'panel', 'box': [1, 2, 3, 4]}):
+            with self.subTest(broken=broken):
+                self.assertFalse(layout.check(film(broken))['ok'])
+        self.assertFalse(layout.check({'scenes': []})['ok'])
+
+    def test_the_command_exits_one_on_a_failure_and_two_on_a_file_it_cannot_read(self):
+        """Scenario: a layout that fails, then a file that is not JSON. Rule: the exit code tells a bad layout from a bad file."""
+        with tempfile.TemporaryDirectory() as folder:
+            bad, junk = Path(folder) / 'layout.json', Path(folder) / 'junk.json'
+            bad.write_text(json.dumps(film(item('progress', 'chrome', [120, 222, 840, 9]))))
+            junk.write_text('not json')
+            with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(layout.main(['check', str(bad)]), 1)
+                self.assertEqual(layout.main(['check', str(junk)]), 2)
+        self.assertIn('FAIL  week: progress starts at 222 px', out.getvalue())
+
+
+class SpokenListTests(unittest.TestCase):
+    """A list drawn on screen is spoken whole: a viewer hears a skipped item as a mistake."""
+
+    def script(self, spoken, entries):
+        """A reel whose second beat draws a list."""
+        return {'format': 'reel', 'rate': 2.5, 'claims': [], 'beats': [
+            {'kind': 'hook', 'spoken': 'Not every run makes you faster.', 'on_screen': 'NOT EVERY RUN'},
+            {'kind': 'value', 'spoken': spoken, 'on_screen': 'THE WEEK', 'list': entries},
+            {'kind': 'call', 'spoken': 'Save this.', 'on_screen': 'SAVE'}]}
+
+    def test_a_week_of_seven_bars_with_three_days_spoken_is_refused(self):
+        """Scenario: seven days on screen, the voice names Tuesday, Wednesday and Sunday. Rule: each unspoken day fails by name."""
+        days = [('MON', ''), ('TUE', 'tuesday'), ('WED', 'wednesday'), ('THU', ''), ('FRI', ''), ('SAT', ''), ('SUN', 'sunday')]
+        found = screenplay.check(self.script('Tuesday, intervals. Wednesday, easy. Sunday, long run.',
+                                             [{'shown': shown, 'spoken': word} for shown, word in days]))
+        self.assertFalse(found['ok'])
+        self.assertEqual(sum('the voice never names it' in failure for failure in found['failures']), 4)
+        self.assertIn('beat 2: the screen lists "FRI" and the voice never names it', found['failures'])
+
+    def test_a_word_promised_for_an_item_and_missing_from_the_line_is_refused(self):
+        """Scenario: the list says Friday is spoken and the line was cut. Rule: the entry is checked against the spoken line."""
+        found = screenplay.check(self.script('Tuesday, intervals.', [{'shown': 'TUE', 'spoken': 'Tuesday'},
+                                                                      {'shown': 'FRI', 'spoken': 'friday'}]))
+        self.assertEqual([failure for failure in found['failures'] if 'FRI' in failure],
+                         ['beat 2: "FRI" is to be spoken as "friday" and the spoken line does not say it'])
+
+    def test_a_list_spoken_whole_and_a_beat_without_a_list_both_hold(self):
+        """Scenario: every item named, in any case; and a script with no list. Rule: neither is refused."""
+        whole = self.script('Tuesday, intervals. Friday, steady.', [{'shown': 'TUE', 'spoken': 'TUESDAY'},
+                                                                     {'shown': 'FRI', 'spoken': 'friday'}])
+        self.assertTrue(screenplay.check(whole)['ok'])
+        plain = self.script('Rest lets the body absorb the work.', [])
+        del plain['beats'][1]['list']
+        self.assertTrue(screenplay.check(plain)['ok'])
+
+    def test_a_list_that_is_not_a_list_of_entries_is_refused(self):
+        """Scenario: `list` written as a count. Rule: a field the check cannot read fails instead of passing."""
+        found = screenplay.check(self.script('Tuesday.', 7))
+        self.assertTrue(any('list must be the items on screen' in failure for failure in found['failures']))
+
+
+if __name__ == '__main__':
+    unittest.main()

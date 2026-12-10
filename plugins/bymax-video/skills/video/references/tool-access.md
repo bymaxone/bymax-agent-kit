@@ -87,6 +87,17 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-ledger.py" spend .claude/video/<slu
 estimate. A refusal is the signal to ask the user again, not to raise the
 estimate yourself.
 
+## When the balance runs out
+
+Some connectors report no price and no balance, so an approved plan can
+still run dry. Order the approved calls so the ones every scene depends on
+(the narration, the subject) run first and the ones with a local substitute
+(a backdrop, a second pose) run last. At the first refusal for lack of
+credit: record it as failed, send no further paid call, and tell the user
+at once what was made, what was not, and the substitute for each, before
+building the film on a substitute. Measured: a backdrop refused twice for
+credit was replaced by a drawn one, and the user learned of it at delivery.
+
 ## What is never a probe and never a workaround
 
 - Calling a generation tool "to see if it works".

@@ -65,6 +65,13 @@ asked). The format decides the list:
 3. **Write the body once**, beat by beat, in the order the format's
    reference gives. One idea per beat. Sentences a person says aloud: short,
    with contractions, no greeting, no "in this video".
+   A beat that draws a list the voice walks through (the days of a week,
+   the steps of a plan, the items of a comparison) says every item the
+   screen shows, or the screen shows only the items said. Write the list
+   into the beat as `list`: one entry per item on screen with what is
+   `shown` and the word `spoken` for it. Measured: a week of seven bars
+   whose voice named three days was heard as the film skipping days, and
+   the narration was recorded again.
 4. **Write the claims list**: every figure, result, price, guarantee and
    quoted person in the script, each with its source. A line you cannot
    source is cut or rewritten without the claim, not softened.
@@ -77,7 +84,9 @@ asked). The format decides the list:
    The file's shape is in the command's header. `rate` is the words a
    second of the voice that will read it: measured from a recording of that
    voice when there is one (`/bymax-video:voice`, `words`), otherwise the
-   pace `/bymax-video:video` uses for the language. Exit 1 lists what fails.
+   pace `/bymax-video:video` uses for the language. Exit 1 lists what fails:
+   a missing beat, a figure without a source, an item of a `list` the voice
+   never names.
 6. **Read it twice**, as two different viewers: once only the spoken lines
    (someone listening without looking), once only the on-screen lines
    (someone watching muted). Each must make sense alone. Fix what does not.

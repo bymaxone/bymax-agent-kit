@@ -24,11 +24,18 @@
 
 - **Shows:** a rotated label ("WRONG", "DONE") that slams onto a card or the
   picture.
-- **Build:** a bordered box rotated a few degrees, scaled from about 2.4 to 1
-  in 0.18 s with `power4.in`, then a two-frame shake of its parent.
+- **Build:** a bordered box that enters tilted 6 to 8 degrees, scaled from
+  about 1.6 to 1 in 0.25 s, shakes for about 0.3 s (the tilt swinging two
+  or three degrees and the box a few pixels side to side), then settles
+  upright with a short overshoot (`back.out`), aligned with the rest of the
+  layout.
 - **Needs:** local.
-- **Watch:** rotate with GSAP, not CSS, when the same element is scaled by
-  the timeline.
+- **Watch:** the box rests at 0 degrees. A box left tilted reads as a
+  misplaced element; it stays tilted only when the brief asks for the tilt
+  by name. Rotate with GSAP, not CSS, when the same element is scaled by
+  the timeline. The tilted corners reach further than the upright box: give
+  the widest tilt as `rotate` in the layout file so the room to the marks
+  and to the subject is measured at that moment.
 
 ### strike-through
 
