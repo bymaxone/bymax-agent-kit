@@ -74,7 +74,7 @@
     tl.fromTo("#lv-space", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 1.9);
     tl.fromTo("#lv-shadow", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.4 }, 2.0);
     // grid-floor: the lines travel one whole cell a turn towards the camera.
-    tl.fromTo("#lv-lines", { y: 0 }, { y: 120, duration: 0.6, ease: "none", repeat: 8 }, 0);
+    tl.fromTo("#lv-lines", { y: 0 }, { y: 120, duration: 0.55, ease: "none", repeat: 9 }, 0);
     tl.to("#lv-screen", { y: -26, rotateY: -7, duration: 1.0, ease: "sine.inOut", yoyo: true, repeat: 2 }, 2.4);
     tl.to("#lv-shadow", { scale: 0.88, duration: 1.0, ease: "sine.inOut", yoyo: true, repeat: 2 }, 2.4);
     tl.fromTo("#lv-shine", { x: 0 }, { x: 1000, duration: 0.9, ease: "power1.inOut" }, 2.7);

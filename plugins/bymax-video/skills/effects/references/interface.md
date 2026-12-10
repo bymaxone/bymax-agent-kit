@@ -240,7 +240,7 @@ name, handle, number or words they did not write.
 ### testimonial-card
 
 - **Shows:** what a customer said: who they are first, then their words
-  line by line, then a line saying where the words come from.
+  line by line, over a line saying where the words come from.
 - **Build:** a card with an initial or the person's own picture, a name
   and one line about them; the quote's lines fade in on their times; a
   small line at the foot names the source.

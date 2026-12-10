@@ -55,7 +55,7 @@ have been seen, and they are asked for differently:
 
 | Kind | How it is asked | Limits and price, as read on 2026-12-09 |
 | --- | --- | --- |
-| guided by key frames (the tool's default model) | Three stages: candidates for an edited key frame, one of them shown to the user and chosen, then the clip. | Source of 2 to 30 s, up to 1080p and 30 fps, at most ten cuts; billed by the second, with a minimum charge a short clip stays under. |
+| guided by key frames (the tool's default model) | Three stages: candidates for an edited key frame, one of them shown to the user and chosen, then the clip. | Source of 2 to 30 s, up to 1080p and 30 fps, at most ten cuts; billed by the second, with a minimum charge. |
 | guided by a prompt alone | One call: the clip and a sentence. | Source up to 15 s; billed by the second, several times cheaper. |
 
 Those numbers move: the estimate comes from the tool at the call, before the
@@ -70,7 +70,7 @@ permission question.
    the background, the light.
 3. **Read what came back before using it.** One measured run (a 3 s take of
    1080x1920 at 30 fps, the prompt-guided model): the clip returned at
-   704x1248 and 24 fps with no sound, the jacket in place on every frame,
+   704x1248 and 24 fps, the jacket in place on every frame,
    face, background and light kept, and the motion matching the take frame
    for frame (compared at shifts of up to three frames either way, the match
    was best at none). The shorts, which were to stay, came back a shade lighter.

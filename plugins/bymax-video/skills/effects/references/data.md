@@ -286,7 +286,7 @@ explainer never invents a figure, a price, a statistic or a place.
 - **Shows:** a price tag or a sign dropping into frame on two strings and
   swinging to rest.
 - **Build:** the strings and the tag are one element that turns about the
-  top centre: it falls in already tilted, then swings through smaller and
+  top centre: it tilts as it falls in, then swings through smaller and
   slower turns (about 14, 9, 5, 3 and 1 degrees) to zero. The figure on
   the tag pops as the first swing turns back.
 - **Needs:** local.
@@ -315,7 +315,7 @@ explainer never invents a figure, a price, a statistic or a place.
 - **Shows:** a rail under a clip with one dot per part and a head that
   crosses it as the clip plays.
 - **Build:** the head moves by one linear `x` tween that lasts as long as
-  the clip is shown; the filled part of the rail is the same tween as
+  the rail is up; the filled part of the rail is the same tween as
   `scaleX`; each dot sits at its part's start divided by the length.
 - **Needs:** local.
 - **Template:** `starter/effects/recap.html` of `/bymax-video:compose`.
