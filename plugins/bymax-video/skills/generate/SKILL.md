@@ -38,18 +38,21 @@ prompt is part of the gate, not an obstacle to remove.
    (`references/runway.md` lists the inputs that have cost a wasted call).
 4. **Recorded.** After the call, record the spend, the provider's task id
    and whether it failed.
-5. **Looked at.** Download the result into the film's folder and look at it:
-   a frame sheet for a clip, the image itself, a word timing for speech. A
-   result that misses the brief is described to the user with a
-   recommendation; a second generation is a second spend and is asked when it
-   would pass the estimate.
+5. **Audited.** Download the result into the film's folder and audit it
+   (`references/picture-audit.md`): a clip by its frame sheet and its
+   full-size close-ups of neighbouring frames, an image by magnified crops of
+   its hands, feet, face and text, a cut-out by its own audit, speech by its
+   word timing. A small sheet alone hides what a viewer sees at full size. A
+   result that misses the brief or shows a defect is described to the user
+   with the crop that shows it and a recommendation; a second generation is a
+   second spend and is asked when it would pass the estimate.
 
 ## Provider routing
 
 | Need | First choice | Read |
 | --- | --- | --- |
 | an image, a clip from an image or a prompt, a mascot pose | Runway | `references/runway.md` |
-| cutting a person out of footage, frame by frame | the local model of the render engine when time allows, Runway when it does not | `references/runway.md`, and `/bymax-video:compose` for the local command |
+| cutting a person or an object out of footage, frame by frame | on a Mac the kit's own cut-out; elsewhere the local model of the render engine; a provider when neither passes the audit | `references/cutout.md` |
 | narration, sound effects, music, cleaning a voice | ElevenLabs, directly or through Runway's speech tools | `references/elevenlabs.md` |
 | a clip on a video model Runway does not offer | Buzzy | `references/buzzy.md` |
 
@@ -122,6 +125,24 @@ only what the generator needs added.
   "Backdrop"), not asked of the generator: a sharp source can be softened,
   a blurred one cannot be recovered.
 
+## A person cut out of footage
+
+`references/cutout.md` holds the routes, the commands and the audit. In
+short: track the footage, cut it with `video-cutout.py person` (on a Mac:
+free, private, nothing to install; `--subject any` for an object), then run
+`video-cutout.py audit` and read its three sheets, head, hands and feet,
+against the footage. The numbers catch haze, flicker and a rim of old
+background; only the sheets show background left between two fingers or a
+finger cut off. A cut-out that fails either is cut again another way and is
+never put into a scene as it is.
+
+## Tracking a person
+
+`video-cutout.py track` writes where the body's joints, the face and the
+fingertips are through the footage (`references/cutout.md`, "Tracking").
+Graphics that follow the body embed its `--scene` output, and the cut-out's
+audit uses the same file to aim its sheets at the hands and the feet.
+
 ## A real person
 
 - Footage of a real person is edited only as that person: cut, framed,
@@ -137,4 +158,6 @@ only what the generator needs added.
 
 What was generated, on which tool and model, the task ids, the files, what
 the ledger says was approved and spent, what failed and why, and what was
-uploaded to each provider.
+uploaded to each provider. For every picture: which crops, close-ups and
+audit sheets were read and what each showed, the audit's numbers for a
+cut-out, and any defect the user accepted.

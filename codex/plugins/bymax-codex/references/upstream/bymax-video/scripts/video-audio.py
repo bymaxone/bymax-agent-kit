@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mix narration, music and sound effects into one track, and put a track on a video.
+"""Clean a recorded voice, mix narration, music and effects, and put a track on a video.
 
 Layer: plugin helper script of /bymax-video:voice (the audio mix).
 `mix` reads a plan and builds one ffmpeg filter graph: every voice clip at its
@@ -7,7 +7,12 @@ start, an EQ and a compressor on the voice bus, music trimmed to the film, ducke
 under the voice by a sidechain compressor and faded out, effects at their starts,
 then loudness normalisation. `mux` copies a finished track onto a rendered video
 without re-encoding either, because the render engine changes the loudness of
-audio it carries.
+audio it carries. `clean` takes the steady noise out of a recorded voice (rumble,
+hum, a fan, hiss) and tames sharp s sounds, without changing its length, so word
+times measured before still hold. It measures the room first and tells the denoiser
+where the noise sits. `noise` measures how far the speech stands above
+the room between words: the agent does not hear, so the number is what says
+whether a recording needs cleaning and whether cleaning helped.
 
 Plan: {"duration": 35.4,
        "voices": [{"file": "v0.wav", "start": 0.35}],
@@ -17,9 +22,13 @@ File paths are relative to the plan's folder.
 
 Usage: video-audio.py mix <plan.json> --out <mix.m4a> [--lufs -14] [--peak -1.5]
        video-audio.py mux <video> <audio> --out <final.mp4>
+       video-audio.py clean <recording> --out <voice.wav> [--strength light|medium|strong] [--model <file.rnnn>]
+       video-audio.py noise <audio> [--json]
 """
 import argparse
+import array
 import json
+import math
 import pathlib
 import subprocess
 import sys
@@ -29,6 +38,17 @@ VOICE_CHAIN = ('highpass=f=80,equalizer=f=3200:t=q:w=1.2:g=2.5,'
 MUSIC_EQ = 'equalizer=f=2600:t=q:w=1:g=-5'
 DUCK = 'sidechaincompress=threshold=0.03:ratio=6:attack=15:release=320'
 FADE = 1.2
+# Decibels of steady noise removed. Past about 15 dB the voice turns watery and dull.
+STRENGTHS = {'light': 6, 'medium': 10, 'strong': 14}
+RATE = 16000
+WINDOW = 0.05
+QUIET, LOUD = 0.10, 0.90
+NOISY_BELOW = 25.0
+# The denoiser is told where the noise sits. Measured on a narration with fan noise at
+# -39 dBFS: a floor 9 dB above the room took 11 dB of it out, the filter's own guess 4 dB.
+FLOOR_ABOVE_ROOM = 9
+FLOOR_RANGE = (-80, -20)
+DEFAULT_FLOOR = -45
 
 
 def inputs(plan):
@@ -96,6 +116,80 @@ def mux_command(video, audio, out):
             '-c', 'copy', '-shortest', '-movflags', '+faststart', str(out)]
 
 
+def noise_floor(found):
+    """The floor handed to the denoiser for a measured recording, inside the range the filter accepts."""
+    if not found:
+        return DEFAULT_FLOOR
+    low, high = FLOOR_RANGE
+    return int(min(high, max(low, round(found['room_db'] + FLOOR_ABOVE_ROOM))))
+
+
+def clean_filters(strength='medium', model=None, floor=DEFAULT_FLOOR):
+    """The filter chain that cleans a voice: rumble out, steady noise down, sharp s sounds tamed.
+
+    The presence lift and the compressor are the mix's, not this chain's, so a cleaned
+    clip is not processed twice. A neural model, when given, runs first and is blended
+    with the untouched signal so its artefacts stay under the voice.
+    """
+    chain = ['highpass=f=80']
+    if model:
+        chain.append(f'arnndn=m={model}:mix=0.8')
+    chain.append(f'afftdn=nr={STRENGTHS[strength]}:nf={floor}:tn=1')
+    chain.append('deesser=i=0.3')
+    return ','.join(chain)
+
+
+def clean_command(source, out, strength='medium', model=None, floor=DEFAULT_FLOOR):
+    """The ffmpeg command that writes the cleaned voice as 48 kHz mono PCM, the same length as the source."""
+    return ['ffmpeg', '-v', 'error', '-y', '-i', str(source), '-vn', '-ac', '1', '-ar', '48000',
+            '-af', clean_filters(strength, model, floor), '-c:a', 'pcm_s16le', str(out)]
+
+
+def decibels(value):
+    """A linear level as dBFS; silence is reported as -120."""
+    return round(20 * math.log10(value), 1) if value > 0 else -120.0
+
+
+def levels(samples, rate=RATE):
+    """The level of the speech, of the room between words, and the gap between the two.
+
+    The recording is cut into short windows and each window's RMS is taken. The quiet
+    tenth of them is the room, the loud tenth is the voice: no word times are needed,
+    and a recording with no pauses at all reports a small gap rather than a wrong one.
+    """
+    size = max(1, int(rate * WINDOW))
+    rms = sorted(math.sqrt(sum(s * s for s in samples[i:i + size]) / size) / 32768
+                 for i in range(0, len(samples) - size + 1, size))
+    if not rms:
+        return None
+    room = decibels(rms[int((len(rms) - 1) * QUIET)])
+    speech = decibels(rms[int((len(rms) - 1) * LOUD)])
+    return {'speech_db': speech, 'room_db': room, 'gap_db': round(speech - room, 1)}
+
+
+def noise_command(source):
+    """The ffmpeg command that decodes a file to raw 16-bit mono samples on stdout."""
+    return ['ffmpeg', '-v', 'error', '-i', str(source), '-vn', '-ac', '1', '-ar', str(RATE), '-f', 's16le', '-']
+
+
+def measure_noise(source, runner=subprocess.run):
+    """Decode a file and measure its levels; None when ffmpeg gives no audio."""
+    done = runner(noise_command(source), capture_output=True, check=False)
+    if done.returncode != 0 or not done.stdout:
+        return None
+    samples = array.array('h')
+    samples.frombytes(done.stdout[:len(done.stdout) - len(done.stdout) % 2])
+    return levels(samples)
+
+
+def noise_report(found):
+    """One line a person reads: the three numbers and what they mean for the film."""
+    verdict = ('noisy: clean it before the mix' if found['gap_db'] < NOISY_BELOW
+               else 'the room is far enough under the voice')
+    return (f"speech {found['speech_db']} dBFS, room {found['room_db']} dBFS, "
+            f"gap {found['gap_db']} dB: {verdict}")
+
+
 def main(argv=None, runner=subprocess.run):
     """Run the chosen subcommand; exit with ffmpeg's status."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -109,7 +203,25 @@ def main(argv=None, runner=subprocess.run):
     mux.add_argument('video')
     mux.add_argument('audio')
     mux.add_argument('--out', required=True)
+    clean = commands.add_parser('clean')
+    clean.add_argument('source')
+    clean.add_argument('--out', required=True)
+    clean.add_argument('--strength', choices=sorted(STRENGTHS), default='medium')
+    clean.add_argument('--model')
+    noise = commands.add_parser('noise')
+    noise.add_argument('source')
+    noise.add_argument('--json', action='store_true')
     args = parser.parse_args(argv)
+    if args.command == 'clean':
+        floor = noise_floor(measure_noise(args.source, runner))
+        return runner(clean_command(args.source, args.out, args.strength, args.model, floor), check=False).returncode
+    if args.command == 'noise':
+        found = measure_noise(args.source, runner)
+        if found is None:
+            print('no audio could be read from the file', file=sys.stderr)
+            return 2
+        print(json.dumps(found) if args.json else noise_report(found))
+        return 0
     if args.command == 'mux':
         return runner(mux_command(args.video, args.audio, args.out), check=False).returncode
     plan_path = pathlib.Path(args.plan)

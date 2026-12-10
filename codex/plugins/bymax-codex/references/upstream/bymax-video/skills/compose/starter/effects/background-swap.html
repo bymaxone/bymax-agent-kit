@@ -1,0 +1,82 @@
+<template>
+  <!--
+    Effect scene: background-swap, prompt-chip and icon-ring.
+    Rendered and checked on the pinned engine as a 4 to 4.5 s scene at 1080x1920.
+    To use it: copy this file to the film's compositions/ folder, give the root a
+    data-composition-id that is unique in the film and register the timeline under the
+    same id, prefix nothing else (the ids here are already prefixed). Then change only
+    the words in the markup, the times in the timeline (to the film's word times), the
+    colours, and the assets: assets/take.mp4 is the footage, assets/subject.webm its cut-out, assets/room-b.jpg the new plate.
+    The motion, the layering and the order of the tweens are the effect: leave them.
+  -->
+  <style>
+    @font-face { font-family: "Brand"; font-weight: 800; src: url("assets/fonts/brand.ttf"); }
+    #root { position: absolute; inset: 0; font-family: "Brand"; font-weight: 800; color: var(--text); background: #07060d; }
+    .sw-plate { position: absolute; inset: 0; }
+    #sw-old video { width: 100%; height: 100%; object-fit: cover; }
+    /* The new room is softened and dimmed a little, as a lens would hold it behind a person in focus. */
+    #sw-new { background: url("assets/room-b.jpg") center / cover; filter: blur(5px) brightness(0.82) saturate(1.05); transform: scale(1.04); clip-path: inset(0 100% 0 0); }
+    #sw-edge { position: absolute; top: 0; left: -14px; opacity: 0; width: 14px; height: 1920px; background: linear-gradient(90deg, rgba(201,184,255,0), #c9b8ff, rgba(201,184,255,0)); box-shadow: 0 0 40px 12px rgba(139,108,255,0.7); }
+    #sw-subject { position: absolute; left: 150px; top: 760px; width: 780px; height: 780px; }
+    #sw-subject video { width: 100%; height: 100%; }
+    #sw-shadow { position: absolute; left: 300px; top: 1470px; width: 480px; height: 70px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,0.5), rgba(0,0,0,0)); }
+    #sw-chip { position: absolute; left: 120px; top: 280px; width: 840px; height: 104px; border-radius: 28px; border: 2px solid rgba(255,255,255,0.4); background: rgba(18,14,30,0.9); padding: 0 34px; font-size: 40px; line-height: 100px; white-space: nowrap; }
+    #sw-status { position: absolute; left: 150px; top: 400px; font-size: 36px; line-height: 44px; color: var(--ok); opacity: 0; }
+    .sw-ringbox { position: absolute; left: 540px; top: 1160px; width: 0; height: 0; }
+    .sw-tile { position: absolute; left: -75px; top: -75px; width: 150px; height: 150px; border-radius: 38px; border: 3px solid rgba(255,255,255,0.55); background: linear-gradient(160deg, #3a3350, #15121f); box-shadow: 0 18px 40px rgba(0,0,0,0.55), inset 0 6px 14px rgba(255,255,255,0.18); font-size: 74px; line-height: 144px; text-align: center; }
+  </style>
+  <div id="root" data-composition-id="swap" data-width="1080" data-height="1920">
+    <div class="sw-plate" id="sw-old" data-layout-ignore>
+      <video id="sw-video" class="clip" data-start="0" data-duration="4.5" data-track-index="1" muted playsinline src="assets/take.mp4"></video>
+    </div>
+    <div class="sw-plate" id="sw-new" data-layout-ignore></div>
+    <div id="sw-edge" data-layout-ignore></div>
+    <div class="sw-ringbox" id="sw-back" data-layout-ignore></div>
+    <div id="sw-shadow" data-layout-ignore></div>
+    <div id="sw-subject" data-layout-ignore>
+      <video id="sw-cut" class="clip" data-start="0" data-duration="4.5" data-track-index="2" muted playsinline src="assets/subject.webm"></video>
+    </div>
+    <div class="sw-ringbox" id="sw-front" data-layout-ignore></div>
+    <div id="sw-chip"><span id="sw-typed"></span></div>
+    <div id="sw-status">✓ Background swapped</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const ask = "Swap the room for a sunny park.";
+    const typed = document.getElementById("sw-typed");
+    const st = { chars: 0, wipe: 0, turn: 0, grow: 0 };
+    tl.fromTo("#sw-chip", { y: -60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.25 }, 0.05);
+    tl.to(st, { chars: ask.length, duration: 0.7, ease: "none", onUpdate: () => { typed.textContent = ask.slice(0, Math.round(st.chars)); } }, 0.25);
+    // The wipe moves over both plates and under the cut-out: the room changes, the person does not.
+    tl.set("#sw-edge", { opacity: 1 }, 1.1);
+    tl.to(st, { wipe: 1, duration: 0.6, ease: "power2.inOut", onUpdate: () => {
+      gsap.set("#sw-new", { clipPath: "inset(0 " + (100 - st.wipe * 100) + "% 0 0)" });
+      gsap.set("#sw-edge", { x: st.wipe * 1094 });
+    } }, 1.1);
+    tl.set("#sw-edge", { opacity: 0 }, 1.7);
+    tl.fromTo("#sw-status", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.2 }, 1.8);
+    // Icons on a ring around the subject. Each tile exists twice, under and over the cut-out, and only the
+    // copy on its side of the subject is shown: that is what makes a tile pass behind the body.
+    const marks = ["✂", "T", "♪", "▶", "★", "◎", "✎", "⚙"];
+    const back = document.getElementById("sw-back");
+    const front = document.getElementById("sw-front");
+    const pairs = marks.map((m) => [back, front].map((host) => { const d = document.createElement("div"); d.className = "sw-tile"; d.textContent = m; host.appendChild(d); return d; }));
+    const place = () => {
+      pairs.forEach(([b, f], i) => {
+        const a = st.turn + (i / marks.length) * Math.PI * 2;
+        const depth = Math.cos(a);
+        const x = Math.sin(a) * 430 * st.grow;
+        const y = -depth * 70 * st.grow;
+        const s = (0.62 + 0.38 * (depth + 1) / 2) * st.grow;
+        gsap.set([b, f], { x: x, y: y, scale: s });
+        gsap.set(f, { opacity: depth >= 0 ? 1 : 0 });
+        gsap.set(b, { opacity: depth < 0 ? 0.85 : 0 });
+      });
+    };
+    place();
+    tl.to(st, { grow: 1, duration: 0.5, ease: "back.out(1.6)", onUpdate: place }, 2.3);
+    tl.to(st, { turn: Math.PI * 0.9, duration: 2.2, ease: "none", onUpdate: place }, 2.3);
+    tl.set("#root", {}, 4.5);
+    window.__timelines["swap"] = tl;
+  </script>
+</template>

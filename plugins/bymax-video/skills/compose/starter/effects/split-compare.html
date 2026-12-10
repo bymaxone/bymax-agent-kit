@@ -1,0 +1,57 @@
+<template>
+  <!--
+    Effect scene: split-compare.
+    Rendered and checked on the pinned engine as a 4 to 4.5 s scene at 1080x1920.
+    To use it: copy this file to the film's compositions/ folder, give the root a
+    data-composition-id that is unique in the film and register the timeline under the
+    same id, prefix nothing else (the ids here are already prefixed). Then change only
+    the words in the markup, the times in the timeline (to the film's word times), the
+    colours, and the assets: assets/take.mp4 is the take, used twice.
+    The motion, the layering and the order of the tweens are the effect: leave them.
+  -->
+  <style>
+    @font-face { font-family: "Brand"; font-weight: 800; src: url("assets/fonts/brand.ttf"); }
+    #root { position: absolute; inset: 0; font-family: "Brand"; font-weight: 800; color: var(--text); background: #07060d; }
+    #sp-stage { position: absolute; inset: 0; perspective: 1900px; }
+    .sp-pane { position: absolute; left: 90px; width: 900px; border-radius: 28px; overflow: hidden; border: 3px solid rgba(255,255,255,0.35); }
+    .sp-pane video { position: absolute; left: 0; top: -360px; width: 900px; height: 1600px; object-fit: cover; }
+    #sp-a { top: 270px; height: 620px; }
+    /* The losing side is the same take, drained of colour: the grade says "worse" before the label is read. */
+    #sp-a video { filter: grayscale(1) brightness(0.72) contrast(0.95); }
+    #sp-b { top: 370px; height: 1180px; border-color: var(--accent); clip-path: inset(560px 0px 0px 0px round 28px); }
+    #sp-b video { top: -80px; }
+    #sp-lb { top: 586px; }
+    #sp-q, #sp-tag { opacity: 0; }
+    .sp-label { position: absolute; left: 34px; top: 26px; font-size: 68px; line-height: 70px; letter-spacing: 2px; text-shadow: 0 4px 18px rgba(0,0,0,0.8); }
+    #sp-q { position: absolute; right: 60px; top: 150px; font-size: 300px; line-height: 300px; color: rgba(255,255,255,0.92); text-shadow: 0 8px 30px rgba(0,0,0,0.8); }
+    #sp-tag { position: absolute; right: 30px; top: 30px; height: 92px; padding: 0 30px; border-radius: 24px; border: 2px solid rgba(255,255,255,0.5); background: rgba(18,14,30,0.9); font-size: 40px; line-height: 88px; }
+  </style>
+  <div id="root" data-composition-id="split" data-width="1080" data-height="1920">
+    <div id="sp-stage">
+      <div class="sp-pane" id="sp-a" data-layout-ignore>
+        <video id="sp-va" class="clip" data-start="0" data-duration="4" data-track-index="1" muted playsinline src="assets/take.mp4"></video>
+        <div class="sp-label">WITHOUT<br />A BRIEF</div>
+        <div id="sp-q">?</div>
+      </div>
+      <div class="sp-pane" id="sp-b" data-layout-ignore>
+        <video id="sp-vb" class="clip" data-start="0" data-duration="4" data-track-index="2" muted playsinline src="assets/take.mp4"></video>
+        <div class="sp-label" id="sp-lb">WITH THE<br />PLAYBOOK</div>
+        <div id="sp-tag">playbook.md</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Mirrored tilts under one camera: the panes read as two screens in a room, not two crops.
+    tl.fromTo("#sp-a", { x: -1000, rotateY: 30, rotateX: 6 }, { x: 0, rotateY: 12, rotateX: 5, duration: 0.5, ease: "power3.out" }, 0.05);
+    tl.fromTo("#sp-b", { x: 1000, rotateY: -30, rotateX: -6 }, { x: 0, rotateY: -12, rotateX: -5, duration: 0.5, ease: "power3.out" }, 0.15);
+    tl.fromTo("#sp-q", { opacity: 0, scale: 0.3, rotate: -20 }, { opacity: 1, scale: 1, rotate: 0, duration: 0.3, ease: "back.out(2.5)" }, 1.3);
+    // The winner straightens and takes the frame; the loser dims and drops back.
+    tl.to("#sp-a", { z: -700, y: -260, opacity: 0.25, rotateY: 0, duration: 0.6, ease: "power2.inOut" }, 2.3);
+    tl.to("#sp-b", { rotateY: 0, rotateX: 0, clipPath: "inset(0px 0px 0px 0px round 28px)", duration: 0.6, ease: "power2.inOut" }, 2.3);
+    tl.to("#sp-lb", { y: -560, duration: 0.6, ease: "power2.inOut" }, 2.3);
+    tl.fromTo("#sp-tag", { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.25, ease: "back.out(2)" }, 3.0);
+    tl.set("#root", {}, 4);
+    window.__timelines["split"] = tl;
+  </script>
+</template>

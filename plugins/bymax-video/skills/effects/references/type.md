@@ -77,6 +77,62 @@
   WebM with alpha playing with the same start as the footage.
 - **Needs:** matte.
 - **Start from:** `caption-parallax-layers`.
+- **Template:** `starter/effects/text-orbit.html` of `/bymax-video:compose`
+  (its last second).
 - **Watch:** the cut-out and the footage must come from the same file at the
   same frame rate, or the edge swims. Hair and fast hands are where a matte
-  fails: check a snapshot on those frames.
+  fails: check a snapshot on those frames. Set the text large enough that
+  the body covers part of it and leaves the rest readable: a word wholly
+  behind the person is lost, and one wholly beside them shows no depth.
+
+### text-orbit
+
+- **Shows:** a band of words that circles the person's body, passing in
+  front of the chest and behind the back as it turns.
+- **Build:** the band is computed, not a 3D container. For each glyph an
+  angle gives `x = centre + sin(angle) × radius`, a small `y` from
+  `cos(angle)` for the tilt of the band, and `scaleX = cos(angle)`, which
+  narrows the glyph at the sides and mirrors it at the back, as a real band
+  would. Every glyph exists twice, in a layer under the cut-out of the
+  person and in a layer over it, and only the copy on its side is visible:
+  the front copy when `cos(angle)` is positive, the back copy, dimmer,
+  otherwise. Characters advance by `+angle` so the front reads left to
+  right. The centre follows the body: the midpoint of the neck and hip
+  joints from the track file, frame by frame, so the band stays on a person
+  who moves.
+- **Needs:** choice. Around a product, a card or a logo, or passing only in
+  front of the person, it is local. Passing behind a person needs a matte,
+  and a track file when the person moves in the frame
+  (`/bymax-video:generate`, "A person cut out of footage").
+- **Template:** `starter/effects/text-orbit.html` of `/bymax-video:compose`.
+- **Watch:** the circumference divided by the number of characters is the
+  room each one has: keep it at or above three quarters of the font size,
+  or the glyphs pile up at the sides. One short phrase ending in a
+  separator reads; a sentence does not. It is a showpiece: one per film.
+
+### depth-words
+
+- **Shows:** small words hanging in the room around the person, at
+  different distances, drifting apart as the camera pushes in.
+- **Build:** each word gets a place and a depth from a fixed seed; words
+  nearer than the person go in a layer over the cut-out, the others under
+  it. One slow push moves and scales each word away from the centre in
+  proportion to its depth, while the footage scales a few percent.
+- **Needs:** choice. Over the footage only, it is local; words that pass
+  behind the person need a matte.
+- **Template:** `starter/effects/text-orbit.html` of `/bymax-video:compose`.
+- **Watch:** they are texture, not text to read: under 28 px they must not
+  carry anything the viewer needs. Take the words from the script's own
+  vocabulary.
+
+### ransom-letters
+
+- **Shows:** a headline built of cut-out letters, each on its own scrap of
+  paper with its own typeface and tilt.
+- **Build:** one inline block per letter; paper colour, ink, typeface and
+  tilt are drawn from a fixed seed over a short list of each; the tiles
+  pop in with a stagger, scaling down onto the page.
+- **Needs:** local.
+- **Template:** `starter/effects/collage.html` of `/bymax-video:compose`.
+- **Watch:** two short lines at most. Typefaces outside the engine's
+  bundled list need their files under `assets/fonts/`.

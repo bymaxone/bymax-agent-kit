@@ -1,0 +1,64 @@
+<template>
+  <!--
+    Effect scene: glass-box, with the title on the box and a shockwave ring.
+    Rendered and checked on the pinned engine as a 4 to 4.5 s scene at 1080x1920.
+    To use it: copy this file to the film's compositions/ folder, give the root a
+    data-composition-id that is unique in the film and register the timeline under the
+    same id, prefix nothing else (the ids here are already prefixed). Then change only
+    the words in the markup, the times in the timeline (to the film's word times), the
+    colours, and the assets: assets/take.mp4 is the footage.
+    The motion, the layering and the order of the tweens are the effect: leave them.
+  -->
+  <style>
+    @font-face { font-family: "Brand"; font-weight: 800; src: url("assets/fonts/brand.ttf"); }
+    #root { position: absolute; inset: 0; font-family: "Brand"; font-weight: 800; color: var(--text); background: radial-gradient(circle at 50% 45%, #1a1530 0%, #07060d 70%); }
+    /* The camera: perspective lives on the stage, and nothing between it and the faces clips, filters or fades, or the box flattens. */
+    #gb-stage { position: absolute; inset: 0; perspective: 2200px; perspective-origin: 50% 46%; }
+    #gb-box { position: absolute; left: 240px; top: 420px; width: 600px; height: 1066px; transform-style: preserve-3d; }
+    .gb-face { position: absolute; border: 3px solid rgba(255,255,255,0.75); box-shadow: 0 0 24px rgba(201,184,255,0.55), inset 0 0 40px rgba(201,184,255,0.12); background: rgba(255,255,255,0.03); }
+    #gb-back { left: 0; top: 0; width: 600px; height: 1066px; transform: translateZ(-170px); background: #000; }
+    #gb-back video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    #gb-front { left: 0; top: 0; width: 600px; height: 1066px; transform: translateZ(170px); }
+    #gb-left { left: -170px; top: 0; width: 340px; height: 1066px; transform: translateX(0px) rotateY(90deg); }
+    #gb-right { left: 430px; top: 0; width: 340px; height: 1066px; transform: rotateY(90deg); }
+    #gb-floor { left: 0; top: 896px; width: 600px; height: 340px; transform: rotateX(90deg); background: linear-gradient(180deg, rgba(139,108,255,0.28), rgba(139,108,255,0.05)); }
+    #gb-top { left: 0; top: -170px; width: 600px; height: 340px; transform: rotateX(90deg); }
+    #gb-title { position: absolute; left: 330px; top: 60px; width: 300px; transform: translateZ(172px); font-size: 96px; line-height: 104px; text-shadow: 0 6px 24px rgba(0,0,0,0.7); }
+    .gb-w { display: block; }
+    #gb-chip { display: inline-block; padding: 0 18px; border-radius: 14px; background: var(--accent); }
+    #gb-ring { position: absolute; left: 290px; top: 640px; width: 500px; height: 500px; border-radius: 50%; border: 4px solid rgba(255,255,255,0.7); }
+  </style>
+  <div id="root" data-composition-id="box" data-width="1080" data-height="1920">
+    <div id="gb-stage" data-layout-ignore>
+      <div id="gb-box">
+        <div class="gb-face" id="gb-back">
+          <video id="gb-video" class="clip" data-start="0" data-duration="4" data-track-index="1" muted playsinline src="assets/take.mp4"></video>
+        </div>
+        <div class="gb-face" id="gb-left"></div>
+        <div class="gb-face" id="gb-right"></div>
+        <div class="gb-face" id="gb-floor"></div>
+        <div class="gb-face" id="gb-top"></div>
+        <div class="gb-face" id="gb-front"></div>
+        <div id="gb-title"><span class="gb-w" id="gb-w1">THIS</span><span class="gb-w" id="gb-w2">WHOLE</span><span class="gb-w" id="gb-w3">FILM</span><span class="gb-w" id="gb-w4"><span id="gb-chip">AI</span></span></div>
+      </div>
+    </div>
+    <div id="gb-ring" data-layout-ignore></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // One camera move: the box turns, then the back wall comes forward until the footage is the frame.
+    tl.fromTo("#gb-box", { rotateY: -30, rotateX: 8, z: -260 }, { rotateY: 16, rotateX: 4, z: -120, duration: 2.6, ease: "power1.inOut" }, 0);
+    tl.fromTo("#gb-w1", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.2 }, 0.1);
+    tl.fromTo("#gb-w2", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.2 }, 0.5);
+    tl.fromTo("#gb-w3", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.2 }, 0.9);
+    tl.fromTo("#gb-w4", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.25, ease: "back.out(2.4)" }, 1.5);
+    tl.fromTo("#gb-ring", { scale: 0.2, opacity: 0.9 }, { scale: 2.6, opacity: 0, duration: 0.7, ease: "power2.out" }, 1.5);
+    tl.to("#gb-title", { opacity: 0, duration: 0.2 }, 2.6);
+    tl.to(["#gb-left", "#gb-right", "#gb-floor", "#gb-top", "#gb-front"], { opacity: 0, duration: 0.3 }, 2.7);
+    // 600 px wide at z -170 has to cover 1080 px: bring the wall to the camera and scale the rest.
+    tl.to("#gb-box", { rotateY: 0, rotateX: 0, z: 170, scale: 1.82, duration: 0.7, ease: "power3.inOut" }, 2.6);
+    tl.set("#gb-back", { borderColor: "rgba(255,255,255,0)", boxShadow: "none" }, 3.1);
+    tl.set("#root", {}, 4);
+    window.__timelines["box"] = tl;
+  </script>
+</template>

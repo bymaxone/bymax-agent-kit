@@ -109,6 +109,220 @@ person's likeness; it applies to every entry here.
 - **Watch:** a canvas effect is driven from the timeline's `onUpdate`, never
   from `requestAnimationFrame`.
 
+### glass-box
+
+- **Shows:** the footage inside a glass box that turns in space, the title
+  standing on its front; the box then comes at the camera and the footage
+  becomes the whole frame. An opening.
+- **Build:** a stage with CSS `perspective` holding a box with
+  `transform-style: preserve-3d`. Six faces are placed with `translateZ`,
+  `rotateY(90deg)` and `rotateX(90deg)`: the footage is the back face, the
+  others are thin bright borders over a faint fill, and the title words sit
+  on the front plane, each entering on its word. One timeline turns the box
+  a few degrees, fades the five glass faces, then brings the back face to
+  the camera: the box moves forward by the face's own depth and scales by
+  frame width over face width, so the next scene starts on the same footage
+  full frame.
+- **Needs:** local.
+- **Start from:** `ui-3d-reveal`, `transitions-3d`.
+- **Template:** `starter/effects/glass-box.html` of `/bymax-video:compose`.
+- **Watch:** `overflow` other than visible, `opacity` under 1, `filter`,
+  `clip-path` and `mask` flatten an element's children into one plane: the
+  stage and the box carry none of them, the faces may. Move the box, never
+  the `<video>` itself. At the pinned release the engine's check reported
+  a dead stretch over this scene while its snapshots showed it moving:
+  judge the motion by the snapshots.
+
+### panel-rail
+
+- **Shows:** while the presenter names things one after another, a card for
+  each slides past above their head, tilted in space; at the end the cards
+  give way to a short stacked list under one big word.
+- **Build:** the footage full frame under a top shade; above it a rail of
+  cards inside a stage with `perspective`, the rail tilted (`rotateY` near
+  −14°, `rotateX` near 7°) and moved along `x` by one card per item, each
+  move starting on that item's word. A card draws its item with a few
+  shapes: clip blocks and a cut line, caption chips, a curve drawn with
+  `stroke-dashoffset`. For the list, the rail fades while a heading, an
+  underline bar and one pill per item enter with a stagger.
+- **Needs:** local.
+- **Start from:** `state-chip-rail`, `keyframe-scrub-stack`, `tilt-card`.
+- **Template:** `starter/effects/panel-rail.html` of `/bymax-video:compose`.
+- **Watch:** cards waiting outside the frame are reported by the engine's
+  check as outside the safe area; a card that is meant to wait there
+  carries `data-layout-allow-safe-zone`. Three or four items: more is a
+  list, use `side-list`.
+
+### split-compare
+
+- **Shows:** the same take twice, one above the other: the losing version
+  drained of colour with its label and a question mark, the winning one in
+  colour with an accent border. The winner then straightens and takes the
+  frame while the loser drops back.
+- **Build:** two panes in a stage with `perspective`, tilted in mirrored
+  directions, each holding its own `<video>` of the same file on its own
+  track. The loser's video carries `filter: grayscale(1) brightness(0.72)`.
+  The winner is laid out at its final size and cropped to its starting
+  window with `clip-path: inset(...)`; the timeline opens the inset, so the
+  pane grows without tweening `top` or `height`, which the engine's check
+  refuses as motion that snaps to whole pixels.
+- **Needs:** local.
+- **Start from:** `split-tilt-cards`, `comparison-split`,
+  `grade-split-reveal`.
+- **Template:** `starter/effects/split-compare.html` of `/bymax-video:compose`.
+- **Watch:** the two sides must be the same moment of the same take, or the
+  comparison is of two performances. Two videos of one file with the same
+  start draw a `duplicate_media_discovery_risk` warning: give each its own
+  id and track and check both play in a snapshot. Never label the losing
+  side with a competitor's name.
+
+### background-swap
+
+- **Shows:** the room behind the presenter changes while they keep talking:
+  a line sweeps across and a new place is behind them.
+- **Build:** three layers. The original footage at the bottom; the new
+  plate above it, hidden by `clip-path: inset(0 100% 0 0)` and revealed by
+  moving that inset; the cut-out of the person on top, so the sweep passes
+  behind them. A bright vertical edge rides the sweep, and a soft blurred
+  ellipse under the feet ties the person to the new floor. The new plate
+  is blurred and dimmed a little, as a backdrop is (`/bymax-video:compose`,
+  `references/house-style.md`). Pair it with `prompt-chip` when the film
+  says the change was asked for in words.
+- **Needs:** matte, and a new plate: a photo or clip the user owns, or a
+  generated one (paid, asked first).
+- **Start from:** `directional-wipe` for the sweep.
+- **Template:** `starter/effects/background-swap.html` of `/bymax-video:compose`.
+- **Watch:** the cut-out decides the result. Hair, hands in fast motion and
+  a held dark object are where a local matte fails: run the cut on three
+  seconds first and look at it over the new plate. Match the light: a
+  person lit from a window over a night plate reads as pasted. This is the
+  composite; `scene-swap` is the generative edit.
+
+### icon-ring
+
+- **Shows:** icons circling the presenter on a tilted ring, passing in
+  front of them and behind them.
+- **Build:** the ring is computed, not a 3D container: for each icon an
+  angle gives `x = sin(angle) × radius`, a small `y` from `cos(angle)` for
+  the tilt, and a scale between about 0.6 at the back and 1 at the front.
+  Every icon exists twice, in a layer under the cut-out and in a layer over
+  it, and only the copy on its side is visible: front when `cos(angle)` is
+  positive, back otherwise. The timeline tweens one angle.
+- **Needs:** choice. Without a cut-out the ring passes in front of the
+  person only, or circles a card or a logo (local). Passing behind a
+  person needs a matte.
+- **Start from:** `radial-surround`, `locked-nucleus-orbit`.
+- **Template:** `starter/effects/background-swap.html` of `/bymax-video:compose`.
+- **Watch:** the icon rules of `app-icons` apply. Keep the ring narrower
+  than the frame so no icon is cut at the edge, and slow enough to read:
+  under half a turn a second.
+
+### scribble-outline
+
+- **Shows:** the person in black and white with a coloured line drawn
+  around their silhouette, and small drawn marks (a crown, stars, a
+  squiggle) that follow them.
+- **Build:** the outline is four `drop-shadow` filters on the layer that
+  holds the cut-out, one in each direction, with no blur, their distance
+  one CSS variable that the timeline tweens from 0, so the line grows on.
+  `grayscale` comes before them in the same `filter`, so the person loses
+  colour and the line keeps it. Drawn marks are SVG paths revealed with
+  `stroke-dashoffset`, positioned from the head joint of the track file.
+- **Needs:** matte, and a track file for marks that follow the person.
+- **Template:** `starter/effects/collage.html` of `/bymax-video:compose`.
+- **Watch:** the line follows the matte exactly, so every matte error is
+  outlined: look at the feet and the hands first. A reflection or a shadow
+  the matte kept gets a line too.
+
+### poster-band
+
+- **Shows:** the person cut out over flat paper, with one bold band of
+  colour drawn behind them and a line of type riding on the band.
+- **Build:** a flat backdrop, one SVG path with a very thick stroke drawn
+  by `stroke-dashoffset`, the type rotated to the band's direction, and the
+  cut-out on top. A rotated element that is also moved by the timeline
+  takes its rotation from the timeline (`rotation: -90` in both ends of the
+  `fromTo`), never from a CSS `transform`, which the tween would replace.
+- **Needs:** matte.
+- **Template:** `starter/effects/poster-halo.html` of `/bymax-video:compose`.
+- **Watch:** on flat paper nothing hides a rough matte: this is the scene
+  that shows its edges most. Keep it short, or give the paper a grain.
+
+### halo
+
+- **Shows:** a quiet version of the same shot: the person in black and
+  white over a plain gradient, a soft disc of light behind the head, one
+  small line of italic type.
+- **Build:** a gradient backdrop, a radial-gradient disc that follows the
+  head joint, the cut-out with `grayscale`, and a caption that fades in.
+- **Needs:** matte, and a track file when the head moves.
+- **Template:** `starter/effects/poster-halo.html` of `/bymax-video:compose`.
+
+### pose-skeleton
+
+- **Shows:** lines joining the person's joints and a dot on each, following
+  the body as it moves, with a small label.
+- **Build:** the joints are read from the footage once, before the render
+  (`/bymax-video:generate`, "Tracking a person"), and embedded in the scene
+  as numbers. One tween drives the scene's clock; on every update each SVG
+  line and circle is set from the two samples around that time. Nothing is
+  detected during the render, so two renders are identical.
+- **Needs:** local, and a track file of the footage.
+- **Template:** `starter/effects/tracking.html` of `/bymax-video:compose`.
+- **Watch:** a joint the tracker lost keeps its last place, so a limb can
+  lag for a moment: sample at 10 a second or more for fast movement, and
+  look at a snapshot where limbs cross.
+
+### face-brackets
+
+- **Shows:** four corner brackets around the face, with a label beside
+  them, following the head.
+- **Build:** the face box of the track file, padded, with a bracket at each
+  corner and the label at its right edge.
+- **Needs:** local, and a track file of the footage.
+- **Template:** `starter/effects/tracking.html` of `/bymax-video:compose`.
+- **Watch:** it reads as surveillance when overdone. A measurement shown
+  beside it is a real one or is left out.
+
+### pinned-tag
+
+- **Shows:** a tile or a label that stays attached to the person's hand, or
+  to any other joint, as they move.
+- **Build:** the element's position is the joint's position plus a fixed
+  offset, set on every update; it pops in with one overshoot.
+- **Needs:** local, and a track file of the footage. A fingertip needs the
+  hand to be clearly visible; the wrist joint is steadier.
+- **Template:** `starter/effects/tracking.html` of `/bymax-video:compose`.
+
+### object-burst
+
+- **Shows:** a burst of objects (rings, spheres, like counters, photos,
+  toggles, ticks) that fly out from behind the person and settle around
+  them, some still partly hidden by the body.
+- **Build:** every object starts at the chest in a layer under the
+  cut-out and flies to a place drawn from a fixed seed, with a stagger and
+  an overshoot; a third of them go in a layer over the cut-out. Those that
+  stop near the body stay partly covered by it, which is what places them
+  in the room. The objects are drawn in CSS (borders, radial gradients,
+  pills) or are pictures the user owns.
+- **Needs:** choice. All in front of the person, it is local; coming from
+  behind needs a matte.
+- **Template:** `starter/effects/object-burst.html` of `/bymax-video:compose`.
+- **Watch:** a counter on an object ("2,3 k likes") is invented: use it as
+  decoration only where the film does not present it as a result.
+
+### hologram-panel
+
+- **Shows:** a glass interface floating in front of the presenter, which
+  their hands seem to hold or move.
+- **Build:** a `glass-card` panel with interface rows between two copies of
+  the person: the footage below, and above the panel a cut-out limited to
+  the hands (the full cut-out masked to the region the hands move in), so
+  the fingers pass in front of the glass.
+- **Needs:** matte.
+- **Watch:** it only reads when the presenter performed the gesture for
+  it: ask for a take with the hands held as if around a tablet.
+
 ### scene-swap
 
 - **Shows:** the same person in another place or other clothes from one

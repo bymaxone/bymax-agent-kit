@@ -10,7 +10,7 @@ with it.
 | --- | --- | --- |
 | Video | Probe it and make a frame sheet with the delivery check script, then look at the sheet. | Size and orientation, frame rate, length, whether it has audio, what is in frame (a face, a screen recording, b-roll), a recording mark in the status bar, burned-in captions or watermarks, shaky or dark stretches. |
 | Video with speech | Also time the words (`/bymax-video:voice`, timing only: it is local and free). | The transcript with times, the language, false starts and repeated takes, long silences, the sentence that would make the hook. |
-| Audio | Probe it, measure its loudness, time the words when it is speech. | Voice or music, length, loudness, noise. |
+| Audio | Probe it, measure its loudness, time the words when it is speech. For speech, in a video file too, measure the room against the voice: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-audio.py" noise <file>`. | Voice or music, length, loudness, and for speech the three numbers of the noise measurement: speech level, room level, gap. |
 | Image | Look at it. | What it shows, its size, whether it has transparency, whether it is a logo or a screenshot. |
 | A reference video ("make it like this") | Hand it to `/bymax-video:reference`: hook, beats, speech, cuts, animation points in the catalogue's names, and a blueprint for this product. | It shows what is wanted. It is never material: nothing of it goes into the film. |
 | A link | Ask before fetching anything; a page is read, not downloaded into the film. | |

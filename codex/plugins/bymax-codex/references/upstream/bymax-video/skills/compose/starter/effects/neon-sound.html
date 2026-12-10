@@ -1,0 +1,83 @@
+<template>
+  <!--
+    Effect scene: sound-ring, neon-sign with its drawn button, and accent-swap.
+    Rendered and checked on the pinned engine as a 4 to 4.5 s scene at 1080x1920.
+    To use it: copy this file to the film's compositions/ folder, give the root a
+    data-composition-id that is unique in the film and register the timeline under the
+    same id, prefix nothing else (the ids here are already prefixed). Then change only
+    the words in the markup, the times in the timeline (to the film's word times), the
+    colours, and the assets: assets/take.mp4 is the footage, assets/person.webm its cut-out.
+    The TRACK line holds a resting pose until it is replaced with the footage's own.
+    The motion, the layering and the order of the tweens are the effect: leave them.
+  -->
+  <style>
+    @font-face { font-family: "Brand"; font-weight: 800; src: url("assets/fonts/brand.ttf"); }
+    #root { position: absolute; inset: 0; font-family: "Brand"; font-weight: 800; color: #fff; background: #0a0a0c; overflow: hidden; }
+    .lay { position: absolute; inset: 0; }
+    .lay video { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+    
+    #wl-plate { filter: grayscale(1) brightness(0.45); }
+    #wl-cut { filter: grayscale(1) contrast(1.08); }
+    #wl-stage { position: absolute; inset: 0; perspective: 1400px; }
+    #wl-sign { position: absolute; left: 90px; top: 300px; width: 560px; transform: rotateY(24deg) rotateX(3deg); transform-origin: 0 50%; font-size: 170px; line-height: 160px; color: #ff8a3c; text-shadow: 0 0 14px #ff8a3c, 0 0 44px rgba(255,106,43,0.9), 0 0 110px rgba(255,106,43,0.6); opacity: 0; }
+    #wl-btn { position: absolute; left: 190px; top: 1230px; width: 700px; height: 170px; }
+    #wl-rect { fill: none; stroke: #ff8a3c; stroke-width: 9; stroke-linecap: round; stroke-dasharray: 1700; stroke-dashoffset: 1700; filter: drop-shadow(0 0 12px rgba(255,106,43,0.9)); }
+    #wl-cta { position: absolute; left: 190px; top: 1262px; width: 700px; text-align: center; font-size: 86px; line-height: 106px; letter-spacing: 3px; color: #ff8a3c; text-shadow: 0 0 22px rgba(255,106,43,0.8); opacity: 0; }
+    .wl-b { position: absolute; left: 0; top: 0; width: 12px; margin-left: -6px; border-radius: 6px; background: #ffb066; box-shadow: 0 0 12px rgba(255,138,60,0.9); }
+
+  </style>
+  <div id="root" data-composition-id="wall" data-width="1080" data-height="1920">
+    <div class="lay" id="wl-plate" data-layout-ignore><video id="wl-vp" class="clip" data-start="0" data-duration="4" data-track-index="1" muted playsinline src="assets/take.mp4"></video></div>
+    <div id="wl-stage" data-layout-ignore><div id="wl-sign">TAP<br />HERE</div></div>
+    <div class="lay" id="wl-back" data-layout-ignore></div>
+    <div class="lay" id="wl-cut" data-layout-ignore><video id="wl-vc" class="clip" data-start="0" data-duration="4" data-track-index="2" muted playsinline src="assets/person.webm"></video></div>
+    <div class="lay" id="wl-front" data-layout-ignore></div>
+    <svg id="wl-btn" data-layout-ignore viewBox="0 0 700 170"><path id="wl-rect" d="M 44 12 L 650 8 Q 690 10 688 52 L 692 120 Q 690 160 648 158 L 50 162 Q 10 160 12 118 L 8 50 Q 10 12 44 12" /></svg>
+    <div id="wl-cta">LEARN MORE</div>
+  </div>
+  <script>
+    // TRACK: replace this line with the one `video-cutout.py track --scene 1080x1920` prints for the footage.
+    const TR = {"fps":10,"j":{"head":[[560,700],[560,700]],"neck":[[540,820],[540,820]],"root":[[540,1170],[540,1170]],"ls":[[450,830],[450,830]],"rs":[[630,830],[630,830]],"le":[[420,1000],[420,1000]],"re":[[660,1000],[660,1000]],"lh":[[440,1120],[440,1120]],"rh":[[640,1120],[640,1120]],"lu":[[490,1180],[490,1180]],"ru":[[590,1180],[590,1180]],"lk":[[480,1420],[480,1420]],"rk":[[600,1420],[600,1420]],"lf":[[470,1660],[470,1660]],"rf":[[610,1660],[610,1660]]},"face":[[505,640,110,120],[505,640,110,120]]};
+    const J = (n, t) => { const a = TR.j[n]; const f = Math.min(a.length - 1.001, Math.max(0, t * TR.fps)); const i = Math.floor(f), k = f - i; return [a[i][0] + (a[i + 1][0] - a[i][0]) * k, a[i][1] + (a[i + 1][1] - a[i][1]) * k]; };
+    const F = (t) => { const a = TR.face; const f = Math.min(a.length - 1.001, Math.max(0, t * TR.fps)); const i = Math.floor(f), k = f - i; return a[i].map((v, q) => v + (a[i + 1][q] - v) * k); };
+    const rnd = (seed) => { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
+    const tl = gsap.timeline({ paused: true });
+    const st = { t: 0 };
+
+    // A band of sound bars around the torso, built like the band of text: two copies, one each side of the body.
+    const N = 46, R = 300, r = rnd(5);
+    const back = document.getElementById("wl-back"), front = document.getElementById("wl-front");
+    const bars = Array.from({ length: N }, () => { const h = 30 + r() * 150; return [back, front].map((host) => { const b = document.createElement("div"); b.className = "wl-b"; b.style.height = Math.round(h) + "px"; b.style.marginTop = Math.round(-h / 2) + "px"; host.appendChild(b); return b; }).concat([h]); });
+    const ring = { turn: 0, grow: 0 };
+    const draw = () => {
+      const t = st.t, n = J("neck", t), o = J("root", t), cx = (n[0] + o[0]) / 2, cy = n[1] + (o[1] - n[1]) * 0.55;
+      bars.forEach(([b, f], i) => {
+        const a = ring.turn + (i / N) * Math.PI * 2, depth = Math.cos(a);
+        const x = cx + Math.sin(a) * R * ring.grow, y = cy - depth * 40 * ring.grow + Math.sin(a) * 60;
+        const pulse = 0.55 + 0.45 * Math.sin(t * 9 + i * 0.7);
+        gsap.set([b, f], { x: x, y: y, scaleY: pulse * ring.grow, scaleX: 0.6 + 0.4 * (depth + 1) / 2 });
+        gsap.set(f, { opacity: depth >= 0 ? 1 : 0 });
+        gsap.set(b, { opacity: depth < 0 ? 0.55 : 0 });
+      });
+    };
+    draw();
+    tl.to(st, { t: 4, duration: 4, ease: "none", onUpdate: draw }, 0);
+    tl.to(ring, { grow: 1, duration: 0.4, ease: "power2.out" }, 0.2);
+    tl.to(ring, { turn: 2.4, duration: 2.0, ease: "none" }, 0.2);
+    tl.to(ring, { grow: 0, duration: 0.3 }, 1.9);
+    // The sign switches on like a tube: three short flickers, then it holds.
+    tl.fromTo("#wl-sign", { opacity: 0 }, { opacity: 1, duration: 0.05 }, 1.6);
+    tl.to("#wl-sign", { opacity: 0.25, duration: 0.05 }, 1.7);
+    tl.to("#wl-sign", { opacity: 1, duration: 0.05 }, 1.78);
+    tl.to("#wl-sign", { opacity: 0.4, duration: 0.04 }, 1.9);
+    tl.to("#wl-sign", { opacity: 1, duration: 0.06 }, 1.96);
+    tl.to("#wl-rect", { strokeDashoffset: 0, duration: 0.6, ease: "power1.inOut" }, 2.2);
+    tl.fromTo("#wl-cta", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 2.5);
+    // One accent swap for the whole scene.
+    tl.to(["#wl-sign", "#wl-cta"], { color: "#b6ff3c", textShadow: "0 0 14px #b6ff3c, 0 0 44px rgba(150,255,40,0.9), 0 0 110px rgba(150,255,40,0.6)", duration: 0.2 }, 3.2);
+    tl.to("#wl-rect", { stroke: "#b6ff3c", duration: 0.2 }, 3.2);
+
+    tl.set("#root", {}, 4);
+    window.__timelines["wall"] = tl;
+  </script>
+</template>

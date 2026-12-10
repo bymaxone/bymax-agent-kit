@@ -112,6 +112,110 @@ name, handle, number or words they did not write.
 - **Watch:** a third party's icon is its trademark. Use it only when the
   user says they may; otherwise draw neutral tiles with a label.
 
+### voice-message
+
+- **Shows:** a voice-message bubble in a chat: a record dot, a waveform
+  that fills as it plays, a clock counting up.
+- **Build:** a bubble with a row of thin bars. The bars are drawn twice,
+  dim and lit; the lit copy sits in a box whose width the timeline tweens,
+  so the bars fill from the left. The clock's text is set from the same
+  tween. Bar heights come from the real audio when the bubble stands for a
+  recording in the film: one peak per bar, read with ffmpeg
+  (`-f s16le -ac 1 -ar 16000` piped to a short script, or
+  `astats=metadata=1:reset=1` per window). Otherwise a seeded pattern.
+- **Needs:** local.
+- **Start from:** `waveform`, `chat-thread`.
+- **Template:** `starter/effects/chat-voice-checklist.html` of `/bymax-video:compose`.
+- **Watch:** a real messaging app's bubble, colours and icons are its
+  trade dress: draw a neutral bubble in the brand's colours.
+
+### task-checklist
+
+- **Shows:** an assistant's reply as a list of steps, each with a spinner
+  that turns into a tick as the step completes.
+- **Build:** rows that enter one by one; each row has a ring that rotates
+  for a moment, then is replaced by a tick that scales in with a short
+  overshoot. Rows are timed to the words that name them, or evenly when
+  nothing is said. Hidden states are set in CSS or by `fromTo`, never by a
+  `set` at time 0, which does not show in a paused timeline.
+- **Needs:** local.
+- **Start from:** `success-check`, `marker-checklist-card`,
+  `typing-indicator`.
+- **Template:** `starter/effects/chat-voice-checklist.html` of `/bymax-video:compose`.
+- **Watch:** every row must stay on screen long enough to be read: about
+  half a second plus 0.3 s a word, which the engine's check measures. A
+  number in a row (words read, files changed) is a real one or is left out.
+
+### prompt-chip
+
+- **Shows:** a small bar where an instruction types itself, followed by a
+  short confirmation line once the film has carried it out.
+- **Build:** a pill near the top of the clear band; the text is revealed by
+  characters from one tweened counter, as in `typed-text`; the confirmation
+  fades in under it, in the brand's "done" colour, after the change it
+  names has happened on screen.
+- **Needs:** local.
+- **Start from:** `typed-prompt`, `streaming-text`.
+- **Template:** `starter/effects/background-swap.html` of `/bymax-video:compose`.
+- **Watch:** it claims that a sentence caused the change. Use it only when
+  that is how the film was made or how the product works.
+
+### image-stack
+
+- **Shows:** a handful of pictures thrown in as a fanned stack.
+- **Build:** three to five rounded cards on one spot, each with its own
+  rotation and a small offset, entering from one side with a stagger and a
+  slight overshoot; the stage has `perspective` and the stack a small
+  `rotateY`, so it reads as objects and not as a collage.
+- **Needs:** local, and pictures the user owns or a generated set (paid,
+  asked first).
+- **Start from:** `spring-stack-shuffle`, `multi-device-splay`.
+- **Template:** `starter/effects/cards.html` of `/bymax-video:compose`.
+- **Watch:** only the top card is seen whole: put the picture that matters
+  there.
+
+### video-card
+
+- **Shows:** a tilted card with a thumbnail, a play button and a caption
+  line, as a lesson or a linked video.
+- **Build:** a rounded card in a stage with `perspective`, tilted a few
+  degrees, with a still or a muted `<video>`, a round play button and a
+  label strip; it enters with a scale and settles.
+- **Needs:** local.
+- **Start from:** `tilt-card`.
+- **Template:** `starter/effects/cards.html` of `/bymax-video:compose`.
+- **Watch:** it promises that the video exists where the call to action
+  leads. A platform's own player chrome is not imitated.
+
+### icon-badge
+
+- **Shows:** one glossy icon tile that pops next to the presenter on the
+  word it stands for.
+- **Build:** a rounded tile with a top-light gradient, a thin bright border
+  and a drop shadow, tilted in a stage with `perspective`; it scales in
+  with one overshoot on its word and leaves before the next one.
+- **Needs:** local, and an icon the user may use.
+- **Start from:** `badge-pop`, `spring-pop`.
+- **Template:** `starter/effects/cards.html` of `/bymax-video:compose`.
+- **Watch:** icons come from a set whose licence allows it (Lucide is ISC;
+  Phosphor, Tabler, Heroicons and Iconoir are MIT; Material Symbols is
+  Apache-2.0) or are drawn for the film. A company's logo is its
+  trademark: `app-icons` holds the rule. One badge at a time; several at
+  once is `app-icons` or `icon-ring`.
+
+### selection-box
+
+- **Shows:** a design tool's selection around one element: a thin frame,
+  four square handles, a size label, and beside it a small inspector whose
+  rows light up one after another.
+- **Build:** a bordered box with four handle squares and a label, placed
+  on the element it selects and moving with it; the inspector is a glass
+  panel whose rows take a highlighted class at set times.
+- **Needs:** local.
+- **Template:** `starter/effects/object-burst.html` of `/bymax-video:compose`.
+- **Watch:** the frame and the panel are generic: never the look or the
+  name of a real design product.
+
 ### cta-button
 
 - **Shows:** a button with the call to action, pressed by a tap.

@@ -1,0 +1,65 @@
+<template>
+  <!--
+    Effect scene: scribble-outline, halftone-collage and ransom-letters.
+    Rendered and checked on the pinned engine as a 4 to 4.5 s scene at 1080x1920.
+    To use it: copy this file to the film's compositions/ folder, give the root a
+    data-composition-id that is unique in the film and register the timeline under the
+    same id, prefix nothing else (the ids here are already prefixed). Then change only
+    the words in the markup, the times in the timeline (to the film's word times), the
+    colours, and the assets: assets/take.mp4 is the footage, assets/person.webm its cut-out.
+    The TRACK line holds a resting pose until it is replaced with the footage's own.
+    The motion, the layering and the order of the tweens are the effect: leave them.
+  -->
+  <style>
+    @font-face { font-family: "Brand"; font-weight: 800; src: url("assets/fonts/brand.ttf"); }
+    #root { position: absolute; inset: 0; font-family: "Brand"; font-weight: 800; color: #fff; background: #0a0a0c; overflow: hidden; }
+    .lay { position: absolute; inset: 0; }
+    .lay video { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+    
+    #cg-plate { filter: grayscale(1) brightness(0.5); }
+    #cg-cut { --o: 0px; filter: grayscale(1) contrast(1.2) brightness(1.08) drop-shadow(var(--o) 0 0 #e5372c) drop-shadow(calc(var(--o) * -1) 0 0 #e5372c) drop-shadow(0 var(--o) 0 #e5372c) drop-shadow(0 calc(var(--o) * -1) 0 #e5372c); }
+    #cg-paper { position: absolute; inset: 0; background-color: #efe6d2; background-image: radial-gradient(circle, rgba(40,30,20,0.34) 2.2px, rgba(0,0,0,0) 2.6px); background-size: 18px 18px; clip-path: circle(0px at 560px 1000px); }
+    .cg-block { position: absolute; background: #e3b23c; }
+    #cg-crown { position: absolute; left: 0; top: 0; width: 220px; height: 140px; opacity: 0; }
+    .cg-row { position: absolute; left: 0; width: 1080px; text-align: center; white-space: nowrap; }
+    .cg-l { display: inline-block; opacity: 0; margin: 0 3px; padding: 6px 12px; font-size: 96px; line-height: 104px; }
+    #cg-note { position: absolute; left: 80px; top: 1500px; font-family: Georgia, serif; font-style: italic; font-weight: 400; font-size: 60px; color: #e5372c; opacity: 0; transform: rotate(-6deg); }
+
+  </style>
+  <div id="root" data-composition-id="collage" data-width="1080" data-height="1920">
+    <div class="lay" id="cg-plate" data-layout-ignore><video id="cg-vp" class="clip" data-start="0" data-duration="4" data-track-index="1" muted playsinline src="assets/take.mp4"></video></div>
+    <div id="cg-paper" data-layout-ignore><div class="cg-block" style="left:560px;top:420px;width:520px;height:520px"></div><div class="cg-block" style="left:0;top:1380px;width:420px;height:540px"></div></div>
+    <div class="lay" id="cg-cut" data-layout-ignore><video id="cg-vc" class="clip" data-start="0" data-duration="4" data-track-index="2" muted playsinline src="assets/person.webm"></video></div>
+    <svg id="cg-crown" data-layout-ignore viewBox="0 0 220 140"><path id="cg-crownp" d="M 14 124 L 30 36 L 74 92 L 110 18 L 146 92 L 190 36 L 206 124 Z" fill="none" stroke="#e5372c" stroke-width="7" stroke-linejoin="round" stroke-dasharray="760" stroke-dashoffset="760" /></svg>
+    <div class="cg-row" style="top:1090px"><span class="cg-l cg-r1">C</span><span class="cg-l cg-r1">O</span><span class="cg-l cg-r1">M</span><span class="cg-l cg-r1">P</span><span class="cg-l cg-r1">L</span><span class="cg-l cg-r1">E</span><span class="cg-l cg-r1">T</span><span class="cg-l cg-r1">E</span><span class="cg-l cg-r1">L</span><span class="cg-l cg-r1">Y</span></div>
+    <div class="cg-row" style="top:1230px"><span class="cg-l cg-r2">D</span><span class="cg-l cg-r2">I</span><span class="cg-l cg-r2">F</span><span class="cg-l cg-r2">F</span><span class="cg-l cg-r2">E</span><span class="cg-l cg-r2">R</span><span class="cg-l cg-r2">E</span><span class="cg-l cg-r2">N</span><span class="cg-l cg-r2">T</span></div>
+    <div id="cg-note">and the elements too</div>
+  </div>
+  <script>
+    // TRACK: replace this line with the one `video-cutout.py track --scene 1080x1920` prints for the footage.
+    const TR = {"fps":10,"j":{"head":[[560,700],[560,700]],"neck":[[540,820],[540,820]],"root":[[540,1170],[540,1170]],"ls":[[450,830],[450,830]],"rs":[[630,830],[630,830]],"le":[[420,1000],[420,1000]],"re":[[660,1000],[660,1000]],"lh":[[440,1120],[440,1120]],"rh":[[640,1120],[640,1120]],"lu":[[490,1180],[490,1180]],"ru":[[590,1180],[590,1180]],"lk":[[480,1420],[480,1420]],"rk":[[600,1420],[600,1420]],"lf":[[470,1660],[470,1660]],"rf":[[610,1660],[610,1660]]},"face":[[505,640,110,120],[505,640,110,120]]};
+    const J = (n, t) => { const a = TR.j[n]; const f = Math.min(a.length - 1.001, Math.max(0, t * TR.fps)); const i = Math.floor(f), k = f - i; return [a[i][0] + (a[i + 1][0] - a[i][0]) * k, a[i][1] + (a[i + 1][1] - a[i][1]) * k]; };
+    const F = (t) => { const a = TR.face; const f = Math.min(a.length - 1.001, Math.max(0, t * TR.fps)); const i = Math.floor(f), k = f - i; return a[i].map((v, q) => v + (a[i + 1][q] - v) * k); };
+    const rnd = (seed) => { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
+    const tl = gsap.timeline({ paused: true });
+    const st = { t: 0 };
+
+    // Ransom-note letters: every tile gets its own paper, ink, face and tilt from a fixed seed.
+    const r = rnd(11);
+    const papers = [["#111", "#fff"], ["#e3b23c", "#111"], ["#fff", "#111"], ["#e5372c", "#fff"]];
+    const faces = ['"Brand"', "Georgia, serif", "Menlo, monospace", "Impact, sans-serif"];
+    document.querySelectorAll(".cg-l").forEach((e) => { const p = papers[Math.floor(r() * papers.length)]; e.style.background = p[0]; e.style.color = p[1]; e.style.fontFamily = faces[Math.floor(r() * faces.length)]; e.dataset.tilt = Math.round(r() * 14 - 7); });
+    const draw = () => { const h = J("head", st.t); gsap.set("#cg-crown", { x: h[0] - 150, y: h[1] - 250, rotate: -10 }); };
+    draw();
+    tl.to(st, { t: 4, duration: 4, ease: "none", onUpdate: draw }, 0);
+    tl.to("#cg-cut", { "--o": "6px", duration: 0.35, ease: "power2.out" }, 0.35);
+    tl.fromTo("#cg-crown", { opacity: 0 }, { opacity: 1, duration: 0.1 }, 0.7);
+    tl.to("#cg-crownp", { strokeDashoffset: 0, duration: 0.5, ease: "power1.inOut" }, 0.7);
+    tl.to("#cg-paper", { clipPath: "circle(1500px at 560px 1000px)", duration: 0.7, ease: "power2.inOut" }, 1.4);
+    document.querySelectorAll(".cg-l").forEach((e, i) => { tl.fromTo(e, { opacity: 0, scale: 1.8, rotate: 0 }, { opacity: 1, scale: 1, rotate: Number(e.dataset.tilt), duration: 0.14, ease: "back.out(2)" }, 1.9 + i * 0.06); });
+    tl.fromTo("#cg-note", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.25 }, 3.2);
+
+    tl.set("#root", {}, 4);
+    window.__timelines["collage"] = tl;
+  </script>
+</template>

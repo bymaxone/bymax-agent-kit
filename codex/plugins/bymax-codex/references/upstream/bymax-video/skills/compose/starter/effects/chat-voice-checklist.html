@@ -1,0 +1,90 @@
+<template>
+  <!--
+    Effect scene: voice-message, typed-text and task-checklist inside one chat window.
+    Rendered and checked on the pinned engine as a 4 to 4.5 s scene at 1080x1920.
+    To use it: copy this file to the film's compositions/ folder, give the root a
+    data-composition-id that is unique in the film and register the timeline under the
+    same id, prefix nothing else (the ids here are already prefixed). Then change only
+    the words in the markup, the times in the timeline (to the film's word times), the
+    colours, and the assets: assets/take.mp4 is the footage.
+    The motion, the layering and the order of the tweens are the effect: leave them.
+  -->
+  <style>
+    @font-face { font-family: "Brand"; font-weight: 800; src: url("assets/fonts/brand.ttf"); }
+    #root { position: absolute; inset: 0; font-family: "Brand"; font-weight: 800; color: var(--text); background: #07060d; }
+    #ch-take { position: absolute; left: 60px; top: 900px; width: 960px; height: 820px; border-radius: 30px; overflow: hidden; }
+    #ch-take video { position: absolute; left: 0; top: -420px; width: 960px; height: 1707px; }
+    #ch-win { position: absolute; left: 60px; top: 270px; width: 960px; height: 600px; border-radius: 30px; border: 2px solid rgba(255,255,255,0.28); background: #15121f; overflow: hidden; }
+    #ch-bar { position: absolute; left: 0; top: 0; width: 960px; height: 54px; background: rgba(255,255,255,0.06); }
+    .ch-dot { position: absolute; top: 19px; width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,0.3); }
+    #ch-voice { position: absolute; left: 180px; top: 84px; width: 750px; height: 110px; border-radius: 26px; border: 2px solid var(--accent); background: rgba(139,108,255,0.14); }
+    #ch-rec { position: absolute; left: 26px; top: 41px; width: 28px; height: 28px; border-radius: 50%; background: #ff5d6c; }
+    #ch-bars { position: absolute; left: 76px; top: 20px; width: 540px; height: 70px; }
+    .ch-b { position: absolute; bottom: 35px; width: 6px; border-radius: 3px; background: rgba(255,255,255,0.35); transform: translateY(50%); }
+    #ch-fill { position: absolute; left: 76px; top: 20px; width: 540px; height: 70px; overflow: hidden; }
+    #ch-fill .ch-b { background: #ffffff; }
+    #ch-time { position: absolute; right: 26px; top: 34px; font-size: 34px; line-height: 42px; color: var(--soft); }
+    #ch-text { position: absolute; left: 180px; top: 214px; width: 750px; min-height: 96px; border-radius: 26px; background: rgba(255,255,255,0.1); padding: 16px 26px; font-size: 34px; line-height: 44px; }
+    #ch-reply { position: absolute; left: 34px; top: 336px; width: 820px; font-size: 34px; line-height: 44px; }
+    .ch-step { position: relative; height: 50px; padding-left: 56px; color: var(--soft); }
+    .ch-mark { position: absolute; left: 0; top: 7px; width: 36px; height: 36px; border-radius: 50%; }
+    .ch-spin { border: 5px solid rgba(255,255,255,0.25); border-top-color: var(--accent2); }
+    #ch-text, #ch-head, .ch-step { opacity: 0; }
+    .ch-ok { opacity: 0; transform: scale(0); background: var(--ok); color: #07060d; font-size: 26px; line-height: 36px; text-align: center; }
+  </style>
+  <div id="root" data-composition-id="chat" data-width="1080" data-height="1920">
+    <div id="ch-take" data-layout-ignore>
+      <video id="ch-video" class="clip" data-start="0" data-duration="4.5" data-track-index="1" muted playsinline src="assets/take.mp4"></video>
+    </div>
+    <div id="ch-win">
+      <div id="ch-bar" data-layout-ignore><div class="ch-dot" style="left:22px"></div><div class="ch-dot" style="left:48px"></div><div class="ch-dot" style="left:74px"></div></div>
+      <div id="ch-voice">
+        <div id="ch-rec"></div>
+        <div id="ch-bars" data-layout-ignore></div>
+        <div id="ch-fill" data-layout-ignore></div>
+        <div id="ch-time">0:00</div>
+      </div>
+      <div id="ch-text"><span id="ch-typed"></span></div>
+      <div id="ch-reply">
+        <div id="ch-head">On it. Building the edit.</div>
+        <div class="ch-step" id="ch-s1"><div class="ch-mark ch-spin"></div><div class="ch-mark ch-ok">✓</div>Reading the take: 142 words</div>
+        <div class="ch-step" id="ch-s2"><div class="ch-mark ch-spin"></div><div class="ch-mark ch-ok">✓</div>Cutting the pauses</div>
+        <div class="ch-step" id="ch-s3"><div class="ch-mark ch-spin"></div><div class="ch-mark ch-ok">✓</div>One-line captions</div>
+        <div class="ch-step" id="ch-s4"><div class="ch-mark ch-spin"></div><div class="ch-mark ch-ok">✓</div>Render 1080 × 1920</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Bars come from a fixed seed so two renders match; a film would feed the voice's real peaks instead.
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const heights = Array.from({ length: 54 }, (_, i) => 10 + Math.round(56 * rnd() * (0.45 + 0.55 * Math.abs(Math.sin(i / 5)))));
+    for (const id of ["ch-bars", "ch-fill"]) {
+      const host = document.getElementById(id);
+      heights.forEach((h, i) => { const b = document.createElement("div"); b.className = "ch-b"; b.style.left = i * 10 + "px"; b.style.height = h + "px"; host.appendChild(b); });
+    }
+    const said = "Cut the pauses, one-line captions and a big title on every sentence.";
+    const typed = document.getElementById("ch-typed");
+    const clock = document.getElementById("ch-time");
+    const state = { chars: 0, secs: 0 };
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#ch-win", { y: -80, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, ease: "power2.out" }, 0);
+    // Recording: the lit copy of the bars is unclipped left to right while the clock counts.
+    tl.fromTo("#ch-fill", { width: 0 }, { width: 540, duration: 1.2, ease: "none" }, 0.3);
+    tl.to(state, { secs: 9, duration: 1.2, ease: "none", onUpdate: () => { clock.textContent = "0:0" + Math.floor(state.secs); } }, 0.3);
+    tl.fromTo("#ch-rec", { opacity: 1 }, { opacity: 0.2, duration: 0.3, repeat: 3, yoyo: true }, 0.3);
+    tl.fromTo("#ch-text", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.2 }, 1.55);
+    tl.to(state, { chars: said.length, duration: 0.8, ease: "none", onUpdate: () => { typed.textContent = said.slice(0, Math.round(state.chars)); } }, 1.6);
+    tl.fromTo("#ch-head", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 2.5);
+    ["#ch-s1", "#ch-s2", "#ch-s3", "#ch-s4"].forEach((row, i) => {
+      const at = 2.7 + i * 0.4;
+      tl.fromTo(row, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.15 }, at);
+      tl.fromTo(row + " .ch-spin", { rotate: 0 }, { rotate: 360, duration: 0.35, ease: "none" }, at);
+      tl.set(row + " .ch-spin", { opacity: 0 }, at + 0.35);
+      tl.to(row + " .ch-ok", { opacity: 1, scale: 1, duration: 0.15, ease: "back.out(3)" }, at + 0.35);
+      tl.to(row, { color: "#ffffff", duration: 0.1 }, at + 0.35);
+    });
+    tl.set("#root", {}, 4.5);
+    window.__timelines["chat"] = tl;
+  </script>
+</template>
