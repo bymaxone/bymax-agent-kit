@@ -121,7 +121,7 @@ def pair_failure(scene, one, other, chrome_gap, subject_gap):
 
 
 def number(value):
-    """Whether a value is a number a box can be measured with: NaN and infinity compare with nothing."""
+    """Whether a value is a finite number a box can be measured with."""
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 

@@ -193,7 +193,7 @@ class LayoutCheckTests(unittest.TestCase):
             self.assertFalse(layout.check(film(card, cat))['ok'], card)
 
     def test_a_number_that_cannot_be_compared_never_passes_a_covered_mascot(self):
-        """Scenario: NaN or infinity as a coordinate, a size, a tilt or an edge of the band. Rule: a value no comparison can order is refused."""
+        """Scenario: NaN or infinity as a coordinate, a size, a tilt or an edge of the band. Rule: a value that is not finite is refused."""
         cat = {'name': 'cat', 'kind': 'subject', 'box': [300, 600, 100, 100]}
         for token in ('NaN', 'Infinity', '-Infinity', '1e999'):
             for card in ('{"name": "card", "kind": "panel", "box": [%s, 412, 940, 560]}' % token,
