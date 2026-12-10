@@ -16,6 +16,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / 'plugins/bymax-video/scripts'
 HAS_FFMPEG = bool(shutil.which('ffmpeg') and shutil.which('ffprobe'))
+PANEL = {'name': 'card', 'kind': 'panel', 'box': [70, 412, 940, 560]}
 
 
 def module(name):
@@ -163,6 +164,34 @@ class LayoutCheckTests(unittest.TestCase):
                 self.assertFalse(layout.check(film(broken))['ok'])
         self.assertFalse(layout.check({'scenes': []})['ok'])
 
+    def test_two_cards_on_the_same_place_fail(self):
+        """Scenario: two panels drawn over each other. Rule: things of one kind may touch and may not overlap."""
+        found = layout.check(film({'name': 'a', 'kind': 'panel', 'box': [70, 412, 940, 300]},
+                                  {'name': 'b', 'kind': 'panel', 'box': [70, 600, 940, 300]}))
+        self.assertEqual(found['failures'], ['week: a and b overlap by 112 px'])
+
+    def test_a_scene_whose_boxes_cannot_be_read_fails(self):
+        """Scenario: a misspelled key, a box that is a number, no boxes at all. Rule: a scene with nothing readable is never a pass."""
+        for scene in ({'name': 'week', 'boxs': [PANEL]}, {'name': 'week', 'boxes': [5]}, {'name': 'week', 'boxes': None},
+                      {'name': 'week', 'boxes': []}):
+            found = layout.check({'band': [269, 1248], 'scenes': [scene]})
+            self.assertEqual(found['failures'], ['week: a scene needs a list of boxes, each an object'], scene)
+
+    def test_a_layout_without_a_readable_band_fails(self):
+        """Scenario: the band left out, or written as text. Rule: the clear-band check is never skipped in silence."""
+        for band in (None, ['269', 1248], [269], [1248, 269]):
+            found = layout.check({'band': band, 'scenes': [{'name': 'week', 'boxes': [PANEL]}]})
+            self.assertEqual(found['failures'], ['band must be the top and the bottom of the clear band, in px'], band)
+
+    def test_a_half_turn_and_a_size_below_zero_do_not_hide_a_covered_mascot(self):
+        """Scenario: a panel over the mascot with rotate 180, then with a negative size, then a tilt as text. Rule: none passes."""
+        cat = {'name': 'cat', 'kind': 'subject', 'box': [300, 600, 100, 100]}
+        turned = layout.check(film({'name': 'card', 'kind': 'panel', 'box': [70, 412, 940, 560], 'rotate': 180}, cat))
+        self.assertEqual(turned['failures'], ['week: card and cat overlap by 288 px'])
+        for card in ({'name': 'card', 'kind': 'panel', 'box': [1010, 972, -940, -560]},
+                     {'name': 'card', 'kind': 'panel', 'box': [70, 412, 940, 560], 'rotate': '8'}):
+            self.assertFalse(layout.check(film(card, cat))['ok'], card)
+
     def test_the_command_exits_one_on_a_failure_and_two_on_a_file_it_cannot_read(self):
         """Scenario: a layout that fails, then a file that is not JSON. Rule: the exit code tells a bad layout from a bad file."""
         with tempfile.TemporaryDirectory() as folder:
@@ -209,6 +238,11 @@ class SpokenListTests(unittest.TestCase):
         plain = self.script('Rest lets the body absorb the work.', [])
         del plain['beats'][1]['list']
         self.assertTrue(screenplay.check(plain)['ok'])
+
+    def test_a_word_inside_another_word_does_not_count_as_spoken(self):
+        """Scenario: Monday is to be spoken as "on" and the line says "Sunday long". Rule: an item is named by whole words."""
+        found = screenplay.check(self.script('Sunday long.', [{'shown': 'SUN', 'spoken': 'sunday'}, {'shown': 'MON', 'spoken': 'on'}]))
+        self.assertEqual(found['failures'], ['beat 2: "MON" is to be spoken as "on" and the spoken line does not say it'])
 
     def test_a_list_that_is_not_a_list_of_entries_is_refused(self):
         """Scenario: `list` written as a count. Rule: a field the check cannot read fails instead of passing."""

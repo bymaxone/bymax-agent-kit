@@ -125,7 +125,7 @@ def list_failures(beats):
             shown, word = line(entry.get('shown')).strip(), fold(entry.get('spoken'))
             if not word:
                 failures.append(f'beat {number}: the screen lists "{shown}" and the voice never names it')
-            elif word not in said:
+            elif not re.search(rf'(?<!\w){re.escape(word)}(?!\w)', said):
                 failures.append(f'beat {number}: "{shown}" is to be spoken as "{word}" and the spoken line does not say it')
     return failures
 

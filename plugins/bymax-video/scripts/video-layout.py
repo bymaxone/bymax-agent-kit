@@ -87,8 +87,8 @@ def bounds(item):
     """The upright box an element covers, grown by the tilt it reaches."""
     left, top, width, height = item['box']
     angle = math.radians(abs(item.get('rotate', 0)))
-    wide = width * math.cos(angle) + height * math.sin(angle)
-    tall = width * math.sin(angle) + height * math.cos(angle)
+    across, up = abs(math.cos(angle)), abs(math.sin(angle))
+    wide, tall = width * across + height * up, width * up + height * across
     cx, cy = left + width / 2, top + height / 2
     return (cx - wide / 2, cy - tall / 2, cx + wide / 2, cy + tall / 2)
 
@@ -103,7 +103,7 @@ def clearance(one, other):
 def wanted_gap(kinds, chrome_gap, subject_gap):
     """The room a pair needs: the standing marks ask for most, a subject for some, two panels for none."""
     if kinds[0] == kinds[1] and kinds[0] in ('chrome', 'panel'):
-        return None
+        return 0
     if 'chrome' in kinds:
         return chrome_gap
     return subject_gap if 'subject' in kinds else 0
@@ -112,8 +112,6 @@ def wanted_gap(kinds, chrome_gap, subject_gap):
 def pair_failure(scene, one, other, chrome_gap, subject_gap):
     """What is wrong between two elements of a scene, or None."""
     gap = wanted_gap((one['kind'], other['kind']), chrome_gap, subject_gap)
-    if gap is None:
-        return None
     room = clearance(bounds(one), bounds(other))
     if room < 0:
         return f'{scene}: {one["name"]} and {other["name"]} overlap by {-room:.0f} px'
@@ -122,26 +120,34 @@ def pair_failure(scene, one, other, chrome_gap, subject_gap):
     return None
 
 
+def number(value):
+    """Whether a value is a number a box can be measured with."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
 def shape_failures(scene, boxes):
-    """Elements the check cannot read: no name, an unknown kind, a box that is not four numbers."""
+    """Elements the check cannot read: no name, an unknown kind, a box that is not four numbers with a size, a tilt that is not a number."""
     failures = []
     for item in boxes:
         box = item.get('box')
-        good = isinstance(box, list) and len(box) == 4 and all(
-            isinstance(value, (int, float)) and not isinstance(value, bool) for value in box)
+        good = isinstance(box, list) and len(box) == 4 and all(number(value) for value in box) \
+            and box[2] > 0 and box[3] > 0 and number(item.get('rotate', 0))
         if not isinstance(item.get('name'), str) or item.get('kind') not in KINDS or not good:
-            failures.append(f'{scene}: every element needs a name, a kind of {", ".join(KINDS)} and a box of four numbers')
+            failures.append(f'{scene}: every element needs a name, a kind of {", ".join(KINDS)} and a box of four numbers '
+                            'with a width and a height; rotate, when given, is a number of degrees')
     return failures
 
 
 def scene_failures(scene, band, chrome_gap, subject_gap):
     """Everything wrong in one scene."""
-    name, boxes = scene.get('name', 'scene'), scene.get('boxes', [])
+    name, boxes = scene.get('name', 'scene'), scene.get('boxes')
+    if not isinstance(boxes, list) or not boxes or not all(isinstance(item, dict) for item in boxes):
+        return [f'{name}: a scene needs a list of boxes, each an object']
     failures = shape_failures(name, boxes)
     if failures:
         return failures
     for item in boxes:
-        if band and item['kind'] == 'chrome' and bounds(item)[1] < band[0]:
+        if item['kind'] == 'chrome' and bounds(item)[1] < band[0]:
             failures.append(f'{name}: {item["name"]} starts at {bounds(item)[1]:.0f} px, above the clear band at {band[0]} px')
     for index, one in enumerate(boxes):
         for other in boxes[index + 1:]:
@@ -156,8 +162,8 @@ def check(layout, chrome_gap=40, subject_gap=12):
     scenes, band = layout.get('scenes'), layout.get('band')
     if not isinstance(scenes, list) or not scenes or not all(isinstance(scene, dict) for scene in scenes):
         return {'ok': False, 'scenes': 0, 'failures': ['the layout has no scenes']}
-    if band is not None and not (isinstance(band, list) and len(band) == 2):
-        return {'ok': False, 'scenes': 0, 'failures': ['band must be the top and the bottom of the clear band']}
+    if not (isinstance(band, list) and len(band) == 2 and all(number(edge) for edge in band) and band[0] < band[1]):
+        return {'ok': False, 'scenes': 0, 'failures': ['band must be the top and the bottom of the clear band, in px']}
     failures = [failure for scene in scenes for failure in scene_failures(scene, band, chrome_gap, subject_gap)]
     return {'ok': not failures, 'scenes': len(scenes), 'failures': failures}
 
