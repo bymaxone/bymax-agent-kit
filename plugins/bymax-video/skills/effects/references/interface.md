@@ -320,6 +320,5 @@ name, handle, number or words they did not write.
 - **Needs:** local.
 - **Template:** `starter/effects/grade.html` of `/bymax-video:compose`.
 - **Watch:** the buttons are drawn for the film: never a platform's own
-  icons, colours or layout. They stay inside the clear band, where the
-  app's real buttons do not cover them. A count on screen is the account's
+  icons, colours or layout. A count on screen is the account's
   real count or none.

@@ -195,7 +195,7 @@
   separate squares, everything moving in small jumps.
 - **Build:** the border is four hard `drop-shadow` offsets of white on the
   cut-out, and a fifth, darker one for the shadow under the sheet. Every
-  tween uses a `steps(n)` ease: a pose is held for about three frames and
+  move uses a `steps(n)` ease: a pose is held for about three frames and
   then the sheet has moved.
 - **Needs:** matte.
 - **Template:** `starter/effects/paper.html` of `/bymax-video:compose`.

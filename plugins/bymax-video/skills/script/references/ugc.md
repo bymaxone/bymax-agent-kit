@@ -17,8 +17,8 @@ used the product and how the ad is labelled are part of the script.
 
 ## Kinds, with their beats
 
-The kinds below map to the `kind` of each beat in the script file. Times
-are for a 20 to 30 s film; the hook is always the first 3 s.
+The kinds below map to the `kind` of each beat in the script file. The
+hook is always the first 3 s.
 
 | The ad is | Beats in order | Opens on |
 | --- | --- | --- |
