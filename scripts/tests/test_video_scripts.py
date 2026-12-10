@@ -866,6 +866,56 @@ class PersonCutoutTests(unittest.TestCase):
             saved = json.loads((Path(folder) / 'audit.json').read_text())
         return status, saved, out.getvalue()
 
+    BOTH_HANDS = {'frames': [{'t': 0, 'joints': {
+        'head_joint': [0.5, 0.2], 'left_hand_joint': [0.3, 0.5], 'right_hand_joint': [0.7, 0.5],
+        'left_foot_joint': [0.4, 0.9], 'right_foot_joint': [0.6, 0.9]}}]}
+
+    def audit_in_folder(self, runner, before=lambda folder: None):
+        """Exit status, saved report and the sheets left in the folder, for an audit run after `before(folder)`."""
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(cutout, 'EDGE_WIDTH', 12), \
+                contextlib.redirect_stdout(io.StringIO()):
+            before(Path(folder))
+            (Path(folder) / 'track.json').write_text(json.dumps(self.BOTH_HANDS))
+            status = cutout.main(['audit', 'take.mp4', 'p.webm', '--out', folder,
+                                  '--track', str(Path(folder) / 'track.json')], runner)
+            saved = json.loads((Path(folder) / 'audit.json').read_text())
+            left = sorted(path.name for path in Path(folder).glob('audit-*.jpg'))
+        return status, saved, left
+
+    def test_a_crop_that_could_not_be_cut_leaves_its_sheet_unwritten(self):
+        """Scenario: both hands are tracked and the crop of one fails. Rule: a sheet lacking a crop it was asked for is no pass."""
+        for exit_status in (1, 0):
+            with self.subTest(exit_status):
+                status, saved, text = self.run_audit(
+                    lambda command: exit_status if command[-1].endswith('.hands-0.png') else None, self.BOTH_HANDS)
+                self.assertEqual(status, 1)
+                self.assertEqual(saved['unwritten'], ['hands'])
+                self.assertEqual(sorted(Path(sheet).name for sheet in saved['sheets']),
+                                 ['audit-feet.jpg', 'audit-head.jpg'])
+                self.assertNotIn('audit-hands.jpg', text)
+                self.assertIn('the hands sheet could not be written', text)
+
+    def test_a_sheet_left_by_an_earlier_audit_is_not_taken_for_this_one(self):
+        """Scenario: the folder holds an old hands sheet and this run writes none. Rule: only a sheet this audit wrote is named or left to read."""
+        status, saved, left = self.audit_in_folder(
+            self.audit_runner(lambda command: 0 if command[-1].endswith('audit-hands.jpg') else None),
+            lambda folder: (folder / 'audit-hands.jpg').write_bytes(b'old'))
+        self.assertEqual((status, saved['unwritten']), (1, ['hands']))
+        self.assertEqual(left, ['audit-feet.jpg', 'audit-head.jpg'])
+
+    def test_a_sheet_a_failed_stack_left_behind_is_removed(self):
+        """Scenario: stacking the hands sheet fails after writing part of it. Rule: no file is left for a sheet reported as unwritten."""
+        written = self.audit_runner(lambda command: None)
+
+        def run(command, **keywords):
+            done = written(command, **keywords)
+            if command[-1].endswith('audit-hands.jpg'):
+                return subprocess.CompletedProcess(command, 1, b'', b'')
+            return done
+        status, saved, left = self.audit_in_folder(run)
+        self.assertEqual((status, saved['unwritten']), (1, ['hands']))
+        self.assertEqual(left, ['audit-feet.jpg', 'audit-head.jpg'])
+
     def test_a_clean_cut_out_with_every_sheet_written_passes(self):
         """Scenario: the numbers pass and the sheets exist. Exit 0, each sheet named once."""
         status, saved, text = self.run_audit(lambda command: None)
