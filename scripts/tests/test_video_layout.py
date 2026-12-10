@@ -192,6 +192,35 @@ class LayoutCheckTests(unittest.TestCase):
                      {'name': 'card', 'kind': 'panel', 'box': [70, 412, 940, 560], 'rotate': '8'}):
             self.assertFalse(layout.check(film(card, cat))['ok'], card)
 
+    def test_a_number_that_cannot_be_compared_never_passes_a_covered_mascot(self):
+        """Scenario: NaN or infinity as a coordinate, a size, a tilt or an edge of the band. Rule: a value no comparison can order is refused."""
+        cat = {'name': 'cat', 'kind': 'subject', 'box': [300, 600, 100, 100]}
+        for token in ('NaN', 'Infinity', '-Infinity', '1e999'):
+            for card in ('{"name": "card", "kind": "panel", "box": [%s, 412, 940, 560]}' % token,
+                         '{"name": "card", "kind": "panel", "box": [70, 412, %s, 560]}' % token,
+                         '{"name": "card", "kind": "panel", "box": [70, 412, 940, 560], "rotate": %s}' % token):
+                self.assertFalse(layout.check(film(json.loads(card), cat))['ok'], card)
+            for band in ('[%s, 1248]' % token, '[269, %s]' % token):
+                found = layout.check({'band': json.loads(band), 'scenes': [{'name': 'week', 'boxes': [PANEL, cat]}]})
+                self.assertEqual(found['failures'], ['band must be the top and the bottom of the clear band, in px'], band)
+
+    def test_a_gap_or_a_placement_given_as_nan_infinity_or_below_zero_is_refused_by_the_command(self):
+        """Scenario: `--chrome-gap nan` over a crowded mark, a negative gap, NaN in what `fit` is given. Rule: the command exits 2 and measures nothing."""
+        with tempfile.TemporaryDirectory() as folder:
+            crowded = Path(folder) / 'layout.json'
+            crowded.write_text(json.dumps(film(item('progress', 'chrome', [120, 362, 840, 9]), PANEL | {'box': [70, 392, 940, 560]})))
+            calls = [['check', str(crowded), '--chrome-gap', 'nan'], ['check', str(crowded), '--chrome-gap', '-50'],
+                     ['check', str(crowded), '--subject-gap', 'inf'],
+                     ['fit', '--size', '720x1280', '--box', 'nan,337,592,953', '--lane', '830,1420', '--centre-x', '810'],
+                     ['fit', '--size', '720x1280', '--box', '57,337,592,953', '--lane', '830,1420', '--centre-x', 'nan'],
+                     ['fit', '--size', '720x1280', '--box', '57,337,592,953', '--lane', '830,1420', '--centre-x', '810',
+                      '--max-width', 'inf']]
+            for call in calls:
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    with self.assertRaises(SystemExit) as refused:
+                        layout.main(call)
+                self.assertEqual(refused.exception.code, 2, call)
+
     def test_the_command_exits_one_on_a_failure_and_two_on_a_file_it_cannot_read(self):
         """Scenario: a layout that fails, then a file that is not JSON. Rule: the exit code tells a bad layout from a bad file."""
         with tempfile.TemporaryDirectory() as folder:

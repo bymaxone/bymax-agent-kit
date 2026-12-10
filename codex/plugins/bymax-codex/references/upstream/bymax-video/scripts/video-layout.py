@@ -121,8 +121,8 @@ def pair_failure(scene, one, other, chrome_gap, subject_gap):
 
 
 def number(value):
-    """Whether a value is a number a box can be measured with."""
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    """Whether a value is a number a box can be measured with: NaN and infinity compare with nothing."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def shape_failures(scene, boxes):
@@ -168,15 +168,31 @@ def check(layout, chrome_gap=40, subject_gap=12):
     return {'ok': not failures, 'scenes': len(scenes), 'failures': failures}
 
 
+def measure_of(text):
+    """One number from the command line; NaN and infinity are refused."""
+    try:
+        value = float(text)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(f'"{text}" is not a number') from error
+    if not math.isfinite(value):
+        raise argparse.ArgumentTypeError(f'"{text}" is not a number a layout can be measured with')
+    return value
+
+
+def room(text):
+    """A gap from the command line: a number of px, never below zero."""
+    value = measure_of(text)
+    if value < 0:
+        raise argparse.ArgumentTypeError(f'a gap cannot be below zero, got "{text}"')
+    return value
+
+
 def numbers(text, count):
     """A comma or x separated list of exactly `count` numbers."""
     parts = re.split(r'[,x]', text)
     if len(parts) != count:
         raise argparse.ArgumentTypeError(f'expected {count} numbers, got "{text}"')
-    try:
-        return [float(part) for part in parts]
-    except ValueError as error:
-        raise argparse.ArgumentTypeError(f'"{text}" is not a list of numbers') from error
+    return [measure_of(part) for part in parts]
 
 
 def parser():
@@ -188,12 +204,12 @@ def parser():
     place.add_argument('--size', required=True, type=lambda text: numbers(text, 2))
     place.add_argument('--box', required=True, type=lambda text: numbers(text, 4))
     place.add_argument('--lane', required=True, type=lambda text: numbers(text, 2))
-    place.add_argument('--centre-x', required=True, type=float)
-    place.add_argument('--max-width', type=float)
+    place.add_argument('--centre-x', required=True, type=measure_of)
+    place.add_argument('--max-width', type=measure_of)
     look = commands.add_parser('check')
     look.add_argument('layout')
-    look.add_argument('--chrome-gap', type=float, default=40)
-    look.add_argument('--subject-gap', type=float, default=12)
+    look.add_argument('--chrome-gap', type=room, default=40)
+    look.add_argument('--subject-gap', type=room, default=12)
     look.add_argument('--json', action='store_true')
     return top
 
