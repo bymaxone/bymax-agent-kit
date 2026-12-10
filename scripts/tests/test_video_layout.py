@@ -204,6 +204,24 @@ class LayoutCheckTests(unittest.TestCase):
                 found = layout.check({'band': json.loads(band), 'scenes': [{'name': 'week', 'boxes': [PANEL, cat]}]})
                 self.assertEqual(found['failures'], ['band must be the top and the bottom of the clear band, in px'], band)
 
+    def test_a_number_no_frame_can_hold_is_refused_without_a_crash(self):
+        """Scenario: a 400-digit integer and 1.7e308 as a coordinate, a tilt, an edge of the band or a gap. Rule: the check answers with a failure."""
+        cat = {'name': 'cat', 'kind': 'subject', 'box': [300, 600, 100, 100]}
+        for huge in (10 ** 400, -10 ** 400, 1.7e308, 100001):
+            for card in (PANEL | {'box': [huge, 412, 940, 560]}, PANEL | {'box': [70, 412, 940, 560], 'rotate': huge}):
+                self.assertFalse(layout.check(film(card, cat))['ok'], card)
+            found = layout.check({'band': [269, huge], 'scenes': [{'name': 'week', 'boxes': [PANEL]}]})
+            self.assertEqual(found['failures'], ['band must be the top and the bottom of the clear band, in px'], huge)
+            for gaps in ((huge, 12), (40, huge), (float('nan'), 12), (-1, 12)):
+                self.assertEqual(layout.check(film(PANEL), *gaps)['failures'], ['a gap is a number of px, zero or more'], gaps)
+
+    def test_a_width_limit_of_zero_or_less_is_refused(self):
+        """Scenario: `fit` with a negative width limit. Rule: it exits 2 and prints no placement of negative size."""
+        with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
+            status = layout.main(['fit', '--size', '720x1280', '--box', '57,337,592,953', '--lane', '830,1420', '--centre-x', '810',
+                                  '--max-width=-200'])
+        self.assertEqual((status, out.getvalue()), (2, ''))
+
     def test_a_gap_or_a_placement_given_as_nan_infinity_or_below_zero_is_refused_by_the_command(self):
         """Scenario: `--chrome-gap nan` over a crowded mark, a negative gap, NaN in what `fit` is given. Rule: the command exits 2 and measures nothing."""
         with tempfile.TemporaryDirectory() as folder:

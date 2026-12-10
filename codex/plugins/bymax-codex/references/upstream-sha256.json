@@ -279,7 +279,7 @@
   "bymax-video/scripts/video-captions.py": "a804c2ec7808fba1039f4162ea74f3e8af43059b680eceeb27bc62566182b2d5",
   "bymax-video/scripts/video-check.py": "2374fbfe5e37830f6e396de9a32bc4110cfe286b2e1480e1304963b047f51913",
   "bymax-video/scripts/video-cutout.py": "6c3e1a12ea71c3cd76071d340d930b32ab5d4fc8d0888f3a8d340c2cf0908e73",
-  "bymax-video/scripts/video-layout.py": "613ca9f7d4cb040ac1d4ba89a790493c0f704aa3add1cb60ca0560b787b75fda",
+  "bymax-video/scripts/video-layout.py": "48c575047137a54dbb8e5a712305a9c93e5276bce1971fa9f2337a68867329dd",
   "bymax-video/scripts/video-ledger.py": "4f43394c4fbbe8a0a1337b744613075a070371cbb35638ade17d146b2256644c",
   "bymax-video/scripts/video-matte.swift": "c4c393b7ad16c2bd147109ddacfb7228454070a253f3a8c66a52a1dfcc8ede8f",
   "bymax-video/scripts/video-script.py": "a3fe466e695c8099c41a55e12fe8bb8083a0b00f89089815302555888723889f",

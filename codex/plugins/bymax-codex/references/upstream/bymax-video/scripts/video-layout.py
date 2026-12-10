@@ -29,6 +29,7 @@ import subprocess
 import sys
 
 KINDS = ('chrome', 'panel', 'subject', 'captions')
+LIMIT = 100000
 BBOX = re.compile(r'x1:(\d+) x2:(\d+) y1:(\d+) y2:(\d+)')
 ALPHA_FLOOR = 40
 
@@ -74,6 +75,8 @@ def fit(size, box, lane, centre_x, max_width=None):
     seen_w, seen_h = right - left, bottom - top
     if seen_w <= 0 or seen_h <= 0 or lane[1] <= lane[0]:
         raise ValueError('the visible box and the lane must each have a size')
+    if max_width is not None and max_width <= 0:
+        raise ValueError('the width limit must be above zero')
     scale = (lane[1] - lane[0]) / seen_h
     if max_width:
         scale = min(scale, max_width / seen_w)
@@ -121,8 +124,8 @@ def pair_failure(scene, one, other, chrome_gap, subject_gap):
 
 
 def number(value):
-    """Whether a value is a finite number a box can be measured with."""
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    """Whether a value is a number a frame can hold: within LIMIT either way, which NaN and infinity are not."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and -LIMIT <= value <= LIMIT
 
 
 def shape_failures(scene, boxes):
@@ -160,6 +163,8 @@ def scene_failures(scene, band, chrome_gap, subject_gap):
 def check(layout, chrome_gap=40, subject_gap=12):
     """The report for a whole layout file."""
     scenes, band = layout.get('scenes'), layout.get('band')
+    if not all(number(gap) and gap >= 0 for gap in (chrome_gap, subject_gap)):
+        return {'ok': False, 'scenes': 0, 'failures': ['a gap is a number of px, zero or more']}
     if not isinstance(scenes, list) or not scenes or not all(isinstance(scene, dict) for scene in scenes):
         return {'ok': False, 'scenes': 0, 'failures': ['the layout has no scenes']}
     if not (isinstance(band, list) and len(band) == 2 and all(number(edge) for edge in band) and band[0] < band[1]):
@@ -169,12 +174,12 @@ def check(layout, chrome_gap=40, subject_gap=12):
 
 
 def measure_of(text):
-    """One number from the command line; NaN and infinity are refused."""
+    """One number from the command line, within what a frame can hold."""
     try:
         value = float(text)
     except ValueError as error:
         raise argparse.ArgumentTypeError(f'"{text}" is not a number') from error
-    if not math.isfinite(value):
+    if not number(value):
         raise argparse.ArgumentTypeError(f'"{text}" is not a number a layout can be measured with')
     return value
 
