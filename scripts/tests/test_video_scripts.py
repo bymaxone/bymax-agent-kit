@@ -737,8 +737,18 @@ class PersonCutoutTests(unittest.TestCase):
         track = {'frames': [{'t': 0.0, 'joints': {'head_joint': [0.5, 0.1], 'left_hand_joint': [0.98, 0.5]}}]}
         found = cutout.boxes(track, [0.0], 1080, 1920)
         self.assertEqual(found['head'], [(0.0, (200, 200, 440, 92))])
-        self.assertEqual(found['hands'], [(0.0, (190, 160, 890, 880))])
+        self.assertEqual(found['hands'], [(0.0, (540, 640, 270, 640)), (0.0, (190, 160, 890, 880))])
         self.assertEqual(found['feet'], [(0.0, (540, 640, 270, 1280))])
+
+    def test_one_hand_of_the_pair_lost_shows_the_fixed_third_beside_the_other(self):
+        """Scenario: both hands, then the left alone, then the right alone. Rule: a hand the pose lost is still looked for."""
+        track = {'frames': [{'t': 0.0, 'joints': {'left_hand_joint': [0.5, 0.5], 'right_hand_joint': [0.6, 0.5]}},
+                            {'t': 1.0, 'joints': {'left_hand_joint': [0.5, 0.5]}},
+                            {'t': 2.0, 'joints': {'right_hand_joint': [0.6, 0.5], 'left_hand_joint': None}}]}
+        third = (540, 640, 270, 640)
+        hands = cutout.boxes(track, [0.0, 1.0, 2.0], 1080, 1920)['hands']
+        self.assertEqual([(time, crop == third) for time, crop in hands],
+                         [(0.0, False), (0.0, False), (1.0, True), (1.0, False), (2.0, True), (2.0, False)])
 
     def test_a_moment_the_track_lost_a_part_in_shows_its_fixed_third(self):
         """Scenario: a hand tracked at one moment and lost at the next. Rule: every sampled moment is shown for every part."""
@@ -761,10 +771,43 @@ class PersonCutoutTests(unittest.TestCase):
         command = cutout.sheet_command('take.mp4', 'p.webm', 1.5, (190, 160, 20, 40), 'row.png')
         self.assertEqual([command[at + 1] for at, part in enumerate(command) if part == '-ss'], ['1.500', '1.500'])
         graph = command[command.index('-filter_complex') + 1]
-        self.assertEqual(graph.count('crop=190:160:20:40,scale=iw*2:-1:flags=neighbor'), 2)
-        self.assertIn('color=c=0x1040c0:s=380x320:d=1', graph)
-        self.assertIn('color=c=0xf4f4f4:s=380x320:d=1', graph)
+        self.assertEqual(graph.count('crop=190:160:20:40,scale=540:454:flags=neighbor'), 2)
+        self.assertIn('color=c=0x1040c0:s=540x454:d=1', graph)
+        self.assertIn('color=c=0xf4f4f4:s=540x454:d=1', graph)
         self.assertTrue(graph.endswith('hstack=3:shortest=1'))
+
+    def test_every_row_of_a_sheet_is_one_width_whatever_its_crop(self):
+        """Rule: a tracked crop and a fixed third are stacked in one sheet, so no row may be wider than another."""
+        for width, height in ((1080, 1920), (2160, 3840), (480, 854)):
+            track = {'frames': [{'t': 0.0, 'joints': {'left_hand_joint': [0.5, 0.5]}}]}
+            pane = cutout.pane_width(width)
+            sizes = set()
+            for cells in cutout.boxes(track, [0.0], width, height).values():
+                for time, crop in cells:
+                    command = cutout.sheet_command('take.mp4', 'p.webm', time, crop, 'row.png', pane)
+                    graph = command[command.index('-filter_complex') + 1]
+                    sizes.add(graph.split(':d=1')[0].rsplit('s=', 1)[1].split('x')[0])
+                    self.assertGreaterEqual(pane, crop[0])
+            self.assertEqual(sizes, {str(pane)})
+
+    @unittest.skipUnless(HAS_FFMPEG, 'ffmpeg is not installed')
+    def test_the_real_audit_writes_every_sheet_for_a_track_that_loses_a_hand_now_and_then(self):
+        """Scenario: ffmpeg itself stacks the rows of a track with both hands, one hand and none at the sampled moments."""
+        joints = [{'head_joint': [0.5, 0.2], 'left_hand_joint': [0.4, 0.5], 'right_hand_joint': [0.6, 0.5]},
+                  {'head_joint': [0.5, 0.2], 'left_hand_joint': [0.4, 0.5]}, {'head_joint': [0.5, 0.2]}]
+        track = {'frames': [{'t': index / 10, 'joints': joints[index // 2 % 3]} for index in range(10)]}
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            green, subject, file = (Path(folder) / name for name in ('g.mp4', 's.webm', 'track.json'))
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x00ff00:s=192x320:r=10:d=1',
+                            '-vf', 'drawbox=x=60:y=40:w=70:h=240:color=red:t=fill', '-pix_fmt', 'yuv420p', str(green)],
+                           check=True)
+            self.assertEqual(cutout.main(['key', str(green), '--out', str(subject)]), 0)
+            file.write_text(json.dumps(track))
+            cutout.main(['audit', str(green), str(subject), '--out', str(Path(folder) / 'audit'), '--track', str(file)])
+            saved = json.loads((Path(folder) / 'audit' / 'audit.json').read_text())
+            written = sorted(sheet.name for sheet in (Path(folder) / 'audit').glob('audit-*.jpg') if sheet.stat().st_size)
+        self.assertEqual(saved['unwritten'], [])
+        self.assertEqual(written, ['audit-feet.jpg', 'audit-hands.jpg', 'audit-head.jpg'])
 
     def test_the_audit_fails_a_steady_cut_out_that_kept_old_background(self):
         """Scenario: no haze, no flicker, a rim of the old scene. The audit exits 1 and still names the sheets."""

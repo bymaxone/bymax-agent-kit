@@ -51,6 +51,7 @@ APART = 1626
 TRUST = 8
 AUDIT_FRAMES = 8
 BACKDROPS = ('0x1040c0', '0xf4f4f4')
+PANE = 540
 REGIONS = {'head': (('head_joint',), 200, 200), 'hands': (('left_hand_joint', 'right_hand_joint'), 190, 160),
            'feet': (('left_foot_joint', 'right_foot_joint'), 260, 170)}
 JOINTS = {'head': 'head_joint', 'neck': 'neck_1_joint', 'root': 'root',
@@ -197,8 +198,8 @@ def leak_report(counts):
 def boxes(track, times, width, height):
     """Where to look closely: per region and per time, a crop around each tracked joint.
 
-    At a time the track holds none of a region's joints, with no track at all included, the
-    crop is that region's third of the frame's central half, which is where a standing
+    At a time the track lacks any joint of a region, with no track at all included, the
+    region's third of the frame's central half is shown too, which is where a standing
     person's head, hands and feet usually are: the track cannot tell a part that is out
     of the shot from one the pose lost, so no part goes unseen.
     """
@@ -212,10 +213,10 @@ def boxes(track, times, width, height):
         cells = []
         for time in times:
             frame = min(frames, key=lambda f: abs(f.get('t', 0) - time)) if frames else {}
-            points = [point for point in (frame.get('joints', {}).get(joint) for joint in joints) if point]
-            if not points:
+            points = [frame.get('joints', {}).get(joint) for joint in joints]
+            if not all(points):
                 cells.append((time, (width // 2, third, width // 4, tops[name])))
-            for point in points:
+            for point in filter(None, points):
                 x = min(max(int(point[0] * width) - w // 2, 0), width - w)
                 y = min(max(int(point[1] * height) - h // 2, 0), height - h)
                 cells.append((time, (w, h, x, y)))
@@ -223,12 +224,20 @@ def boxes(track, times, width, height):
     return found
 
 
-def sheet_command(footage, cutout, time, crop, out):
-    """One row of a sheet: the footage, then the cut-out over a saturated and over a light backdrop, magnified."""
+def pane_width(width):
+    """How wide each of a row's three pictures is: the fixed third's own width, and never under PANE."""
+    return max(PANE, width // 4 * 2)
+
+
+def sheet_command(footage, cutout, time, crop, out, pane=PANE):
+    """One row of a sheet: the footage, then the cut-out over a saturated and over a light backdrop.
+
+    Each of the three is scaled to `pane` wide, so rows of unlike crops stack into one sheet.
+    """
     w, h, x, y = crop
-    zoom = max(1, min(3, 560 // w))
-    cut = f'crop={w}:{h}:{x}:{y},scale=iw*{zoom}:-1:flags=neighbor'
-    size = f'{w * zoom}x{h * zoom}'
+    tall = max(int(round(h * pane / w / 2)) * 2, 2)
+    cut = f'crop={w}:{h}:{x}:{y},scale={pane}:{tall}:flags=neighbor'
+    size = f'{pane}x{tall}'
     graph = (f'[0:v]{cut}[src];[1:v]{cut},split[c0][c1];'
              f'color=c={BACKDROPS[0]}:s={size}:d=1[b0];color=c={BACKDROPS[1]}:s={size}:d=1[b1];'
              f'[b0][c0]overlay=shortest=1[on0];[b1][c1]overlay=shortest=1[on1];[src][on0][on1]hstack=3:shortest=1')
@@ -270,7 +279,7 @@ def audit(footage, cutout, folder, track, runner):
         rows = []
         for index, (time, crop) in enumerate(cells):
             row = folder / f'.{name}-{index}.png'
-            if runner(sheet_command(footage, cutout, time, crop, row), check=False).returncode == 0:
+            if runner(sheet_command(footage, cutout, time, crop, row, pane_width(width)), check=False).returncode == 0:
                 rows.append(row)
         sheet = folder / f'audit-{name}.jpg'
         if rows and runner(stack_command(rows, sheet), check=False).returncode == 0 and sheet.is_file():

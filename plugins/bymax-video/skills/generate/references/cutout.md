@@ -71,7 +71,7 @@ cut-out also passes. So the sheets are read, every one, every time:
 the footage, the cut-out over a saturated blue, the cut-out over near-white,
 magnified. Without `--track` the sheets show fixed thirds of the frame, which
 miss a hand that moves; pass the track file. A moment the track lost a part
-in shows that part's fixed third.
+in, or one hand or foot of the two, also shows that part's fixed third.
 
 Read each row against the footage beside it:
 
