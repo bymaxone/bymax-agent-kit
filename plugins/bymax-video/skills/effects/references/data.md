@@ -153,7 +153,7 @@ explainer never invents a figure, a price, a statistic or a place.
   card rises on the blip that was being looked for.
 - **Build:** rings and a cross in SVG; the sweep is a conic gradient
   rotated at a constant rate, and each blip lights at the time the sweep
-  reaches its angle; the found card scales up from the last blip.
+  reaches its angle; the found card scales up over the last blip.
 - **Needs:** local.
 - **Template:** `starter/effects/scan.html` of `/bymax-video:compose`.
 - **Watch:** a blip's position and its time are one fact: move both. It
