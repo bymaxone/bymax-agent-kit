@@ -807,7 +807,8 @@ class PersonCutoutTests(unittest.TestCase):
             saved = json.loads((Path(folder) / 'audit' / 'audit.json').read_text())
             written = sorted(sheet.name for sheet in (Path(folder) / 'audit').glob('audit-*.jpg') if sheet.stat().st_size)
         self.assertEqual(saved['unwritten'], [])
-        self.assertEqual(written, ['audit-feet.jpg', 'audit-hands.jpg', 'audit-head.jpg'])
+        self.assertEqual(written, ['audit-feet.jpg', 'audit-hands-all-1.jpg', 'audit-hands.jpg', 'audit-head.jpg'])
+        self.assertEqual([(row['from'], row['to']) for row in saved['hand_sheets']], [(0.0, 0.9)])
 
     def test_the_audit_fails_a_steady_cut_out_that_kept_old_background(self):
         """Scenario: no haze, no flicker, a rim of the old scene. The audit exits 1 and still names the sheets."""
@@ -835,14 +836,14 @@ class PersonCutoutTests(unittest.TestCase):
         self.assertIn('the numbers fail', out.getvalue())
         self.assertEqual(out.getvalue().count('look at '), 3)
 
-    def audit_runner(self, fails):
-        """A stand-in for ffmpeg during an audit; `fails(command)` gives the exit status of a command that writes nothing."""
+    def audit_runner(self, fails, rate='30/1'):
+        """A stand-in for ffmpeg during an audit of a two-frame cut-out at `rate`; `fails(command)` gives the exit status of a command that writes nothing."""
         sky, hand = (240, 230, 200), (40, 30, 20)
         clean = self.laid({(x, y): (hand, hand, sky, 255, 255, 200) for x in range(4) for y in range(2)}, 6, 5)
 
         def run(command, **_):
             if command[0] == 'ffprobe':
-                return subprocess.CompletedProcess(command, 0, '12,10,30/1\n', '')
+                return subprocess.CompletedProcess(command, 0, f'12,10,{rate}\n', '')
             if '-filter_complex' in command and command[command.index('-filter_complex') + 1].endswith('format=rgb24'):
                 return subprocess.CompletedProcess(command, 0, clean, b'')
             if command[-1] == '-':
@@ -901,7 +902,7 @@ class PersonCutoutTests(unittest.TestCase):
             self.audit_runner(lambda command: 0 if command[-1].endswith('audit-hands.jpg') else None),
             lambda folder: (folder / 'audit-hands.jpg').write_bytes(b'old'))
         self.assertEqual((status, saved['unwritten']), (1, ['hands']))
-        self.assertEqual(left, ['audit-feet.jpg', 'audit-head.jpg'])
+        self.assertEqual(left, ['audit-feet.jpg', 'audit-hands-all-1.jpg', 'audit-head.jpg'])
 
     def test_a_sheet_a_failed_stack_left_behind_is_removed(self):
         """Scenario: stacking the hands sheet fails after writing part of it. Rule: no file is left for a sheet reported as unwritten."""
@@ -914,7 +915,7 @@ class PersonCutoutTests(unittest.TestCase):
             return done
         status, saved, left = self.audit_in_folder(run)
         self.assertEqual((status, saved['unwritten']), (1, ['hands']))
-        self.assertEqual(left, ['audit-feet.jpg', 'audit-head.jpg'])
+        self.assertEqual(left, ['audit-feet.jpg', 'audit-hands-all-1.jpg', 'audit-head.jpg'])
 
     def test_a_crop_file_left_by_an_interrupted_audit_is_not_taken_for_this_one(self):
         """Scenario: the folder holds a crop an interrupted audit left, and this run's crop of that name writes nothing. Rule: only a crop this audit cut goes into a sheet."""
@@ -924,7 +925,7 @@ class PersonCutoutTests(unittest.TestCase):
                     self.audit_runner(lambda command: exit_status if command[-1].endswith('.hands-0.png') else None),
                     lambda folder: (folder / '.hands-0.png').write_bytes(b'stale'))
                 self.assertEqual((status, saved['unwritten']), (1, ['hands']))
-                self.assertEqual(left, ['audit-feet.jpg', 'audit-head.jpg'])
+                self.assertEqual(left, ['audit-feet.jpg', 'audit-hands-all-1.jpg', 'audit-head.jpg'])
 
     def test_an_audit_that_cannot_measure_leaves_no_earlier_verdict(self):
         """Scenario: the folder holds a passed audit and this run stops while measuring. Rule: no report and no sheet of an earlier audit stays to be read as this one's."""
@@ -950,6 +951,125 @@ class PersonCutoutTests(unittest.TestCase):
                 left = sorted(path.name for path in Path(folder).iterdir())
                 self.assertEqual([name for name in left if not name.startswith('audit')], [])
                 self.assertIn('audit.json', left)
+
+    def hands_track(self, count, rate=10):
+        """A track of `count` samples at `rate` a second, both hands in every one."""
+        return {'frames': [{'t': index / rate, 'joints': {
+            'head_joint': [0.5, 0.2], 'left_hand_joint': [0.3, 0.5], 'right_hand_joint': [0.7, 0.5],
+            'left_foot_joint': [0.4, 0.9], 'right_foot_joint': [0.6, 0.9]}} for index in range(count)]}
+
+    def test_a_hand_moment_is_a_sample_that_holds_a_hand_inside_the_cut_out(self):
+        """Scenario: samples with both hands, one hand, none, and one after the cut-out's last frame. Rule: a moment is shown for every hand the track holds while the cut-out lasts, and for nothing else."""
+        both = {'left_hand_joint': [0.5, 0.5], 'right_hand_joint': [0.0, 1.0]}
+        track = {'frames': [{'t': 0.0, 'joints': both}, {'t': 0.1, 'joints': {'left_hand_joint': [0.5, 0.5]}},
+                            {'t': 0.2, 'joints': {'head_joint': [0.5, 0.1]}}, {'t': 0.3, 'joints': both}]}
+        found = cutout.hand_moments(track, 1080, 1920, 0.25)
+        self.assertEqual([(time, len(crops)) for time, crops in found], [(0.0, 2), (0.1, 1)])
+        self.assertEqual(found[0][1], [(220, 220, 430, 850), (220, 220, 0, 1700)])
+        self.assertEqual(cutout.hand_moments(None, 1080, 1920, 9), [])
+
+    def test_more_moments_than_the_sheets_hold_are_thinned_across_the_whole_clip(self):
+        """Scenario: a track of 200 samples with both hands. Rule: the kept moments fit the sheets and run from the first sample to the last tenth of the clip."""
+        found = cutout.hand_moments(self.hands_track(200), 1080, 1920, 60)
+        most = cutout.HAND_GRID[0] * cutout.HAND_GRID[1] * cutout.HAND_SHEETS
+        self.assertLessEqual(sum(len(crops) for _, crops in found), most)
+        self.assertEqual(found[0][0], 0.0)
+        self.assertGreater(found[-1][0], 19.9 * 0.9)
+
+    def test_a_hand_cell_shows_the_footage_beside_the_cut_out_at_one_moment(self):
+        """Scenario: the command of one cell. Rule: both files are read at the same time and cropped alike, the cut-out over the saturated backdrop."""
+        command = cutout.cell_command('take.mp4', 'p.webm', 1.5, (220, 220, 430, 850), 'cell.jpg')
+        graph = command[command.index('-filter_complex') + 1]
+        self.assertEqual([command[index + 1] for index, part in enumerate(command) if part == '-ss'], ['1.500', '1.500'])
+        self.assertEqual(graph.count('crop=220:220:430:850'), 2)
+        self.assertIn(f'color=c={cutout.BACKDROPS[0]}:s=220x220', graph)
+        self.assertTrue(graph.endswith('hstack=shortest=1'))
+        self.assertEqual(command[-1], 'cell.jpg')
+
+    def test_the_hand_sheets_cover_every_moment_and_say_the_times_they_hold(self):
+        """Scenario: thirty samples with both hands, every command succeeding. Rule: sixty cells make three sheets, each named with the first and the last time it shows, and the audit passes."""
+        status, saved, text, _ = self.hand_audit(lambda command: None, self.hands_track(30))
+        self.assertEqual((status, saved['unwritten']), (0, []))
+        self.assertEqual([(Path(row['sheet']).name, row['from'], row['to']) for row in saved['hand_sheets']],
+                         [('audit-hands-all-1.jpg', 0.0, 1.1), ('audit-hands-all-2.jpg', 1.2, 2.3),
+                          ('audit-hands-all-3.jpg', 2.4, 2.9)])
+        self.assertIn('audit-hands-all-3.jpg: the tracked hands from 2.4 s to 2.9 s', text)
+        self.assertNotIn('no track was given', text)
+
+    def hand_audit(self, fails, track, before=lambda folder: None):
+        """Exit status, saved report, printed text and the files left, for an audit of `track` after `before(folder)`.
+
+        The stand-in cut-out is two frames at one frame every hundred seconds, so every sample of a short track lies inside it.
+        """
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(cutout, 'EDGE_WIDTH', 12), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            before(Path(folder))
+            extra = []
+            if track is not None:
+                (Path(folder) / 'track.json').write_text(json.dumps(track))
+                extra = ['--track', str(Path(folder) / 'track.json')]
+            status = cutout.main(['audit', 'take.mp4', 'p.webm', '--out', folder, *extra],
+                                 self.audit_runner(fails, rate='1/100'))
+            saved = json.loads((Path(folder) / 'audit.json').read_text())
+            left = sorted(path.name for path in Path(folder).iterdir() if path.name != 'track.json')
+        return status, saved, out.getvalue(), left
+
+    REGION_SHEETS = ['audit-feet.jpg', 'audit-hands.jpg', 'audit-head.jpg']
+
+    def test_a_hand_cell_that_could_not_be_cut_leaves_no_hand_sheet(self):
+        """Scenario: one cell of sixty fails, with exit 1 and with exit 0 and no file. Rule: the hand sheets are whole or absent, the audit is incomplete, and the other sheets are still written."""
+        for exit_status in (1, 0):
+            with self.subTest(exit_status):
+                status, saved, text, left = self.hand_audit(
+                    lambda command: exit_status if command[-1].endswith('cell-00030.jpg') else None, self.hands_track(30))
+                self.assertEqual((status, saved['unwritten'], saved['hand_sheets']), (1, ['hand moments'], []))
+                self.assertEqual(left, [*self.REGION_SHEETS, 'audit.json'])
+                self.assertIn('the hand moments sheet could not be written', text)
+
+    def test_a_hand_sheet_that_could_not_be_laid_out_leaves_none_of_them(self):
+        """Scenario: the second of three sheets fails, after writing part of itself and without writing. Rule: no hand sheet stays, the first one included."""
+        for writes in (True, False):
+            written = self.audit_runner(lambda command: None, rate='1/100')
+
+            def run(command, **keywords):
+                if command[-1].endswith('audit-hands-all-2.jpg'):
+                    if writes:
+                        written(command, **keywords)
+                    return subprocess.CompletedProcess(command, 1 if writes else 0, b'', b'')
+                return written(command, **keywords)
+            with self.subTest(writes=writes), tempfile.TemporaryDirectory() as folder, \
+                    mock.patch.object(cutout, 'EDGE_WIDTH', 12), contextlib.redirect_stdout(io.StringIO()):
+                (Path(folder) / 'track.json').write_text(json.dumps(self.hands_track(30)))
+                status = cutout.main(['audit', 'take.mp4', 'p.webm', '--out', folder,
+                                      '--track', str(Path(folder) / 'track.json')], run)
+                saved = json.loads((Path(folder) / 'audit.json').read_text())
+                left = sorted(path.name for path in Path(folder).iterdir() if path.name != 'track.json')
+                self.assertEqual((status, saved['unwritten'], saved['hand_sheets']), (1, ['hand moments'], []))
+                self.assertEqual(left, [*self.REGION_SHEETS, 'audit.json'])
+
+    def test_hand_sheets_of_an_earlier_audit_do_not_outlive_it(self):
+        """Scenario: the folder holds five hand sheets of an earlier audit; this one has no track, then a track that makes one sheet. Rule: only the hand sheets this audit wrote are left to read."""
+        def before(folder):
+            for number in range(1, 6):
+                (folder / f'audit-hands-all-{number}.jpg').write_bytes(b'old')
+        _, saved, _, left = self.hand_audit(lambda command: None, None, before)
+        self.assertEqual((saved['hand_sheets'], left), ([], [*self.REGION_SHEETS, 'audit.json']))
+        _, saved, _, left = self.hand_audit(lambda command: None, self.hands_track(3), before)
+        self.assertEqual(left, ['audit-feet.jpg', 'audit-hands-all-1.jpg', 'audit-hands.jpg', 'audit-head.jpg', 'audit.json'])
+
+    def test_without_a_track_the_audit_says_the_hands_are_shown_at_a_few_moments_only(self):
+        """Scenario: an audit with no track file. Rule: no hand sheet is owed, the audit can pass, and the report says what a track would add."""
+        status, saved, text, _ = self.hand_audit(lambda command: None, None)
+        self.assertEqual((status, saved['hand_sheets'], saved['unwritten'], saved['tracked']), (0, [], [], False))
+        self.assertIn('no track was given', text)
+
+    def test_a_track_that_never_holds_a_hand_owes_no_hand_sheet(self):
+        """Scenario: a track with a head in every sample and no hand. Rule: nothing to show is not a sheet that failed, and the note about a missing track is not printed."""
+        track = {'frames': [{'t': index / 10, 'joints': {'head_joint': [0.5, 0.2]}} for index in range(5)]}
+        status, saved, text, left = self.hand_audit(lambda command: None, track)
+        self.assertEqual((status, saved['hand_sheets'], saved['unwritten']), (0, [], []))
+        self.assertEqual(left, [*self.REGION_SHEETS, 'audit.json'])
+        self.assertNotIn('no track was given', text)
 
     def test_a_clean_cut_out_with_every_sheet_written_passes(self):
         """Scenario: the numbers pass and the sheets exist. Exit 0, each sheet named once."""

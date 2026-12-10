@@ -38,8 +38,12 @@ model draws a steady shape but fills the gaps between fingers; its person
 model draws detail but leaves haze around a moving foot and its shadow; and
 colour, read against the background beside each pixel, settles what the two
 disagree on. Around each hand colour decides every pixel, which is what opens
-the gaps between fingers. The pixels along the outline take the colour of the
-body beside them, so the old background leaves no fringe.
+the gaps between fingers; a finger blurred by its own movement is drawn as the
+share of body its colour holds, in the body's colour, and not as a hard edge
+with the old background on it. A patch of the background's colour that an arm
+closes in, such as the sky inside a bent elbow, is opened even when both
+models fill it. The pixels along the outline take the colour of the body
+beside them, so the old background leaves no fringe.
 
 | Option | Use |
 | --- | --- |
@@ -72,6 +76,16 @@ the footage, the cut-out over a saturated blue, the cut-out over near-white,
 magnified. Without `--track` the sheets show fixed thirds of the frame, which
 miss a hand that moves; pass the track file. A moment the track lost a part
 in, or one hand or foot of the two, also shows that part's fixed third.
+
+With `--track` the audit also writes `audit-hands-all-1.jpg` and on: the
+hands the track holds, at moments spread evenly over the whole clip, each
+cell the footage beside the cut-out over the blue. A hand is wrong for a
+frame or two and right in the rest, which the few rows of `audit-hands.jpg`
+miss, so these sheets are read in full. The report names each one with the
+seconds it covers, which is where to look in the footage. They are written
+together or not at all: a cell that could not be cut leaves the audit
+incomplete. Without a track the report says the hands were shown at a few
+moments only.
 
 Read each row against the footage beside it:
 

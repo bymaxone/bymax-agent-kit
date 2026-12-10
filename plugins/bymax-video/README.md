@@ -92,7 +92,7 @@ Python 3, standard library only, in `scripts/`, and Swift programs that
 | `video-words.py` | times every spoken word with `whisper-cli` |
 | `video-captions.py` | writes the captions scene from the word timings |
 | `video-audio.py` | mixes voice, music and effects; joins a mix onto a render; cleans a recorded voice and measures its room noise |
-| `video-cutout.py` | keys a subject off green to a WebM with alpha; finds foot landings; on macOS cuts a person or an object out of ordinary footage, tracks the body, and audits any cut-out (haze, flicker, old background kept, and magnified sheets of head, hands and feet) |
+| `video-cutout.py` | keys a subject off green to a WebM with alpha; finds foot landings; on macOS cuts a person or an object out of ordinary footage, tracks the body, and audits any cut-out (haze, flicker, old background kept, magnified sheets of head, hands and feet, and with a track the hands through the clip) |
 | `video-matte.swift`, `video-track.swift` | the cut-out and the body tracking themselves, run by `video-cutout.py` |
 | `video-shots.py` | finds the cuts and on-screen changes of a reference video, with a frame per shot |
 | `video-trends.py` | ranks a research sample and says in numbers why each video stands out |
