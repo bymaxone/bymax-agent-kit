@@ -27,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **`bymax-video` 1.3.0 and `bymax-codex` 1.35.0 keep what a brand repeats from film to film, and check a layout and a spoken list before a film is rendered** — five things a person had to send a delivered reel back for are now defaults or checks:
+- **`bymax-video` 1.3.0 and `bymax-codex` 1.35.0 keep what a brand repeats from film to film, and check a layout and a spoken list before a film is rendered** — what a person had to send a delivered reel back for is now a default or a check:
   - **Standing marks.** The house style gains the brand mark at the top of the clear band and the progress bar under it (`starter/compositions/marks.html`), with the layouts' boxes for a film that carries them. The brand kit gains `wordmark`, `top_mark` and `end_card.mascot`; intake reads the brand's last two films and writes what they share into the kit after one question, so the next film follows it without asking.
   - **`video-layout.py`.** `box` measures the visible part of a cut-out over every frame, `fit` places it in a lane of the frame, and `check` reads the film's `layout.json` and refuses a scene in which two things of different kinds overlap, something sits within 40 px of a standing mark at its widest tilt or within 12 px of a subject, or a mark sits above the clear band. `data-layout-ignore` is for the backdrop and decoration only.
   - **A list on screen is spoken whole.** A beat's `list` names each item shown and the word spoken for it; `video-script.py check` refuses an item the voice never names.
