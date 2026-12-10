@@ -14,7 +14,8 @@ The layout file: `{"band": [top, bottom], "scenes": [{"name", "boxes": [{"name",
 "box": [left, top, width, height], "rotate": degrees}]}]}`. A kind is `chrome` (what stays
 through the film: the brand mark, the progress bar), `panel` (a card, a phone frame, a
 title), `subject` (a mascot, a person, as the visible box `fit` printed) or `captions`.
-`rotate` is the widest tilt the element reaches while it moves.
+`rotate` is the widest tilt the element reaches while it moves, measured from upright:
+the check covers every angle on the way there.
 
 Usage: video-layout.py box <clip-or-image>
        video-layout.py fit --size WxH --box x1,y1,x2,y2 --lane top,bottom --centre-x X [--max-width W]
@@ -87,11 +88,12 @@ def fit(size, box, lane, centre_x, max_width=None):
 
 
 def bounds(item):
-    """The upright box an element covers, grown by the tilt it reaches."""
+    """The upright box an element covers at every angle between upright and the tilt it reaches."""
     left, top, width, height = item['box']
-    angle = math.radians(abs(item.get('rotate', 0)))
-    across, up = abs(math.cos(angle)), abs(math.sin(angle))
-    wide, tall = width * across + height * up, width * up + height * across
+    angle, reach = math.radians(abs(item.get('rotate', 0))), math.hypot(width, height)
+    across, up = math.cos(angle), math.sin(angle)
+    wide = reach if angle >= math.atan2(height, width) else width * across + height * up
+    tall = reach if angle >= math.atan2(width, height) else width * up + height * across
     cx, cy = left + width / 2, top + height / 2
     return (cx - wide / 2, cy - tall / 2, cx + wide / 2, cy + tall / 2)
 

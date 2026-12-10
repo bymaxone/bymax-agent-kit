@@ -6,6 +6,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import math
 from pathlib import Path
 import shutil
 import subprocess
@@ -146,6 +147,23 @@ class LayoutCheckTests(unittest.TestCase):
         self.assertTrue(layout.check(upright)['ok'])
         self.assertFalse(layout.check(tilted)['ok'])
 
+    def test_a_turn_is_measured_over_every_angle_it_passes(self):
+        """Scenario: a panel 69 px under the bar that turns by 180 degrees, then by 85. Rule: the widest reach on the way counts, not the last angle."""
+        bar = item('progress', 'chrome', [120, 362, 840, 9])
+        found = layout.check(film(bar, item('panel', 'panel', [70, 440, 940, 200], rotate=180)))
+        self.assertEqual(found['failures'], ['week: progress and panel overlap by 312 px'])
+        reach = math.hypot(940, 200)
+        for turn in (85, 90, 180, 270, -180):
+            left, top, right, bottom = layout.bounds(item('panel', 'panel', [70, 440, 940, 200], rotate=turn))
+            self.assertAlmostEqual(right - left, reach, msg=turn)
+            self.assertAlmostEqual(bottom - top, reach, msg=turn)
+
+    def test_a_small_tilt_is_not_measured_as_a_full_turn(self):
+        """Scenario: a panel tilted by 8 degrees. Rule: a tilt short of the widest reach is measured at that tilt, so a layout with room still passes."""
+        left, top, right, bottom = layout.bounds(item('panel', 'panel', [70, 440, 940, 200], rotate=8))
+        self.assertAlmostEqual(bottom - top, 940 * math.sin(math.radians(8)) + 200 * math.cos(math.radians(8)))
+        self.assertLess(right - left, math.hypot(940, 200))
+
     def test_a_mark_above_the_clear_band_fails(self):
         """Scenario: the progress bar at 222 px on Reels. Rule: what stays through the film sits inside the band."""
         found = layout.check(film(item('progress', 'chrome', [120, 222, 840, 9])))
@@ -187,7 +205,7 @@ class LayoutCheckTests(unittest.TestCase):
         """Scenario: a panel over the mascot with rotate 180, then with a negative size, then a tilt as text. Rule: none passes."""
         cat = {'name': 'cat', 'kind': 'subject', 'box': [300, 600, 100, 100]}
         turned = layout.check(film({'name': 'card', 'kind': 'panel', 'box': [70, 412, 940, 560], 'rotate': 180}, cat))
-        self.assertEqual(turned['failures'], ['week: card and cat overlap by 288 px'])
+        self.assertEqual(turned['failures'], ['week: card and cat overlap by 407 px'])
         for card in ({'name': 'card', 'kind': 'panel', 'box': [1010, 972, -940, -560]},
                      {'name': 'card', 'kind': 'panel', 'box': [70, 412, 940, 560], 'rotate': '8'}):
             self.assertFalse(layout.check(film(card, cat))['ok'], card)
