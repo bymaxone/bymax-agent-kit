@@ -993,7 +993,7 @@ class PersonCutoutTests(unittest.TestCase):
         self.assertEqual([(Path(row['sheet']).name, row['from'], row['to']) for row in saved['hand_sheets']],
                          [('audit-hands-all-1.jpg', 0.0, 1.1), ('audit-hands-all-2.jpg', 1.2, 2.3),
                           ('audit-hands-all-3.jpg', 2.4, 2.9)])
-        self.assertIn('audit-hands-all-3.jpg: every tracked hand from 2.4 s to 2.9 s', text)
+        self.assertIn('audit-hands-all-3.jpg: the tracked hands from 2.4 s to 2.9 s', text)
         self.assertNotIn('no track was given', text)
 
     def hand_audit(self, fails, track, before=lambda folder: None):

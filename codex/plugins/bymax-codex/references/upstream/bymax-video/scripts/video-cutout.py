@@ -17,8 +17,8 @@ frame to the next, and fails when either is above its limit. `audit` adds the th
 defect, old background left inside the cut-out (between fingers, inside a bent arm,
 along the outline), and writes magnified sheets of the head, the hands and the feet
 over two backdrops, which have to be looked at: no number sees a missing finger. With a
-track file it also writes every tracked hand through the clip, a few dozen moments to a
-sheet, because a hand is wrong for a frame or two and right in the rest. `track` reads the body joints,
+track file it also writes the tracked hands through the clip,
+because a hand is wrong for a frame or two and right in the rest. `track` reads the body joints,
 the face box and the index fingertips of that person, so a scene can draw on them or
 move a graphic with them; `--scene WxH` prints the compact pixel form a scene pastes.
 
@@ -260,7 +260,7 @@ def stack_command(rows, out):
 
 
 def hand_moments(track, width, height, last):
-    """The moments to show every tracked hand at: their time and a square crop around each hand.
+    """The moments to show the tracked hands at: their time and a square crop around each hand.
 
     A moment is a sample of the track that holds a hand and is no later than `last`, the
     time of the cut-out's last frame. More moments than the sheets can show are thinned
@@ -298,7 +298,7 @@ def tile_command(cells, out):
 
 
 def hand_sheets(footage, cutout, work, folder, track, width, height, last, runner):
-    """Write every tracked hand at every kept moment; the sheets with the times each covers, and whether all were written.
+    """Write the tracked hands at every kept moment; the sheets with the times each covers, and whether all were written.
 
     The sheets enter the audit folder together or not at all: one cell that could not
     be cut, or one sheet that could not be laid out, leaves none of them.
@@ -385,7 +385,7 @@ def audit_lines(found):
     lines.append('the numbers pass' if found['ok'] else
                  'the numbers fail: cut it again another way before it goes into a film')
     lines += [f'look at {sheet}' for sheet in found.get('sheets', [])]
-    lines += [f"look at {row['sheet']}: every tracked hand from {row['from']:.1f} s to {row['to']:.1f} s"
+    lines += [f"look at {row['sheet']}: the tracked hands from {row['from']:.1f} s to {row['to']:.1f} s"
               for row in found.get('hand_sheets', [])]
     if found.get('tracked') is False:
         lines.append('no track was given: the hands are shown at a few moments only; pass --track to see every moment')
