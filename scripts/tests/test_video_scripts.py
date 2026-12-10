@@ -617,6 +617,16 @@ class EffectTemplateTests(unittest.TestCase):
                     self.assertNotIn(banned, text)
                 self.assertIsNone(re.search(r'(?m)^\s*animation(?:-name)?\s*:', text))
 
+    def test_a_template_reads_only_the_colours_the_starter_or_the_scene_sets(self):
+        """Scenario: every `var(--name)` a stored scene reads, against the starter's root and the scene's own rules. Rule: a name nothing sets draws nothing, so a stored scene reads none."""
+        named = re.compile(r'"?(--[a-z0-9-]+)"?\s*:')
+        root = set(named.findall((self.TEMPLATES[0].parent.parent / 'index.html').read_text()))
+        self.assertTrue(root)
+        for path in self.TEMPLATES:
+            text = path.read_text()
+            with self.subTest(path.name):
+                self.assertEqual(set(re.findall(r'var\((--[a-z0-9-]+)', text)) - root - set(named.findall(text)), set())
+
     def test_a_template_leaves_showing_and_hiding_to_the_engine(self):
         """Rule 2 of the scene contract: `display` and `visibility` are never tweened."""
         for path in self.TEMPLATES:
@@ -1805,6 +1815,16 @@ class ScriptCheckTests(unittest.TestCase):
                 self.assertFalse(found['ok'])
                 self.assertEqual(len(found['failures']), 1)
                 self.assertIn(said, found['failures'][0])
+
+    def test_a_format_that_is_not_text_fails_as_an_unknown_one(self):
+        """Scenario: a format that is a list, an object, a number and nothing, in the check and in the command. Rule: a format of the wrong type is refused by name like an unknown one, never a crash."""
+        for form in (['ugc'], {'ugc': 1}, 7, None):
+            script = {'format': form, 'rate': 2.5, 'beats': [beat('hook', 'Start here.')]}
+            with self.subTest(form=form):
+                self.assertEqual(screenplay.check(script)['failures'], ['format must be one of reel, ugc, vsl'])
+                status, out, _ = self.run_main(json.dumps(script))
+                self.assertEqual(status, 1)
+                self.assertIn('format must be one of reel, ugc, vsl', out)
 
     def test_fields_of_another_type_fail_as_empty_ones(self):
         """Scenario: a kind that is a list, spoken words that are a number, a claim whose words and source are not text. Rule: a field of the wrong type reads as empty and is reported, never a crash."""

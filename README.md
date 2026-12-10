@@ -649,7 +649,7 @@ bymax-agent-kit/
 │   ├── bymax-pm/                       ← engineering PM for multi-agent development + the portfolio layer above it
 │   ├── bymax-qa/                       ← whole-system QA + security audit (3 agents, 19 refs) + persona usability QA (7 refs, 3 helpers) + Cloudflare's security-audit skill (unchanged, MIT) + 20 Anthropic-Cybersecurity-Skills playbooks (unchanged, Apache-2.0)
 │   ├── bymax-report/                   ← weekly standup report from git, gh and your sessions
-│   ├── bymax-video/                    ← short-video production: director, compose, edit, voice, generate, effects, reference, trends (10 helpers, a starter)
+│   ├── bymax-video/                    ← short-video production: director, script, compose, edit, voice, generate, effects, reference, trends (13 helpers, a starter)
 │   └── bymax-all/                      ← reference index (no auto-install in Claude Code)
 │
 ├── codex/                              ← the CODEX marketplace root — register THIS, not the repo root

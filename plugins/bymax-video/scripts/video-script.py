@@ -104,7 +104,7 @@ def check(script):
     """The whole report: the timed beats, what fails and what a person should look at again."""
     form, rate = script.get('format'), script.get('rate')
     beats = script.get('beats', [])
-    if form not in REQUIRED:
+    if not isinstance(form, str) or form not in REQUIRED:
         return {'ok': False, 'failures': [f'format must be one of {", ".join(REQUIRED)}'], 'warnings': [], 'beats': []}
     if not isinstance(rate, (int, float)) or isinstance(rate, bool) or not 0.5 <= rate <= 6:
         return {'ok': False, 'failures': ['rate must be the spoken words a second, between 0.5 and 6'],
