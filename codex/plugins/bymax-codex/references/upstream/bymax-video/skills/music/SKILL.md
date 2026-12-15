@@ -63,8 +63,8 @@ beat was found (a pad, a drone, a piano rubato): fit by length and fade only.
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-music.py" fit <film>/audio/source-music.mp3 <film>/audio/beats.json --duration 35.4 --out <film>/audio/music.wav
 ```
 
-- A track longer than the film starts on the bar that makes the film end
-  closest to the end of a bar, so the music resolves instead of stopping.
+- A track longer than the film starts on the bar, or at the opening, that
+  makes the film end closest to the end of a bar, so the music resolves instead of stopping.
   Say which bar it starts on; offer the opening instead when the track's
   intro matters.
 - A shorter track plays up to its last bar start, then repeats from its first

@@ -71,7 +71,7 @@ class ClipCandidateTests(unittest.TestCase):
         self.assertTrue(any('ENTÃO' in reason for reason in ranked[1]['reasons']))
 
     def test_a_long_pause_inside_a_run_lowers_its_score(self):
-        """Scenario: the same words, one run with a 1.6 s pause. Rule: a pause past 0.8 s costs points."""
+        """Scenario: the same words, one run with a 1.65 s pause. Rule: a pause past 0.8 s costs points."""
         calm = sentence(0, ['A', 'B', 'C'])
         stalled = [dict(w) for w in calm]
         for word in stalled[2:]:
@@ -224,13 +224,13 @@ class LessonChapterTests(unittest.TestCase):
 
 
 class LessonSubtitleTests(unittest.TestCase):
-    """`srt-check` refuses a cue too long or too brief to read, and rewraps lines that fit in two."""
+    """`srt-check` refuses a cue too long to read, and rewraps lines that fit in two."""
 
     SRT = ('1\n00:00:00,000 --> 00:00:03,000\nthis is a single line that is much longer than forty-two characters\n\n'
            '2\n00:00:02,500 --> 00:00:11,000\ntoo long\n')
 
     def test_a_long_line_is_rewrapped_and_a_bad_timing_is_still_refused(self):
-        """Scenario: a 68-character line and a cue of 8.5 s that overlaps. Rule: the line is fixed, the timing is not."""
+        """Scenario: a 67-character line and a cue of 8.5 s that overlaps. Rule: the line is fixed, the timing is not."""
         cues = lesson.rewrapped(lesson.parse_srt(self.SRT), 42)
         self.assertEqual(len(cues[0]['lines']), 2)
         problems = lesson.srt_problems(cues, 42)

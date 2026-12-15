@@ -144,7 +144,7 @@ def shortlist(words, shortest=20.0, longest=60.0, top=10):
 
 
 def approved(clips):
-    """The approved list, refused whole when an entry has no id, a repeated id or no length."""
+    """The reasons to refuse the approved list whole; empty when every entry is safe to cut."""
     seen = set()
     problems = []
     for clip in clips:

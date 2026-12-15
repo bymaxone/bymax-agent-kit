@@ -122,7 +122,7 @@ Tell the user, as a short checklist written for their setup:
 
 ## Finish
 
-1. Clean and level the voice (`/bymax-video:voice`, `noise`, then `mix`
+1. Clean and level the voice (`/bymax-video:voice`, "A recording instead of narration", then `mix`
    with the voice alone), normalised to −14 LUFS, and join the mix onto the
    picture.
 2. A title card or an end card, when the course has one, is made by

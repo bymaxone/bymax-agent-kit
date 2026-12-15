@@ -72,8 +72,7 @@ keeps a look from reading as a filter.
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-color.py" match <shot.mp4> --reference <hero.mp4> --out <film>/edit/shot-matched.mp4
 ```
 
-Moves exposure, saturation and cast toward the reference shot, within
-bounds. Pick the best-lit shot as the reference and match the rest to it.
+Moves exposure, saturation and cast toward the reference shot. Pick the best-lit shot as the reference and match the rest to it.
 
 ## Stabilize
 

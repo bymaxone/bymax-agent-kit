@@ -1,6 +1,6 @@
-"""Gate layer: the music helper reads a beat only where there is one, fits a track so it ends on a bar or
+"""Gate layer: the music helper calls a beat clear only where there is one, fits a track so it ends on a bar or
 repeats bar-exact, and never snaps a cut into a spoken word; the effects helper thins a crowded cue sheet and
-flags a loud cue over speech; the transitions helper bounds every value and refuses a J or L cut without
+flags a loud cue over speech; the transitions helper bounds every value and refuses a J cut without
 handles; the colour helper names the cast it measures and refuses a strength or a LUT out of bounds.
 """
 import contextlib
@@ -58,7 +58,7 @@ def quiet(function, *args, **kwargs):
 
 
 class MusicBeatTests(unittest.TestCase):
-    """`beats` reads the tempo, the beats and the bar starts of a track with a beat, and nothing from one without."""
+    """`beats` reads the tempo, the beats and the bar starts of a track with a beat, and no clear beat from one without."""
 
     def test_a_click_track_reads_its_tempo_and_bar_starts(self):
         """Scenario: clicks at 120 BPM, the first of four louder. Rule: the tempo is read within 1 BPM, the beat is
@@ -332,8 +332,8 @@ class TransitionTests(unittest.TestCase):
         self.assertEqual(plan['sound'][1][0], 30.5)
 
     def test_a_j_cut_without_handles_is_refused(self):
-        """Scenario: a J cut whose B take starts at the very start of the source. Rule: there is no earlier sound to
-        borrow, so it is refused."""
+        """Scenario: a J cut whose B take starts 0.2 s into the source. Rule: there is not enough earlier sound
+        to borrow, so it is refused."""
         with self.assertRaises(ValueError):
             transitions.split_plan((10, 14), (0.2, 4), -0.6, 60)
 
@@ -361,7 +361,7 @@ class TransitionTests(unittest.TestCase):
 
 
 class ColorTests(unittest.TestCase):
-    """The colour helper measures before it judges, names the cast it measured, and keeps every value bounded."""
+    """The colour helper measures before it judges and names the cast it measured."""
 
     NEUTRAL = {'YAVG': 120.0, 'YLOW': 30.0, 'YHIGH': 200.0, 'UAVG': 128.0, 'VAVG': 128.0, 'SATAVG': 50.0}
 
@@ -411,8 +411,8 @@ class ColorTests(unittest.TestCase):
             color.look_command('v', 'brand.png', 0.8, 'o')
 
     def test_a_match_stays_within_its_limits(self):
-        """Scenario: a shot four times as saturated and far darker than its reference. Rule: the saturation factor
-        stops at 0.5 and the brightness shift at 0.3, so one bad reference cannot wreck a shot."""
+        """Scenario: a shot five times as saturated and far darker than its reference. Rule: the saturation factor
+        stops at 0.5 and the brightness shift at 0.3."""
         shot = dict(self.NEUTRAL, YAVG=10.0, SATAVG=200.0)
         reference = dict(self.NEUTRAL, YAVG=250.0, SATAVG=40.0)
         graph = color.match_filter(shot, reference)

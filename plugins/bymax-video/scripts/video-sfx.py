@@ -82,7 +82,7 @@ def place(cues, words=None, gap=0.8, duration=None, folder='sfx', lengths=None):
     `lengths` maps a kind to the measured length of its file, so a sound made at another
     length or replaced by a library sound still lands on its cue; a kind missing from it
     takes its default length. Raises ValueError for a cue with an unknown kind or a time
-    that is not a positive number.
+    that is negative or not a number.
     """
     kept, refused, last, last_kind = [], [], None, None
     for cue in sorted(cues, key=lambda c: c.get('at', 0) if isinstance(c, dict) else 0):
