@@ -436,8 +436,8 @@ class TransitionTests(unittest.TestCase):
 
     def test_a_probe_without_a_readable_picture_is_refused_as_unreadable(self):
         """Scenario: ffprobe lists only a sound stream, a picture whose rate is 0/0, and a picture with no length
-        anywhere. Rule: each is refused with ValueError, and a mode given a file with no picture exits 2 saying it
-        cannot read it, never with a traceback."""
+        anywhere. Rule: each is refused with ValueError, and a mode given a file with no picture exits 2,
+        never with a traceback."""
         sound_only = {'streams': [{'codec_type': 'audio', 'duration': '3.0'}], 'format': {'duration': '3.0'}}
         no_rate = {'streams': [{'codec_type': 'video', 'width': 320, 'height': 240, 'r_frame_rate': '0/0',
                                 'duration': '1.0'}], 'format': {'duration': '1.0'}}
