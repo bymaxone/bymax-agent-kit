@@ -460,6 +460,22 @@ class TransitionTests(unittest.TestCase):
             self.assertAlmostEqual(lengths['audio'], lengths['video'], delta=0.1)
 
     @unittest.skipUnless(HAS_FFMPEG, 'ffmpeg is not installed')
+    def test_a_join_keeps_the_second_sound_on_its_picture_when_the_first_sound_ends_early(self):
+        """Scenario: shot A has 3 s of picture and 2 s of sound, shot B 3 s of each, joined by a 0.4 s dissolve.
+        Rule: A's sound is padded to its picture, so the result's sound is as long as its picture and B's sound
+        starts with B's picture."""
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            a = render(folder / 'a.mp4', 'testsrc=s=320x240:r=30:d=3', 'sine=d=2')
+            b = render(folder / 'b.mp4', 'testsrc2=s=320x240:r=30:d=3', 'sine=f=600:d=3')
+            out = folder / 'j.mp4'
+            self.assertEqual(quiet(transitions.main, ['join', str(a), str(b), '--kind', 'dissolve', '--length', '0.4',
+                                                      '--out', str(out)]), 0)
+            lengths = stream_lengths(out)
+            self.assertAlmostEqual(lengths['video'], 5.6, delta=0.1)
+            self.assertAlmostEqual(lengths['audio'], lengths['video'], delta=0.1)
+
+    @unittest.skipUnless(HAS_FFMPEG, 'ffmpeg is not installed')
     def test_shots_without_sound_join_and_ramp(self):
         """Scenario: two silent shots, then a silent shot beside one with sound, then a ramp on a silent shot.
         Rule: each renders, since a composed scene or a cut-out has no sound track, and the joins keep both pictures."""
