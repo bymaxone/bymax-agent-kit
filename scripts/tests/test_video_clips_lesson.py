@@ -106,7 +106,7 @@ class ClipCandidateTests(unittest.TestCase):
 
     def test_a_comma_inside_a_sentence_never_starts_or_ends_a_clip(self):
         """Scenario: word timings written by the words helper for a sentence broken by commas, repeated, read
-        with bounds that fit one sentence and with bounds only a part of a sentence fits.
+        with bounds that fit one sentence and with bounds no run of whole sentences fits.
         Rule: every candidate starts on the first word of a sentence and ends on a word that closes a sentence,
         never on a word a comma follows, while `sentence_end` still marks the comma."""
         said = 'Hoje, eu vou mostrar três coisas que mudaram meu app, e você vai usar todas.'.split()
