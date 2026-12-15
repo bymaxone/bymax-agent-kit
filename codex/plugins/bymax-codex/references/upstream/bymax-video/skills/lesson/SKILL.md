@@ -124,7 +124,7 @@ Tell the user, as a short checklist written for their setup:
 
 1. Clean and level the voice (`/bymax-video:voice`, "A recording instead of narration", then `mix`
    with the voice alone), normalised to −14 LUFS, and join the mix onto the
-   picture.
+   picture as `<lesson>/final.mp4`.
 2. A title card or an end card, when the course has one, is made by
    `/bymax-video:compose` at 1920×1080.
 3. Chapters, from the times of the finished file:
@@ -140,6 +140,7 @@ Tell the user, as a short checklist written for their setup:
    spoken language, then checked:
 
    ```bash
+   ffmpeg -y -v error -i <lesson>/final.mp4 -vn -ar 16000 -ac 1 <lesson>/final-16k.wav
    whisper-cli -m <ggml model> -l <code> -f <lesson>/final-16k.wav -osrt -of <lesson>/<slug>
    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-lesson.py" srt-check <lesson>/<slug>.srt --fix <lesson>/<slug>.srt --chars 42
    ```

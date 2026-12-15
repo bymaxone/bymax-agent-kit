@@ -5,7 +5,9 @@ Layer: plugin helper script of /bymax-video:voice (word timings).
 whisper-cli is asked for one token per segment; this script joins the tokens of a
 word, spreads words the model stacked on one instant, keeps the starts in order,
 applies a spelling table and
-writes `[{"text", "start", "end", "sentence_end"}]` in seconds. The spelling table
+writes `[{"text", "start", "end", "sentence_end", "stop"}]` in seconds: `sentence_end` marks
+any pause in punctuation, a comma included, where a caption may break, and `stop` only a
+full stop, a question or an exclamation, where a sentence ends. The spelling table
 maps what the model hears to what the caption shows, for a brand name spoken in
 another language.
 
@@ -24,6 +26,7 @@ STACKED = 0.06
 SHORTEST = 0.12
 APART = 0.05
 CLOSERS = '.?!:,'
+STOPS = '.?!'
 
 
 def join_tokens(segments):
@@ -88,6 +91,7 @@ def finish(words, fixes, offset):
             'start': round(word['start'] + offset, 3),
             'end': round(word['end'] + offset, 3),
             'sentence_end': word['raw'][-1] in CLOSERS,
+            'stop': word['raw'][-1] in STOPS,
         })
     return result
 

@@ -84,20 +84,22 @@ def place(cues, words=None, gap=0.8, duration=None, folder='sfx', lengths=None):
     takes its default length. Raises ValueError for a cue with an unknown kind or a time
     that is negative or not a number.
     """
-    kept, refused, last, last_kind = [], [], None, None
-    for cue in sorted(cues, key=lambda c: c.get('at', 0) if isinstance(c, dict) else 0):
+    for cue in cues:
         if not isinstance(cue, dict) or cue.get('kind') not in KINDS:
             raise ValueError(f'a cue needs a kind among {", ".join(KINDS)}: {cue!r}')
         at = cue.get('at')
-        if not isinstance(at, (int, float)) or at < 0:
+        if not isinstance(at, (int, float)) or isinstance(at, bool) or at < 0:
             raise ValueError(f'a cue needs a time in seconds: {cue!r}')
+    kept, refused, last, last_kind = [], [], None, None
+    for cue in sorted(cues, key=lambda c: c['at']):
+        at = cue['at']
         length, anchor, level, loud = KINDS[cue['kind']]
         length = (lengths or {}).get(cue['kind'], length)
         start = max(at - anchor * length, 0.0)
         if duration is not None and start + length > duration:
             refused.append({**cue, 'why': 'it would run past the end of the film'})
             continue
-        lands_riser = last_kind == 'riser' and cue['kind'] == 'hit' and abs(at - last) <= 0.05
+        lands_riser = {last_kind, cue['kind']} == {'riser', 'hit'} and abs(at - last) <= 0.05
         if last is not None and at - last < gap and not lands_riser:
             refused.append({**cue, 'why': f'less than {gap} s after the cue before it'})
             continue

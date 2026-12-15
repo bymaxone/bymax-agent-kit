@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`bymax-video` 1.4.1 and `bymax-codex` 1.36.1 cut clips on whole sentences, and join, ramp and grade shots the way the skills say**:
+  - **A clip starts and ends on a sentence, not on a comma.** `video-words.py` writes `stop`, true only after `.`, `?` or `!`, beside `sentence_end`, which captions keep breaking on; `video-clips.py` splits sentences on `stop`.
+  - **`join` times the transition on the picture.** A shot whose sound ran past its picture put the transition after the last frame, so the second shot never appeared; the length is now the picture's and each sound is cut or padded to it.
+  - **`join` and `ramp` take a shot without sound** (a composed scene, a cut-out) by laying silence under it; `split` refuses one before ffmpeg runs.
+  - **`color` writes yuv420p in every mode**; `correct` wrote a High 4:4:4 file phones do not decode. A refused `stabilize` value leaves no temporary folder.
+  - **`beats` writes the track's length even without a beat**, so the music skill's "fit by length" step runs.
+  - **`place` keeps a hit and a riser on one cue in either order**, and a time that is not a number is refused in `place`, the clips list, the lesson plan, the zoom list and the chapter list instead of raising.
+  - **The lesson skill names `final.mp4` and makes the 16 kHz file whisper reads.**
+
 - **`bymax-video` 1.1.1 and `bymax-codex` 1.33.1 cut a moving hand cleaner and show the hands of a cut-out through the clip** — `video-cutout.py person` draws a finger blurred by its own movement as the share of body its colour holds, in the body's colour, where it used to keep a hard edge with the old background on it; it looks for the hand a forearm around a wrist the pose misplaced, and it opens a patch of background that an arm closes in (the sky inside a bent elbow) even when both models fill it. `video-cutout.py audit --track` writes, beside the head, hands and feet sheets, the tracked hands at moments spread over the whole clip (`audit-hands-all-<n>.jpg`, each named in the report with the seconds it covers): a hand is wrong for a frame or two, which a few sampled rows miss. Those sheets are written together or not at all, and an audit that could not write them is incomplete.
 
 - **`bymax-quality` 1.35.3 and `bymax-codex` 1.31.3 name the line-continuation limit of the Claude push guard, and the push tests stop leaving processes behind** — `git \<newline>push origin HEAD:f` and `git pu\<newline>sh origin HEAD:f` are not read as a push by the adapter, which is an early reporter; the pre-push hook refuses a push spelled that way, and real-push rows hold that, so the limit is documented in the review protocol instead of discovered. The test helper that runs a push spelling through `bash -c` now runs it in its own process group and kills the group on a timeout and on return: `subprocess.run(timeout=)` kills only the shell, and a spelling that never ends (`echo x | until false; do sh; done`) had kept running for hours.

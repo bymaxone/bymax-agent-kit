@@ -37,6 +37,9 @@ CONTRAST = (110.0, 210.0)
 CAST = 6.0
 SATURATION = (25.0, 75.0)
 KEYS = ('YAVG', 'YLOW', 'YHIGH', 'UAVG', 'VAVG', 'SATAVG')
+# 4:2:0 is the chroma layout phones and browsers decode; a filter working in RGB would
+# otherwise hand libx264 a 4:4:4 picture and get a High 4:4:4 file back.
+ENCODE = ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '17']
 
 
 def stats_command(video, samples=2):
@@ -88,8 +91,7 @@ def correct_command(video, strength, out):
     if not 0.1 <= strength <= 1.0:
         raise ValueError('the correction strength must be between 0.1 and 1.0')
     graph = f'normalize=blackpt=black:whitept=white:smoothing=24:independence=0.6:strength={strength}'
-    return ['ffmpeg', '-v', 'error', '-y', '-i', str(video), '-vf', graph, '-c:v', 'libx264', '-crf', '17',
-            '-c:a', 'copy', str(out)]
+    return ['ffmpeg', '-v', 'error', '-y', '-i', str(video), '-vf', graph, *ENCODE, '-c:a', 'copy', str(out)]
 
 
 def look_command(video, lut, strength, out):
@@ -102,7 +104,7 @@ def look_command(video, lut, strength, out):
     graph = (f"[0:v]split[a][b];[b]lut3d=file='{escaped}'[c];"
              f"[a][c]blend=all_expr='A*(1-{strength})+B*{strength}'[v]")
     return ['ffmpeg', '-v', 'error', '-y', '-i', str(video), '-filter_complex', graph, '-map', '[v]',
-            '-map', '0:a?', '-c:v', 'libx264', '-crf', '17', '-c:a', 'copy', str(out)]
+            '-map', '0:a?', *ENCODE, '-c:a', 'copy', str(out)]
 
 
 def match_filter(found, reference):
@@ -125,7 +127,7 @@ def stabilize_commands(video, smoothing, zoom, out, transforms):
               f'vidstabdetect=shakiness=6:accuracy=15:result={transforms}', '-f', 'null', '-']
     apply = ['ffmpeg', '-v', 'error', '-y', '-i', str(video), '-vf',
              f'vidstabtransform=input={transforms}:smoothing={smoothing}:zoom={zoom}:optzoom=0,unsharp=5:5:0.6',
-             '-c:v', 'libx264', '-crf', '17', '-c:a', 'copy', str(out)]
+             *ENCODE, '-c:a', 'copy', str(out)]
     return [detect, apply]
 
 
@@ -195,8 +197,10 @@ def main(argv=None, runner=subprocess.run):
             if found is None or reference is None:
                 return 2
             commands = [['ffmpeg', '-v', 'error', '-y', '-i', str(args.video), '-vf', match_filter(found, reference),
-                         '-c:v', 'libx264', '-crf', '17', '-c:a', 'copy', str(args.out)]]
+                         *ENCODE, '-c:a', 'copy', str(args.out)]]
         else:
+            # Checked before the folder exists, so a refused value leaves nothing behind.
+            stabilize_commands(args.video, args.smoothing, args.zoom, args.out, 'unused.trf')
             transforms = str(pathlib.Path(tempfile.mkdtemp(prefix='vidstab-')) / 'transforms.trf')
             commands = stabilize_commands(args.video, args.smoothing, args.zoom, args.out, transforms)
     except ValueError as error:

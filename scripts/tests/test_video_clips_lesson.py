@@ -28,6 +28,7 @@ def module(name):
 
 clips = module('video-clips')
 lesson = module('video-lesson')
+words_helper = module('video-words')
 
 
 def sentence(start, texts, step=0.35, last='.'):
@@ -103,6 +104,28 @@ class ClipCandidateTests(unittest.TestCase):
             status = quiet(clips.main, ['candidates', str(source), '--out', str(Path(folder) / 'c.json'), '--min', '20'])
         self.assertEqual(status, 1)
 
+    def test_a_comma_inside_a_sentence_never_starts_or_ends_a_clip(self):
+        """Scenario: word timings written by the words helper for a sentence broken by commas, said six times, read
+        with bounds that fit one sentence and with bounds only a part of a sentence fits.
+        Rule: every candidate starts on the first word after a full stop and ends on a word that closes a sentence,
+        never on a word a comma follows, while captions still break at the comma."""
+        said = 'Hoje, eu vou mostrar três coisas que mudaram meu app, e você vai usar todas.'.split()
+        segments, clock = [], 0.0
+        for _ in range(6):
+            for raw in said:
+                segments.append({'text': ' ' + raw, 'offsets': {'from': int(clock * 1000), 'to': int((clock + 0.3) * 1000)}})
+                clock += 0.33
+        timed = words_helper.timed_words(segments)
+        size = len(said)
+        starts = {timed[i]['start'] for i in range(0, len(timed), size)}
+        ends = {timed[i]['end'] for i in range(size - 1, len(timed), size)}
+        self.assertTrue(timed[0]['sentence_end'])
+        self.assertTrue(clips.shortlist(timed, 4.0, 11.0, 6))
+        for shortest, longest in ((4.0, 11.0), (5.0, 9.0)):
+            for candidate in clips.shortlist(timed, shortest, longest, 6):
+                self.assertIn(candidate['start'], starts)
+                self.assertIn(candidate['end'], ends)
+
 
 class ClipCutTests(unittest.TestCase):
     """`cut` writes only an approved list whose every entry is safe to name a file after."""
@@ -114,6 +137,12 @@ class ClipCutTests(unittest.TestCase):
         self.assertTrue(any('../x' in p for p in problems))
         self.assertTrue(any('twice' in p for p in problems))
         self.assertTrue(any('start < end' in p for p in problems))
+
+    def test_an_entry_or_a_time_that_is_not_a_number_is_refused_without_a_traceback(self):
+        """Scenario: a clip whose start is the text "1", one whose end is true, and an entry that is not an object.
+        Rule: each is named as a problem and the list is refused, rather than the comparison raising."""
+        problems = clips.approved([{'id': 'a', 'start': '1', 'end': 2}, {'id': 'b', 'start': 0, 'end': True}, 'c'])
+        self.assertEqual(len(problems), 3)
 
     def test_the_cut_is_padded_and_faded_and_never_starts_before_zero(self):
         """Scenario: a clip at the very start. Rule: the pad never goes below 0 and both ends of the sound fade."""
@@ -167,6 +196,21 @@ class LessonCutTests(unittest.TestCase):
         problems = lesson.plan_problems([{'start': 0, 'end': 10}, {'start': 5, 'end': 12, 'speed': 20}])
         self.assertTrue(any('before the previous' in p for p in problems))
         self.assertTrue(any('speed 20' in p for p in problems))
+
+    def test_a_segment_whose_time_or_speed_is_not_a_number_is_refused_without_a_traceback(self):
+        """Scenario: a start given as the text "0", a speed given as "fast", and an entry that is not an object.
+        Rule: each is named as a problem rather than the comparison raising."""
+        problems = lesson.plan_problems([{'start': '0', 'end': 5}, {'start': 6, 'end': 8, 'speed': 'fast'}, 'x'])
+        self.assertEqual(len(problems), 3)
+
+    def test_a_zoom_or_a_chapter_whose_time_is_not_a_number_is_refused_without_a_traceback(self):
+        """Scenario: a zoom starting at the text "1", one with the scale "big", an entry that is not an object, and a
+        chapter list with a start given as text. Rule: each list is refused with its problems rather than raising."""
+        zooms = [{'start': '1', 'end': 3, 'scale': 1.5, 'x': 0.5, 'y': 0.5},
+                 {'start': 4, 'end': 6, 'scale': 'big', 'x': 0.5, 'y': 0.5}, 'z']
+        self.assertEqual(len(lesson.zoom_problems(zooms, 0.4)), 3)
+        chapters = [{'start': 0, 'title': 'A'}, {'start': '20', 'title': 'B'}, {'start': 40, 'title': 'C'}]
+        self.assertTrue(lesson.chapter_problems(chapters, 60))
 
     def test_the_tempo_chain_multiplies_to_the_speed_with_steps_ffmpeg_accepts(self):
         """Scenario: speeds 4 and 6. Rule: every atempo step stays at or below 2 and their product is the speed."""

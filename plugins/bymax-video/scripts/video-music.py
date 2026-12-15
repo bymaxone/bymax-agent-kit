@@ -307,10 +307,11 @@ def main(argv=None, runner=subprocess.run):
         samples = array.array('h')
         samples.frombytes(done.stdout[:len(done.stdout) - len(done.stdout) % 2])
         found = analyse(samples)
-        if found['bpm'] is None:
-            print('no beat found in this track', file=sys.stderr)
-            return 1
+        # Written even without a beat: it holds the track's length, which fit needs to trim it.
         pathlib.Path(args.out).write_text(json.dumps(found, indent=1) + '\n')
+        if found['bpm'] is None:
+            print('no beat found in this track: fit can still trim it by length', file=sys.stderr)
+            return 1
         verdict = 'clear' if found['clear'] else 'weak: do not cut on this grid'
         print(f"{found['bpm']} bpm, {len(found['beats'])} beats, {len(found['downbeats'])} bars, "
               f"beat {verdict} (clarity {found['clarity']})")

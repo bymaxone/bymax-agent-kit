@@ -48,19 +48,43 @@ FADE = 0.02
 
 
 def probe_command(path):
-    """The ffprobe call that reads a file's duration and its first video stream's size and rate."""
-    return ['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
-            'stream=width,height,r_frame_rate:format=duration', '-of', 'json', str(path)]
+    """The ffprobe call that reads every stream's kind, the picture's size, rate and length, and the file's length."""
+    return ['ffprobe', '-v', 'error', '-show_entries',
+            'stream=codec_type,width,height,r_frame_rate,duration:format=duration', '-of', 'json', str(path)]
 
 
 def parse_probe(text):
-    """Duration, width, height and frame rate from ffprobe's JSON."""
+    """Duration, width, height, frame rate and whether there is sound, from ffprobe's JSON.
+
+    The duration is the picture's own: the file's length follows its longest stream, and a
+    sound that runs past the picture would put a transition after the last frame. A
+    container that gives the picture no length of its own falls back to the file's.
+    """
     found = json.loads(text)
-    stream = found['streams'][0]
+    streams = found['streams']
+    stream = next(s for s in streams if s.get('codec_type') == 'video')
     top, _, bottom = stream['r_frame_rate'].partition('/')
     rate = float(top) / float(bottom or 1)
-    return {'duration': float(found['format']['duration']), 'width': int(stream['width']),
-            'height': int(stream['height']), 'fps': round(rate, 3)}
+    try:
+        duration = float(stream['duration'])
+    except (KeyError, ValueError):
+        duration = float(found['format']['duration'])
+    return {'duration': duration, 'width': int(stream['width']), 'height': int(stream['height']),
+            'fps': round(rate, 3), 'audio': any(s.get('codec_type') == 'audio' for s in streams)}
+
+
+def sound_of(index, info, start, end):
+    """The filter chain that yields input `index`'s sound from start to end, or silence of that length.
+
+    Silence stands in for a shot with no sound track, since a composed scene or a cut-out
+    has none. A sound shorter than the span is padded and a longer one is cut, so the
+    sound always lasts exactly as long as the picture it belongs to.
+    """
+    length = end - start
+    if not info['audio']:
+        return f'anullsrc=r=48000:cl=stereo,atrim=0:{length:.4f}'
+    return (f'[{index}:a]atrim={start:.4f}:{end:.4f},asetpts=PTS-STARTPTS,'
+            f'apad=whole_dur={length:.4f},atrim=0:{length:.4f}')
 
 
 def bounded(name, value, low, high):
@@ -82,7 +106,9 @@ def join_command(a, b, info_a, info_b, kind, length, out):
     offset = info_a['duration'] - length
     graph = (f'[0:v]{norm}[va];[1:v]{norm}[vb];'
              f'[va][vb]xfade=transition={KINDS[kind]}:duration={length}:offset={offset:.3f}[v];'
-             f'[0:a][1:a]acrossfade=d={length}[a]')
+             f'{sound_of(0, info_a, 0, info_a["duration"])}[sa];'
+             f'{sound_of(1, info_b, 0, info_b["duration"])}[sb];'
+             f'[sa][sb]acrossfade=d={length}[a]')
     return ['ffmpeg', '-v', 'error', '-y', '-i', str(a), '-i', str(b), '-filter_complex', graph,
             '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', '18', '-c:a', 'aac', str(out)]
 
@@ -153,7 +179,7 @@ def ramp_pieces(span, speed, steps, duration):
     return [(round(a, 4), round(b, 4), round(s, 4)) for a, b, s in pieces]
 
 
-def ramp_command(shot, pieces, span, out):
+def ramp_command(shot, pieces, span, out, info):
     """The ffmpeg call that plays each piece at its speed; sound only where the speed is normal."""
     parts, labels = [], []
     for i, (a, b, s) in enumerate(pieces):
@@ -163,7 +189,7 @@ def ramp_command(shot, pieces, span, out):
     silent = sum((b - a) / s for a, b, s in pieces if span[0] <= a < span[1])
     audio, count = [], 0
     if span[0] > 0:
-        parts.append(f'[0:a]atrim=0:{span[0]},asetpts=PTS-STARTPTS,afade=t=out:st={max(span[0] - FADE, 0):.3f}:d={FADE}[a0]')
+        parts.append(f'{sound_of(0, info, 0, span[0])},afade=t=out:st={max(span[0] - FADE, 0):.3f}:d={FADE}[a0]')
         audio.append('[a0]')
         count += 1
     parts.append(f'anullsrc=r=48000:cl=stereo,atrim=0:{silent:.4f}[a{count}]')
@@ -171,7 +197,7 @@ def ramp_command(shot, pieces, span, out):
     count += 1
     last = pieces[-1]
     if last[2] == 1.0 and last[0] >= span[1]:
-        parts.append(f'[0:a]atrim={last[0]}:{last[1]},asetpts=PTS-STARTPTS,afade=t=in:d={FADE}[a{count}]')
+        parts.append(f'{sound_of(0, info, last[0], last[1])},afade=t=in:d={FADE}[a{count}]')
         audio.append(f'[a{count}]')
         count += 1
     parts.append(f'{"".join(audio)}concat=n={count}:v=0:a=1[a]')
@@ -242,10 +268,12 @@ def main(argv=None, runner=subprocess.run):
                 return 2
             command = join_command(args.a, args.b, info, other, args.kind, args.length, args.out)
         elif args.mode == 'split':
+            if not info['audio']:
+                raise ValueError('a J or L cut moves sound against picture, and this source has no sound')
             command = split_command(args.source, split_plan(args.a, args.b, args.shift, info['duration']), args.out)
         elif args.mode == 'ramp':
             pieces = ramp_pieces(args.span, args.speed, args.steps, info['duration'])
-            command = ramp_command(args.shot, pieces, args.span, args.out)
+            command = ramp_command(args.shot, pieces, args.span, args.out, info)
         else:
             command = shake_command(args.shot, info, args.strength, args.settle, args.out)
     except ValueError as error:

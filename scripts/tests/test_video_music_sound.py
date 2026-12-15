@@ -57,6 +57,25 @@ def quiet(function, *args, **kwargs):
         return function(*args, **kwargs)
 
 
+def render(path, *sources, length=3.0):
+    """Write a small H.264 test file from lavfi sources: a picture, and a sine of `length` seconds when asked."""
+    command = ['ffmpeg', '-v', 'error', '-y']
+    for source in sources:
+        command += ['-f', 'lavfi', '-i', source]
+    command += ['-c:v', 'libx264', '-pix_fmt', 'yuv420p']
+    if len(sources) > 1:
+        command += ['-c:a', 'aac']
+    subprocess.run(command + [str(path)], check=True)
+    return path
+
+
+def stream_lengths(path):
+    """The length of each stream of a file by its kind, as ffprobe reports it."""
+    found = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,duration', '-of', 'json',
+                            str(path)], capture_output=True, text=True, check=True)
+    return {s['codec_type']: float(s['duration']) for s in json.loads(found.stdout)['streams']}
+
+
 class MusicBeatTests(unittest.TestCase):
     """`beats` reads the tempo, the beats and the bar starts of a track with a beat, and no clear beat from one without."""
 
@@ -88,6 +107,25 @@ class MusicBeatTests(unittest.TestCase):
         found = music.analyse(tone)
         self.assertIsNone(found['bpm'])
         self.assertEqual(found['beats'], [])
+
+    @unittest.skipUnless(HAS_FFMPEG, 'ffmpeg is not installed')
+    def test_a_track_without_a_beat_can_still_be_fitted_by_length(self):
+        """Scenario: a 10 s tone, then a 5 s film. Rule: beats exits 1 yet writes the track's length with no grid,
+        so fit trims the track from its opening and writes a 5 s copy."""
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=220:d=10',
+                            str(folder / 'tone.wav')], check=True)
+            beats = folder / 'beats.json'
+            self.assertEqual(quiet(music.main, ['beats', str(folder / 'tone.wav'), '--out', str(beats)]), 1)
+            found = json.loads(beats.read_text())
+            self.assertFalse(found['clear'])
+            self.assertEqual(found['downbeats'], [])
+            self.assertAlmostEqual(found['duration'], 10.0, delta=0.1)
+            out = folder / 'music.wav'
+            self.assertEqual(quiet(music.main, ['fit', str(folder / 'tone.wav'), str(beats), '--duration', '5',
+                                                '--fade', '1', '--out', str(out)]), 0)
+            self.assertAlmostEqual(stream_lengths(out)['audio'], 5.0, delta=0.05)
 
 
 class MusicFitTests(unittest.TestCase):
@@ -237,6 +275,21 @@ class SoundPlaceTests(unittest.TestCase):
         self.assertEqual(len(kept), 2)
         self.assertEqual(refused, [])
 
+    def test_a_hit_listed_before_its_riser_is_kept_with_it(self):
+        """Scenario: a hit and a riser on the same reveal, the hit written first. Rule: the pair is one moment
+        whatever order the sheet lists it in, so both are kept."""
+        kept, refused = sfx.place([{'kind': 'hit', 'at': 21.0}, {'kind': 'riser', 'at': 21.0}])
+        self.assertEqual(len(kept), 2)
+        self.assertEqual(refused, [])
+
+    def test_a_time_that_is_not_a_number_is_refused(self):
+        """Scenario: a cue timed with the text "2" beside one timed 5, and a cue timed true. Rule: the sheet is
+        refused with ValueError, which the command reports as exit 1, rather than a comparison raising."""
+        with self.assertRaises(ValueError):
+            sfx.place([{'kind': 'pop', 'at': '2'}, {'kind': 'pop', 'at': 5}])
+        with self.assertRaises(ValueError):
+            sfx.place([{'kind': 'pop', 'at': True}])
+
     def test_a_cue_past_the_end_is_left_out(self):
         """Scenario: a hit that would ring past a 10 s film. Rule: it is left out instead of being cut off."""
         kept, refused = sfx.place([{'kind': 'hit', 'at': 9.8}], duration=10.0)
@@ -295,7 +348,7 @@ class SoundPlaceTests(unittest.TestCase):
 class TransitionTests(unittest.TestCase):
     """Joins, J and L cuts, ramps and shakes refuse values out of bounds and cuts without footage to spare."""
 
-    INFO = {'width': 640, 'height': 360, 'fps': 30.0, 'duration': 6.0}
+    INFO = {'width': 640, 'height': 360, 'fps': 30.0, 'duration': 6.0, 'audio': True}
 
     def test_an_unknown_transition_is_refused(self):
         """Scenario: a kind the helper does not know. Rule: refused by name, not passed to ffmpeg."""
@@ -358,6 +411,72 @@ class TransitionTests(unittest.TestCase):
         """Scenario: a shake strength of 0.2. Rule: past 0.08 the crop eats the frame, so it is refused."""
         with self.assertRaises(ValueError):
             transitions.shake_command('s', self.INFO, 0.2, 0.6, 'o')
+
+    def test_the_probe_reads_the_picture_length_and_whether_there_is_sound(self):
+        """Scenario: ffprobe reports a 3.03 s picture, a 6.1 s container and a sound stream, then a picture with no
+        length of its own. Rule: the shot lasts as long as its picture, falls back to the container, and says
+        whether it has sound."""
+        both = {'streams': [{'codec_type': 'audio', 'duration': '3.5'},
+                            {'codec_type': 'video', 'width': 320, 'height': 240, 'r_frame_rate': '30/1',
+                             'duration': '3.033333'}], 'format': {'duration': '6.100000'}}
+        found = transitions.parse_probe(json.dumps(both))
+        self.assertAlmostEqual(found['duration'], 3.033, places=3)
+        self.assertTrue(found['audio'])
+        bare = {'streams': [{'codec_type': 'video', 'width': 320, 'height': 240, 'r_frame_rate': '30/1'}],
+                'format': {'duration': '4.0'}}
+        found = transitions.parse_probe(json.dumps(bare))
+        self.assertEqual(found['duration'], 4.0)
+        self.assertFalse(found['audio'])
+
+    def test_a_j_or_l_cut_of_a_source_without_sound_is_refused_before_ffmpeg(self):
+        """Scenario: a J cut asked of a source whose probe shows a picture and no sound. Rule: exit 1 with the reason,
+        and ffmpeg never runs."""
+        probe = {'streams': [{'codec_type': 'video', 'width': 320, 'height': 240, 'r_frame_rate': '30/1',
+                              'duration': '60.0'}], 'format': {'duration': '60.0'}}
+        calls = []
+
+        def runner(command, **kwargs):
+            calls.append(command[0])
+            return subprocess.CompletedProcess(command, 0, stdout=json.dumps(probe))
+
+        code = quiet(transitions.main, ['split', 's.mp4', '--a', '10', '14', '--b', '30', '34', '--shift', '-0.6',
+                                        '--out', 'o.mp4'], runner=runner)
+        self.assertEqual(code, 1)
+        self.assertEqual(calls, ['ffprobe'])
+
+    @unittest.skipUnless(HAS_FFMPEG, 'ffmpeg is not installed')
+    def test_a_join_shows_the_second_shot_when_the_first_ones_sound_runs_long(self):
+        """Scenario: shot A has 3 s of picture and 3.5 s of sound, shot B 3 s of each, joined by a 0.4 s dissolve.
+        Rule: the result holds both pictures (5.6 s) and its sound is as long as its picture."""
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            a = render(folder / 'a.mp4', 'testsrc=s=320x240:r=30:d=3', 'sine=d=3.5')
+            b = render(folder / 'b.mp4', 'testsrc2=s=320x240:r=30:d=3', 'sine=f=600:d=3')
+            out = folder / 'j.mp4'
+            self.assertEqual(quiet(transitions.main, ['join', str(a), str(b), '--kind', 'dissolve', '--length', '0.4',
+                                                      '--out', str(out)]), 0)
+            lengths = stream_lengths(out)
+            self.assertAlmostEqual(lengths['video'], 5.6, delta=0.1)
+            self.assertAlmostEqual(lengths['audio'], lengths['video'], delta=0.1)
+
+    @unittest.skipUnless(HAS_FFMPEG, 'ffmpeg is not installed')
+    def test_shots_without_sound_join_and_ramp(self):
+        """Scenario: two silent shots, then a silent shot beside one with sound, then a ramp on a silent shot.
+        Rule: each renders, since a composed scene or a cut-out has no sound track, and the joins keep both pictures."""
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            a = render(folder / 'a.mp4', 'testsrc=s=320x240:r=30:d=3')
+            b = render(folder / 'b.mp4', 'testsrc2=s=320x240:r=30:d=3')
+            c = render(folder / 'c.mp4', 'testsrc2=s=320x240:r=30:d=3', 'sine=d=3')
+            for second, name in ((b, 'silent.mp4'), (c, 'mixed.mp4')):
+                out = folder / name
+                self.assertEqual(quiet(transitions.main, ['join', str(a), str(second), '--kind', 'dissolve',
+                                                          '--out', str(out)]), 0)
+                self.assertAlmostEqual(stream_lengths(out)['video'], 5.6, delta=0.1)
+            out = folder / 'ramp.mp4'
+            self.assertEqual(quiet(transitions.main, ['ramp', str(a), '--span', '1', '2', '--speed', '3',
+                                                      '--out', str(out)]), 0)
+            self.assertLess(stream_lengths(out)['video'], 3.0)
 
 
 class ColorTests(unittest.TestCase):
@@ -427,6 +546,40 @@ class ColorTests(unittest.TestCase):
         detect, apply = color.stabilize_commands('v', 15, 4, 'o', 't.trf')
         self.assertIn('vidstabdetect', ' '.join(detect))
         self.assertIn('vidstabtransform=input=t.trf', ' '.join(apply))
+
+    def test_a_refused_stabilisation_leaves_no_temporary_folder(self):
+        """Scenario: stabilising with a smoothing of 0. Rule: the value is refused with exit 1 and nothing is left
+        in the temporary folder."""
+        def unused(*args, **kwargs):
+            raise AssertionError('ffmpeg must not run for a refused value')
+        with tempfile.TemporaryDirectory() as tmp:
+            saved, tempfile.tempdir = tempfile.tempdir, tmp
+            try:
+                code = quiet(color.main, ['stabilize', 'v.mp4', '--out', 'o.mp4', '--smoothing', '0'], runner=unused)
+            finally:
+                tempfile.tempdir = saved
+            self.assertEqual(code, 1)
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+
+    @unittest.skipUnless(HAS_FFMPEG, 'ffmpeg is not installed')
+    def test_every_mode_that_renders_writes_4_2_0(self):
+        """Scenario: a 4:4:4 shot corrected, given a look, matched to itself and stabilised. Rule: every result is
+        yuv420p, the chroma layout phones and browsers decode."""
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            shot = folder / 's.mp4'
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=s=320x240:r=30:d=1',
+                            '-c:v', 'libx264', '-pix_fmt', 'yuv444p', str(shot)], check=True)
+            lut = folder / 'id.cube'
+            lut.write_text('LUT_3D_SIZE 2\n' + ''.join(f'{r} {g} {b}\n' for b in (0, 1) for g in (0, 1) for r in (0, 1)))
+            runs = {'correct': [], 'look': ['--lut', str(lut)], 'match': ['--reference', str(shot)], 'stabilize': []}
+            for mode, extra in runs.items():
+                out = folder / f'{mode}.mp4'
+                self.assertEqual(quiet(color.main, [mode, str(shot), '--out', str(out), *extra]), 0, mode)
+                found = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
+                                        'stream=pix_fmt', '-of', 'csv=p=0', str(out)],
+                                       capture_output=True, text=True, check=True)
+                self.assertEqual(found.stdout.strip(), 'yuv420p', mode)
 
     def test_an_unreadable_video_exits_2(self):
         """Scenario: measuring a file ffmpeg cannot read. Rule: exit 2 with no report."""

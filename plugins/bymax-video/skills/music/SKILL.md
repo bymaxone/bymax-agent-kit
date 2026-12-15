@@ -55,7 +55,9 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-music.py" beats <film>/audio/source
 `beats.json` holds the length, the tempo (`bpm`), how clear the beat is
 (`clarity`, and `clear` from 0.3 up), every beat and every bar start
 (`downbeats`, every fourth beat from the strongest phase). Exit 1 means no
-beat was found (a pad, a drone, a piano rubato): fit by length and fade only.
+beat was found (a pad, a drone, a piano rubato): `beats.json` is still written
+with the length and no grid, so `fit` below trims the track from its opening
+and fades it, and refuses a track shorter than the film. Do not `snap` to it.
 
 ## Fit
 
