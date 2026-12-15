@@ -121,6 +121,11 @@ def freeze_log(video, shortest, runner=subprocess.run):
 
 # --- cut ------------------------------------------------------------------------------
 
+def is_number(value):
+    """Whether a value is a number; a boolean is not, though Python counts it as an int."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
 def plan_problems(keep):
     """Reasons to refuse a plan: empty, unordered, overlapping, or a speed out of range."""
     problems = []
@@ -128,14 +133,17 @@ def plan_problems(keep):
         return ['the plan keeps nothing']
     previous_end = 0.0
     for index, segment in enumerate(keep, 1):
-        start, end = segment.get('start', -1), segment.get('end', -1)
+        if not isinstance(segment, dict):
+            problems.append(f'segment {index} is not an object')
+            continue
+        start, end = segment.get('start'), segment.get('end')
         speed = segment.get('speed', 1)
-        if not 0 <= start < end:
+        if not (is_number(start) and is_number(end) and 0 <= start < end):
             problems.append(f'segment {index} needs 0 <= start < end')
             continue
         if start < previous_end:
             problems.append(f'segment {index} starts before the previous one ends')
-        if not 1 <= speed <= MAX_SPEED:
+        if not (is_number(speed) and 1 <= speed <= MAX_SPEED):
             problems.append(f'segment {index} speed {speed} is outside 1-{MAX_SPEED}')
         previous_end = end
     return problems
@@ -188,9 +196,15 @@ def zoom_problems(zooms, ramp):
     low, high = SCALE_RANGE
     previous_end = 0.0
     for index, zoom in enumerate(zooms, 1):
-        start, end = zoom.get('start', -1), zoom.get('end', -1)
-        if not 0 <= start < end:
+        if not isinstance(zoom, dict):
+            problems.append(f'zoom {index} is not an object')
+            continue
+        start, end = zoom.get('start'), zoom.get('end')
+        if not (is_number(start) and is_number(end) and 0 <= start < end):
             problems.append(f'zoom {index} needs 0 <= start < end')
+            continue
+        if not all(is_number(zoom.get(key)) for key in ('scale', 'x', 'y')):
+            problems.append(f'zoom {index} needs a number for scale, x and y')
             continue
         if end - start < 2 * ramp + 0.2:
             problems.append(f'zoom {index} is shorter than its way in and out ({2 * ramp + 0.2:.1f} s)')
@@ -251,6 +265,9 @@ def stamp(seconds):
 
 def chapter_problems(chapters, duration):
     """Reasons a video page would ignore the list: it must open at 0, hold 3 or more, each 10 s or longer."""
+    if not isinstance(chapters, list) or not all(isinstance(c, dict) and is_number(c.get('start'))
+                                                 for c in chapters):
+        return ['every chapter needs a start in seconds']
     problems = []
     if len(chapters) < CHAPTER_COUNT:
         problems.append(f'a chapter list needs at least {CHAPTER_COUNT} chapters')
@@ -460,6 +477,8 @@ def main(argv=None, runner=subprocess.run):
         zooms = read_json(args.zooms)
         if zooms is None:
             return 2
+        if not isinstance(zooms, list):
+            return refuse(['the zoom list must be a list'])
         problems = zoom_problems(zooms, args.ramp) if zooms else ['the zoom list is empty']
         if problems:
             return refuse(problems)

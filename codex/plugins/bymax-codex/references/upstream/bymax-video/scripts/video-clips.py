@@ -40,12 +40,21 @@ FADE = 0.03
 WEIGHTS = {'hook': 0.3, 'open': 0.3, 'pace': 0.2, 'pauses': 0.2}
 
 
+def ends_sentence(word):
+    """Whether a word closes a sentence: `stop` when the timings carry it, else `sentence_end`.
+
+    `sentence_end` is also set after a comma or a colon, where a caption breaks and a sentence
+    goes on, so a clip read on it would start or end in the middle of a sentence.
+    """
+    return bool(word['stop']) if 'stop' in word else bool(word.get('sentence_end'))
+
+
 def sentences(words):
     """Consecutive words up to and including each sentence end; a trailing run counts too."""
     result, current = [], []
     for word in words:
         current.append(word)
-        if word.get('sentence_end'):
+        if ends_sentence(word):
             result.append(current)
             current = []
     if current:
@@ -143,11 +152,19 @@ def shortlist(words, shortest=20.0, longest=60.0, top=10):
     return chosen
 
 
+def is_time(value):
+    """Whether a value is a number of seconds; a boolean is not, though Python counts it as an int."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
 def approved(clips):
-    """The approved list, refused whole when an entry has no id, a repeated id or no length."""
+    """The reasons to refuse the approved list whole; empty when every entry is safe to cut."""
     seen = set()
     problems = []
     for clip in clips:
+        if not isinstance(clip, dict):
+            problems.append(f'an entry is not an object: {clip!r}')
+            continue
         ident = str(clip.get('id', '')).strip()
         if not ident:
             problems.append('an entry has no id')
@@ -157,7 +174,8 @@ def approved(clips):
         seen.add(ident)
         if not re.fullmatch(r'[A-Za-z0-9_-]+', ident):
             problems.append(f'id {ident} must be letters, digits, - or _')
-        if not (0 <= clip.get('start', -1) < clip.get('end', -1)):
+        start, end = clip.get('start'), clip.get('end')
+        if not (is_time(start) and is_time(end) and 0 <= start < end):
             problems.append(f'clip {ident} needs 0 <= start < end')
     return problems
 

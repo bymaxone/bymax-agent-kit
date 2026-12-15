@@ -8,7 +8,7 @@ in that curve between 60 and 180 beats a minute, lays the beat grid on the onset
 and picks the loudest beat of four as the first beat of
 each bar. It says how clear the beat was: a weak beat is no grid to cut on.
 `fit` makes a copy of the track exactly as long as the film. A track longer than the
-film starts on a bar so that the film ends where a bar of the track ends; a track
+film starts on a bar, or at its opening, so that the film ends where a bar of the track ends; a track
 shorter than the film repeats whole bars, so the loop point falls on a bar line.
 `snap` moves the cuts of a montage onto the nearest beat when one is close enough,
 and leaves a cut where it is when moving it would land inside a spoken word.
@@ -20,9 +20,8 @@ Usage: video-music.py beats <track> --out <beats.json>
        video-music.py snap <cuts.json> <beats.json> --out <snapped.json>
                       [--tolerance 0.15] [--words <words.json>]
 `cuts.json` is a list of times in seconds, or of objects with an "at" time.
-Exit status: 0 on success, 1 when the input is refused (no beat found, a film longer
-than the repeats allow, a malformed list), 2 when a file cannot be read or ffmpeg
-fails.
+Exit status: 0 on success, 1 when the input is refused, 2 when a file cannot be read
+or ffmpeg fails.
 """
 import argparse
 import array
@@ -162,7 +161,7 @@ def analyse(samples, rate=RATE):
 def fit_plan(found, duration):
     """Where the copy starts and which bars repeat so it lasts exactly the film.
 
-    A long track: the start is the bar start that makes the film end nearest a bar end.
+    A long track: the start is the opening or the bar start that makes the film end nearest a bar end.
     A short track: the track plays up to its last bar start, then the span from the first
     to the last bar start repeats as often as needed, so every joint falls on a bar start.
     Raises ValueError when the track has no bars.
@@ -308,10 +307,11 @@ def main(argv=None, runner=subprocess.run):
         samples = array.array('h')
         samples.frombytes(done.stdout[:len(done.stdout) - len(done.stdout) % 2])
         found = analyse(samples)
-        if found['bpm'] is None:
-            print('no beat found in this track', file=sys.stderr)
-            return 1
+        # Written even without a beat: it holds the track's length, which fit needs to trim it.
         pathlib.Path(args.out).write_text(json.dumps(found, indent=1) + '\n')
+        if found['bpm'] is None:
+            print('no beat found in this track: fit can still trim it by length', file=sys.stderr)
+            return 1
         verdict = 'clear' if found['clear'] else 'weak: do not cut on this grid'
         print(f"{found['bpm']} bpm, {len(found['beats'])} beats, {len(found['downbeats'])} bars, "
               f"beat {verdict} (clarity {found['clarity']})")
