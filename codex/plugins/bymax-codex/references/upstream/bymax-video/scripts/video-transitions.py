@@ -54,31 +54,53 @@ def probe_command(path):
             '-of', 'json', str(path)]
 
 
+def picture_length(stream, found):
+    """The picture's length in seconds: its own, else its Matroska tag, else the file's.
+
+    Raises ValueError when none of the three is a positive number.
+    """
+    try:
+        return positive(float(stream['duration']))
+    except (KeyError, ValueError):
+        pass
+    tag = str((stream.get('tags') or {}).get('DURATION', ''))
+    hours, _, rest = tag.rpartition(':')
+    hours, _, minutes = hours.rpartition(':')
+    try:
+        return positive(float(hours or 0) * 3600 + float(minutes or 0) * 60 + float(rest))
+    except ValueError:
+        pass
+    return positive(float((found.get('format') or {}).get('duration', 'nan')))
+
+
+def positive(value):
+    """The value, or ValueError when it is not a finite number above zero."""
+    if not 0 < value < float('inf'):
+        raise ValueError(f'not a length: {value}')
+    return value
+
+
 def parse_probe(text):
     """Duration, width, height, frame rate and whether there is sound, from ffprobe's JSON.
 
     The duration is the picture's own: the file's length follows its longest stream, and a
     sound that runs past the picture would put a transition after the last frame. Matroska
     and WebM give the picture's length only as a `DURATION` tag (HH:MM:SS.fraction); a
-    file with neither falls back to the file's length.
+    file with neither falls back to the file's length. Raises ValueError for a file with
+    no picture, a frame rate that is not a positive ratio, or no length at all.
     """
     found = json.loads(text)
-    streams = found['streams']
-    stream = next(s for s in streams if s.get('codec_type') == 'video')
-    top, _, bottom = stream['r_frame_rate'].partition('/')
-    rate = float(top) / float(bottom or 1)
-    try:
-        duration = float(stream['duration'])
-    except (KeyError, ValueError):
-        tag = (stream.get('tags') or {}).get('DURATION', '')
-        hours, _, rest = tag.rpartition(':')
-        hours, _, minutes = hours.rpartition(':')
-        try:
-            duration = float(hours or 0) * 3600 + float(minutes or 0) * 60 + float(rest)
-        except ValueError:
-            duration = float(found['format']['duration'])
-    return {'duration': duration, 'width': int(stream['width']), 'height': int(stream['height']),
-            'fps': round(rate, 3), 'audio': any(s.get('codec_type') == 'audio' for s in streams)}
+    streams = found.get('streams') or []
+    pictures = [s for s in streams if s.get('codec_type') == 'video']
+    if not pictures:
+        raise ValueError('no picture stream')
+    stream = pictures[0]
+    top, _, bottom = str(stream.get('r_frame_rate', '')).partition('/')
+    denominator = float(bottom or 1)
+    rate = positive(float(top) / denominator if denominator else 0.0)
+    return {'duration': picture_length(stream, found), 'width': int(stream['width']),
+            'height': int(stream['height']), 'fps': round(rate, 3),
+            'audio': any(s.get('codec_type') == 'audio' for s in streams)}
 
 
 def sound_of(index, info, start, end):

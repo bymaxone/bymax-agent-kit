@@ -434,6 +434,26 @@ class TransitionTests(unittest.TestCase):
         self.assertEqual(found['duration'], 4.0)
         self.assertFalse(found['audio'])
 
+    def test_a_probe_without_a_readable_picture_is_refused_as_unreadable(self):
+        """Scenario: ffprobe lists only a sound stream, a picture whose rate is 0/0, and a picture with no length
+        anywhere. Rule: each is refused with ValueError, and a mode given a file with no picture exits 2 saying it
+        cannot read it, never with a traceback."""
+        sound_only = {'streams': [{'codec_type': 'audio', 'duration': '3.0'}], 'format': {'duration': '3.0'}}
+        no_rate = {'streams': [{'codec_type': 'video', 'width': 320, 'height': 240, 'r_frame_rate': '0/0',
+                                'duration': '1.0'}], 'format': {'duration': '1.0'}}
+        no_length = {'streams': [{'codec_type': 'video', 'width': 320, 'height': 240, 'r_frame_rate': '30/1'}],
+                     'format': {}}
+        for probe in (sound_only, no_rate, no_length):
+            with self.assertRaises(ValueError):
+                transitions.parse_probe(json.dumps(probe))
+
+        def runner(command, **kwargs):
+            return subprocess.CompletedProcess(command, 0, stdout=json.dumps(sound_only))
+
+        for mode in (['shake', 'tone.wav'], ['ramp', 'tone.wav', '--span', '1', '2', '--speed', '3'],
+                     ['join', 'tone.wav', 'tone.wav', '--kind', 'dissolve']):
+            self.assertEqual(quiet(transitions.main, [*mode, '--out', 'o.mp4'], runner=runner), 2, mode[0])
+
     def test_a_j_or_l_cut_of_a_source_without_sound_is_refused_before_ffmpeg(self):
         """Scenario: a J cut asked of a source whose probe shows a picture and no sound. Rule: exit 1 with the reason,
         and ffmpeg never runs."""
