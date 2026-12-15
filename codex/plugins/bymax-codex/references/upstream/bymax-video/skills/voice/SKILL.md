@@ -62,6 +62,27 @@ confirm, and the report says so.
 6. Time the words of each section (below), then lay the sections on the
    timeline with the gaps the brief's beats ask for.
 
+## The user's own cloned voice
+
+A clone of the user's own voice, made on ElevenLabs by the user, fixes a
+sentence without a new recording and reads the script in another language
+in their voice.
+
+- **Theirs only.** ElevenLabs checks that the person cloning is the speaker.
+  A clone of anyone else's voice is refused, whoever asks
+  (`/bymax-video:generate`, "A real person").
+- **Made by the user.** The instant clone takes a short clean recording; the
+  professional one takes at least 30 minutes and a higher plan. The user
+  makes it in their account; the clone's name goes in the brand kit's
+  `voice`.
+- **Fixing a sentence.** Narrate only the corrected sentence, time its words,
+  and replace the old sentence between word boundaries of the recording
+  (`words`), with a short crossfade. Clean the recording first so the room
+  sounds the same on both sides, and say that the join must be heard.
+- **Another language.** Translate the script, read it back to the user, and
+  narrate it with the clone on a multilingual model. The captions come from
+  the new narration's word timing, never from the original's.
+
 ## Words
 
 ```text
@@ -205,6 +226,9 @@ ffmpeg -v error -y -ss 5 -t 8 -i audio/take.wav -ss 5 -t 8 -i audio/voice.wav -f
 Generated music and effects are paid calls with the same gate, and the brand
 kit's `rights` field is read first. A track the user supplies is used as
 sent. Never take music from a website, a video or a streaming service.
+`/bymax-video:music` measures the track's beats and fits it to the film's
+length, and `/bymax-video:sound` writes the `effects` list of the plan from
+a cue sheet; both hand their files to the mix above.
 
 ## Report
 

@@ -185,6 +185,13 @@ Announce each stage in one line as you enter it.
    | narration to generate, speech to time, or a mix | `/bymax-video:voice` |
    | a generated image, clip, mascot, sound or music | `/bymax-video:generate` |
    | recorded footage of someone talking that needs cutting | `/bymax-video:edit` |
+   | a long recording to turn into several short clips | `/bymax-video:clips`, then `/bymax-video:edit` per clip |
+   | a screen-recorded lesson or tutorial to publish at 16:9 | `/bymax-video:lesson` |
+   | music to choose, fit to the film or cut to | `/bymax-video:music` |
+   | sound effects on cuts, captions, taps and reveals | `/bymax-video:sound` |
+   | a transition, a J or L cut, a speed ramp or a shake in the footage | `/bymax-video:transitions` |
+   | footage to colour-correct, grade, match or steady | `/bymax-video:color` |
+   | a person's background or clothes to change | `/bymax-video:look` |
    | scenes, cards, captions, the phone frame, the end card | `/bymax-video:compose` |
 
    A paid call inside any of them needs its approval line in the ledger; a
