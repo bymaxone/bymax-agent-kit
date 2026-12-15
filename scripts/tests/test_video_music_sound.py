@@ -413,8 +413,9 @@ class TransitionTests(unittest.TestCase):
             transitions.shake_command('s', self.INFO, 0.2, 0.6, 'o')
 
     def test_the_probe_reads_the_picture_length_and_whether_there_is_sound(self):
-        """Scenario: ffprobe reports a 3.03 s picture, a 6.1 s container and a sound stream, then a picture with no
-        length of its own. Rule: the shot lasts as long as its picture, falls back to the container, and says
+        """Scenario: ffprobe reports a 3.03 s picture, a 6.1 s container and a sound stream; then a Matroska picture
+        whose length is only a DURATION tag; then a picture with no length at all. Rule: the shot lasts as long
+        as its picture, read from the tag where that is all there is, falls back to the container, and says
         whether it has sound."""
         both = {'streams': [{'codec_type': 'audio', 'duration': '3.5'},
                             {'codec_type': 'video', 'width': 320, 'height': 240, 'r_frame_rate': '30/1',
@@ -422,6 +423,11 @@ class TransitionTests(unittest.TestCase):
         found = transitions.parse_probe(json.dumps(both))
         self.assertAlmostEqual(found['duration'], 3.033, places=3)
         self.assertTrue(found['audio'])
+        tagged = {'streams': [{'codec_type': 'video', 'width': 320, 'height': 240, 'r_frame_rate': '30/1',
+                               'tags': {'DURATION': '00:00:03.000000000'}},
+                              {'codec_type': 'audio', 'tags': {'DURATION': '00:00:03.523000000'}}],
+                  'format': {'duration': '3.523000'}}
+        self.assertEqual(transitions.parse_probe(json.dumps(tagged))['duration'], 3.0)
         bare = {'streams': [{'codec_type': 'video', 'width': 320, 'height': 240, 'r_frame_rate': '30/1'}],
                 'format': {'duration': '4.0'}}
         found = transitions.parse_probe(json.dumps(bare))

@@ -50,15 +50,17 @@ FADE = 0.02
 def probe_command(path):
     """The ffprobe call that reads every stream's kind, the picture's size, rate and length, and the file's length."""
     return ['ffprobe', '-v', 'error', '-show_entries',
-            'stream=codec_type,width,height,r_frame_rate,duration:format=duration', '-of', 'json', str(path)]
+            'stream=codec_type,width,height,r_frame_rate,duration:stream_tags=DURATION:format=duration',
+            '-of', 'json', str(path)]
 
 
 def parse_probe(text):
     """Duration, width, height, frame rate and whether there is sound, from ffprobe's JSON.
 
     The duration is the picture's own: the file's length follows its longest stream, and a
-    sound that runs past the picture would put a transition after the last frame. A
-    container that gives the picture no length of its own falls back to the file's.
+    sound that runs past the picture would put a transition after the last frame. Matroska
+    and WebM give the picture's length only as a `DURATION` tag (HH:MM:SS.fraction); a
+    file with neither falls back to the file's length.
     """
     found = json.loads(text)
     streams = found['streams']
@@ -68,7 +70,13 @@ def parse_probe(text):
     try:
         duration = float(stream['duration'])
     except (KeyError, ValueError):
-        duration = float(found['format']['duration'])
+        tag = (stream.get('tags') or {}).get('DURATION', '')
+        hours, _, rest = tag.rpartition(':')
+        hours, _, minutes = hours.rpartition(':')
+        try:
+            duration = float(hours or 0) * 3600 + float(minutes or 0) * 60 + float(rest)
+        except ValueError:
+            duration = float(found['format']['duration'])
     return {'duration': duration, 'width': int(stream['width']), 'height': int(stream['height']),
             'fps': round(rate, 3), 'audio': any(s.get('codec_type') == 'audio' for s in streams)}
 
