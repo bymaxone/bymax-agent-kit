@@ -111,6 +111,50 @@ class MusicFitTests(unittest.TestCase):
         self.assertEqual(plan['loop'], [0.5, 8.5])
         self.assertGreaterEqual(10.0 + plan['repeats'] * 8.0, 30.0)
 
+    def test_a_short_track_loops_from_its_last_bar_start(self):
+        """Scenario: a 10 s track with bars from 0.5 s to 8.5 s and a 30 s film. Rule: the first piece stops on the
+        last bar start, so the first joint does not cut a bar 1.5 s in, and the pieces cover the film."""
+        found = {'duration': 10.0, 'downbeats': [0.5, 2.5, 4.5, 6.5, 8.5]}
+        plan = music.fit_plan(found, 30.0)
+        self.assertGreaterEqual(8.5 + plan['repeats'] * 8.0, 30.0)
+        graph = music.fit_command('t.mp3', plan, 30.0, 'o.wav')
+        graph = graph[graph.index('-filter_complex') + 1]
+        self.assertIn('[p0]atrim=0:8.500', graph)
+
+    def test_the_fitted_grid_of_a_long_track_is_shifted_by_its_start(self):
+        """Scenario: beats every 0.5 s from 0.2 s on a 10 s track, a 4 s film starting at 0.2 s. Rule: the grid
+        snap reads is in film time, so a cut at 1.63 s goes to 1.5 s, a beat of the delivered track."""
+        found = {'duration': 10.0, 'clear': True, 'beats': [0.2 + 0.5 * n for n in range(20)],
+                 'downbeats': [0.2 + 2.0 * n for n in range(5)]}
+        plan = {'start': 0.2, 'repeats': 0, 'loop': None, 'lands': 0.0}
+        grid = music.fitted_grid(found, plan, 4.0)
+        self.assertEqual(grid['downbeats'], [0.0, 2.0, 4.0])
+        self.assertEqual(music.snap([1.63], grid['beats'])[0]['snapped'], 1.5)
+
+    def test_the_fitted_grid_of_a_short_track_repeats_with_the_loop(self):
+        """Scenario: a 10 s track looped from 0.5 s to 8.5 s for a 20 s film. Rule: the bar starts are laid again
+        after every joint, and none past the film's end."""
+        found = {'duration': 10.0, 'beats': [], 'downbeats': [0.5, 2.5, 4.5, 6.5, 8.5]}
+        plan = music.fit_plan(found, 20.0)
+        grid = music.fitted_grid(found, plan, 20.0)
+        self.assertEqual(grid['downbeats'][:6], [0.5, 2.5, 4.5, 6.5, 8.5, 10.5])
+        self.assertLessEqual(max(grid['downbeats']), 20.0)
+        self.assertEqual(len(grid['downbeats']), len(set(grid['downbeats'])))
+
+    def test_fit_writes_the_grid_beside_the_fitted_track(self):
+        """Scenario: fit run with a fake ffmpeg. Rule: the grid file of the output is written, named after it."""
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / 'beats.json').write_text(json.dumps(
+                {'duration': 60.0, 'clear': True, 'beats': [0.5 * n for n in range(120)],
+                 'downbeats': [2.0 * n for n in range(30)]}))
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = music.main(['fit', 'x.mp3', str(folder / 'beats.json'), '--duration', '13',
+                                   '--out', str(folder / 'music.wav')], runner=lambda *a, **k: None)
+            self.assertEqual(code, 0)
+            grid = json.loads((folder / 'music.beats.json').read_text())
+            self.assertEqual(grid['duration'], 13.0)
+
     def test_a_short_track_without_two_bars_is_refused(self):
         """Scenario: a short track with one bar start. Rule: there is nothing bar-exact to repeat, so it is refused."""
         with self.assertRaises(ValueError):
@@ -205,6 +249,30 @@ class SoundPlaceTests(unittest.TestCase):
         kept, _ = sfx.place([{'kind': 'whoosh', 'at': 3.0}, {'kind': 'pop', 'at': 8.0}], words=words)
         self.assertTrue(kept[0].get('over_speech'))
         self.assertNotIn('over_speech', kept[1])
+
+    def test_a_sound_of_another_length_still_lands_on_its_cue(self):
+        """Scenario: a riser made 3.2 s long, ending on a reveal at 10 s. Rule: its measured length places it, so it
+        starts at 6.8 s and ends on the cue."""
+        kept, _ = sfx.place([{'kind': 'riser', 'at': 10.0}], lengths={'riser': 3.2})
+        self.assertAlmostEqual(kept[0]['start'], 6.8, places=3)
+
+    def test_place_measures_the_files_in_the_folder_beside_the_output(self):
+        """Scenario: a riser file in sfx/ next to effects.json, measured as 3.2 s by ffprobe. Rule: place reads that
+        length, so the riser ends on its cue."""
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / 'sfx').mkdir()
+            (folder / 'sfx' / 'riser.wav').write_bytes(b'')
+            (folder / 'cues.json').write_text(json.dumps([{'kind': 'riser', 'at': 10.0}]))
+
+            def runner(command, **kwargs):
+                return subprocess.CompletedProcess(command, 0, stdout='3.200000\n')
+
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = sfx.main(['place', str(folder / 'cues.json'), '--out', str(folder / 'effects.json')],
+                                runner=runner)
+            self.assertEqual(code, 0)
+            self.assertAlmostEqual(json.loads((folder / 'effects.json').read_text())[0]['start'], 6.8, places=3)
 
     def test_an_unknown_kind_is_refused(self):
         """Scenario: a cue of a kind the helper cannot make. Rule: the sheet is refused rather than guessed."""

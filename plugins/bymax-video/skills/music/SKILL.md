@@ -67,8 +67,11 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-music.py" fit <film>/audio/source-m
   closest to the end of a bar, so the music resolves instead of stopping.
   Say which bar it starts on; offer the opening instead when the track's
   intro matters.
-- A shorter track repeats from its first bar start to its last one, so the
-  joint lands on a bar.
+- A shorter track plays up to its last bar start, then repeats from its first
+  bar start to its last one, so every joint lands on a bar.
+- Fit also writes the beat grid of the fitted copy beside it
+  (`music.beats.json` for `music.wav`), in seconds of the film. Snap the cuts
+  against that file, not the source `beats.json`.
 - `--fade 1.5` adds a fade at the end when the film's last frame is not a
   hit; the mix also fades the music for 1.2 s. `--dry-run` prints the
   command.
@@ -85,7 +88,7 @@ the edit plan of `/bymax-video:edit`: cuts between shots, the start of a
 B-roll, a title's entrance. Never a cut inside a take of speech.
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-music.py" snap <film>/edit/cuts.json <film>/audio/beats.json --words <film>/material/words.json --out <film>/edit/cuts-on-beat.json
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-music.py" snap <film>/edit/cuts.json <film>/audio/music.beats.json --words <film>/material/words.json --out <film>/edit/cuts-on-beat.json
 ```
 
 Each cut moves to the nearest beat within 0.15 s (`--tolerance`), unless that

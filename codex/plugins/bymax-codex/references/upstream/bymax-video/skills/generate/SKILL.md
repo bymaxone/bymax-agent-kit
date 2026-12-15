@@ -55,6 +55,7 @@ prompt is part of the gate, not an obstacle to remove.
 | cutting a person or an object out of footage, frame by frame | on a Mac the kit's own cut-out; elsewhere the local model of the render engine; a provider when neither passes the audit | `references/cutout.md` |
 | narration, sound effects, music, cleaning a voice | ElevenLabs, directly or through Runway's speech tools | `references/elevenlabs.md` |
 | a clip on a video model Runway does not offer | Buzzy | `references/buzzy.md` |
+| the user presenting a script they did not film | HeyGen (a twin trained on their footage) or Hedra (a still picture and audio), each through its own connector | `references/avatar.md` |
 
 "First choice" is where the references were measured. When the user names a
 provider, use that one.

@@ -163,8 +163,9 @@ def fit_plan(found, duration):
     """Where the copy starts and which bars repeat so it lasts exactly the film.
 
     A long track: the start is the bar start that makes the film end nearest a bar end.
-    A short track: the whole track plays, then the span from the first to the last bar
-    start repeats as often as needed. Raises ValueError when the track has no bars.
+    A short track: the track plays up to its last bar start, then the span from the first
+    to the last bar start repeats as often as needed, so every joint falls on a bar start.
+    Raises ValueError when the track has no bars.
     """
     if duration <= 0:
         raise ValueError('the film duration must be above zero')
@@ -184,8 +185,39 @@ def fit_plan(found, duration):
         raise ValueError('the track is shorter than the film and has no two bar starts to repeat between')
     loop = (bars_at[0], bars_at[-1])
     span = loop[1] - loop[0]
-    repeats = int(math.ceil((duration - length) / span))
+    repeats = max(int(math.ceil((duration - loop[1]) / span)), 1)
     return {'start': 0.0, 'repeats': repeats, 'loop': [round(loop[0], 3), round(loop[1], 3)], 'lands': None}
+
+
+def fitted_grid(found, plan, duration):
+    """The beat grid of the fitted copy, in seconds of the film.
+
+    The cuts are snapped to the delivered soundtrack, so the source grid is shifted by the
+    start of a long track, and laid again for every repeat of a short one.
+    """
+    beats = found.get('beats') or []
+    downbeats = found.get('downbeats') or []
+
+    def lay(times):
+        if not plan['repeats']:
+            start = plan['start']
+            out = [t - start for t in times if start <= t <= start + duration]
+        else:
+            a, b = plan['loop']
+            out = [t for t in times if t < b]
+            for i in range(plan['repeats']):
+                offset = b + i * (b - a)
+                out += [t - a + offset for t in times if a <= t < b]
+            out = [t for t in out if t <= duration]
+        return [round(t, 3) for t in out]
+
+    return {**found, 'duration': round(duration, 3), 'beats': lay(beats), 'downbeats': lay(downbeats)}
+
+
+def grid_path(out):
+    """Where fit writes the beat grid of its output: next to it, named after it."""
+    out = pathlib.Path(out)
+    return out.with_name(out.stem + '.beats.json')
 
 
 def fit_command(track, plan, duration, out, fade=0.0):
@@ -201,7 +233,7 @@ def fit_command(track, plan, duration, out, fade=0.0):
     a, b = plan['loop']
     count = plan['repeats'] + 1
     labels = ''.join(f'[p{i}]' for i in range(count))
-    parts = [f'[0:a]asplit={count}{labels}', '[p0]asetpts=N/SR/TB[s0]']
+    parts = [f'[0:a]asplit={count}{labels}', f'[p0]atrim=0:{b:.3f},asetpts=N/SR/TB[s0]']
     for i in range(1, count):
         parts.append(f'[p{i}]atrim={a:.3f}:{b:.3f},asetpts=N/SR/TB[s{i}]')
     joined = ''.join(f'[s{i}]' for i in range(count))
@@ -303,12 +335,15 @@ def main(argv=None, runner=subprocess.run):
         except (OSError, subprocess.CalledProcessError):
             print(f'ffmpeg could not write {args.out}', file=sys.stderr)
             return 2
+        grid = grid_path(args.out)
+        grid.write_text(json.dumps(fitted_grid(found, plan, args.duration), indent=1) + '\n')
         if plan['repeats']:
-            print(f"{args.out}: whole track, then bars {plan['loop'][0]}-{plan['loop'][1]} s "
+            print(f"{args.out}: track up to its last bar start, then bars {plan['loop'][0]}-{plan['loop'][1]} s "
                   f"repeated {plan['repeats']} time(s)")
         else:
             lands = 'no bar found' if plan['lands'] is None else f"film ends {plan['lands']} s from a bar end"
             print(f"{args.out}: starts at {plan['start']} s, {lands}")
+        print(f'beat grid of the fitted track: {grid}')
         return 0
 
     cuts = read_json(args.cuts, 'the cut list')

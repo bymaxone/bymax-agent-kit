@@ -75,8 +75,10 @@ for the rest. `volume` per cue overrides the kind's level.
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-sfx.py" place <film>/audio/cues.json --words <film>/material/words.json --duration 35.4 --out <film>/audio/effects.json
 ```
 
-The script sorts the cues, drops the ones too close together or past the
-end, flags loud ones over speech, and writes the `effects` list of the voice
+The script measures each sound file in the `--folder` (named as the mix plan
+beside the output reads it, `sfx` by default), so a sound made at another
+length or replaced by a library one still lands on its cue. It sorts the cues,
+drops the ones too close together or past the end, flags loud ones over speech, and writes the `effects` list of the voice
 mix plan (`/bymax-video:voice`, "Mix"). Copy that list into
 `<film>/audio/plan.json` beside the music from `/bymax-video:music`, then
 run the mix. Read what was dropped and flagged and fix the sheet rather than

@@ -76,10 +76,13 @@ def over_speech(start, end, words):
     return any(word['start'] < end and start < word['end'] for word in words)
 
 
-def place(cues, words=None, gap=0.8, duration=None, folder='sfx'):
+def place(cues, words=None, gap=0.8, duration=None, folder='sfx', lengths=None):
     """The effects list for the mix, and the cues left out with the reason for each.
 
-    Raises ValueError for a cue with an unknown kind or a time that is not a positive number.
+    `lengths` maps a kind to the measured length of its file, so a sound made at another
+    length or replaced by a library sound still lands on its cue; a kind missing from it
+    takes its default length. Raises ValueError for a cue with an unknown kind or a time
+    that is not a positive number.
     """
     kept, refused, last, last_kind = [], [], None, None
     for cue in sorted(cues, key=lambda c: c.get('at', 0) if isinstance(c, dict) else 0):
@@ -89,6 +92,7 @@ def place(cues, words=None, gap=0.8, duration=None, folder='sfx'):
         if not isinstance(at, (int, float)) or at < 0:
             raise ValueError(f'a cue needs a time in seconds: {cue!r}')
         length, anchor, level, loud = KINDS[cue['kind']]
+        length = (lengths or {}).get(cue['kind'], length)
         start = max(at - anchor * length, 0.0)
         if duration is not None and start + length > duration:
             refused.append({**cue, 'why': 'it would run past the end of the film'})
@@ -104,6 +108,28 @@ def place(cues, words=None, gap=0.8, duration=None, folder='sfx'):
         kept.append(entry)
         last, last_kind = at, cue['kind']
     return kept, refused
+
+
+def probe_command(path):
+    """The ffprobe call that prints the length of a sound file in seconds."""
+    return ['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(path)]
+
+
+def measured_lengths(kinds, folder, runner):
+    """The length of each kind's file in the folder, for the files that exist and can be read."""
+    lengths = {}
+    for kind in kinds:
+        path = pathlib.Path(folder) / f'{kind}.wav'
+        if not path.is_file():
+            continue
+        try:
+            done = runner(probe_command(path), capture_output=True, text=True, check=True)
+            value = float(str(done.stdout).strip())
+        except (OSError, subprocess.CalledProcessError, ValueError):
+            continue
+        if value > 0:
+            lengths[kind] = value
+    return lengths
 
 
 def read_json(path, what):
@@ -166,7 +192,13 @@ def main(argv=None, runner=subprocess.run):
         print('the cue sheet must be a list', file=sys.stderr)
         return 1
     try:
-        kept, refused = place(cues, words, args.gap, args.duration, args.folder)
+        kinds = {cue.get('kind') for cue in cues if isinstance(cue, dict) and cue.get('kind') in KINDS}
+        # The folder is named as the mix plan beside the output reads it, so it is found from there.
+        folder = pathlib.Path(args.folder)
+        if not folder.is_absolute():
+            folder = pathlib.Path(args.out).parent / folder
+        lengths = measured_lengths(sorted(kinds), folder, runner)
+        kept, refused = place(cues, words, args.gap, args.duration, args.folder, lengths)
     except ValueError as error:
         print(str(error), file=sys.stderr)
         return 1
