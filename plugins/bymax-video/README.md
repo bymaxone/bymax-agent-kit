@@ -40,6 +40,13 @@ not have, or a paid one, is shown with its options.
 | `/bymax-video:video [init \| status] [request]` | The director above. `init` writes the brand kit (`.claude/video/brand.json`), `status` lists the films and what each has spent. |
 | `/bymax-video:compose` | Builds the film as HTML scenes on a timeline, renders it with a pinned local engine, joins the audio mix, runs the layout checks and the delivery check: a mascot or a person is placed by what it shows and never sits under a card or a caption, and nothing crowds the brand mark. Holds the house-style starter. |
 | `/bymax-video:edit` | Cuts a recording of someone talking: a cut list from the word timings for approval, then cuts on word boundaries, punch-ins and a 9:16 reframe. Never modifies the source. |
+| `/bymax-video:clips [find \| cut] <recording>` | Finds the short clips a long recording holds: measures every run of whole sentences that fits the length asked for (opening, pace, pauses), reads the best ones for meaning, shows a shortlist with the reason for each, and cuts only the clips you pick. Each clip then goes through `edit` and `compose`. |
+| `/bymax-video:lesson [record \| plan \| cut \| finish] <recording>` | Edits a screen-recorded lesson into a 16:9 file: a still stretch of dead air is cut and a moving one sped up, the screen zooms on what the voice names, chapters are written for the video page and the file, subtitles are checked for readability, and anything secret on screen is reported. Also gives a recording checklist. |
+| `/bymax-video:music [beats \| fit \| snap] <track>` | Fits a track the user may use to the film: tempo, beats and bar starts measured locally, the track trimmed so it ends on a bar or repeated bar-exact when it is short, and the cuts outside speech moved onto the nearest beat. |
+| `/bymax-video:sound [make \| place] <cue sheet>` | Sound effects from a cue sheet: pop, click, whoosh, riser, hit and ding made locally with no licence question, cues too close together thinned, loud ones over speech flagged, the rest handed to the voice mix. |
+| `/bymax-video:transitions [join \| split \| ramp \| shake]` | Transitions in the footage: dissolve, dip, whip, zoom, glitch, slide, wipe, circle and push between two shots; J and L cuts with lip sync kept; eased speed ramps; a camera shake that settles. Every value is bounded before it renders. |
+| `/bymax-video:color [measure \| correct \| look \| match \| stabilize]` | Grades from measurements: exposure, contrast, cast and saturation against a phone's range, levels and cast corrected, a LUT the user owns mixed at a strength, a shot matched to another, handheld footage steadied in two passes. |
+| `/bymax-video:look [background \| outfit] <take>` | Changes where a person is or what they wear: a cut-out over a new plate (local on a Mac, a key off green, a local model, a provider as the paid fallback), or a generative edit of the take, with the person's agreement, the gate and the audit. |
 | `/bymax-video:voice` | Narration in the brand voice (paid, asked first), the time of every spoken word (local), and the mix: voice, ducked music, effects, loudness normalised and measured. |
 | `/bymax-video:generate` | Paid generation behind a gate: images, clips, an animated mascot keyed off green, sounds, music, cut-outs. Provider notes for Runway, ElevenLabs and Buzzy. |
 | `/bymax-video:reference <video>` | Reads a video sent as a model and writes its breakdown: the hook, the beats, what is said with its times, every cut and on-screen change, the animation points in the catalogue's names, the pacing in numbers. Then maps it onto your product as a blueprint. Local and free. A reference shows a pattern; its words, footage and music are never reused. |
@@ -98,6 +105,12 @@ Python 3, standard library only, in `scripts/`, and Swift programs that
 | `video-audio.py` | mixes voice, music and effects; joins a mix onto a render; cleans a recorded voice and measures its room noise |
 | `video-cutout.py` | keys a subject off green to a WebM with alpha; finds foot landings; on macOS cuts a person or an object out of ordinary footage, tracks the body, and audits any cut-out (haze, flicker, old background kept, magnified sheets of head, hands and feet, and with a track the hands through the clip) |
 | `video-matte.swift`, `video-track.swift` | the cut-out and the body tracking themselves, run by `video-cutout.py` |
+| `video-clips.py` | ranks every run of whole sentences of a long recording that fits a clip length, and cuts the approved clips, one file each |
+| `video-lesson.py` | finds the dead air of a lesson and whether the screen moves during it, cuts and speeds up the kept segments, eases zooms into the screen, writes chapters for a video page and the file, and checks and rewraps subtitles |
+| `video-music.py` | measures a track's tempo, beats and bar starts and how clear the beat is, fits the track to a film so it ends on a bar or repeats bar-exact, and moves cuts onto the beat unless the beat falls inside a spoken word |
+| `video-sfx.py` | makes six basic sound effects with ffmpeg, and turns a cue sheet into the effects of the mix plan, thinning cues too close together and flagging loud ones over speech |
+| `video-transitions.py` | joins two shots with a bounded transition, makes J and L cuts, eases a speed ramp and adds a settling shake |
+| `video-color.py` | measures exposure, contrast, cast and saturation, corrects levels and cast, applies a LUT at a strength, matches a shot to a reference and stabilises in two passes |
 | `video-shots.py` | finds the cuts and on-screen changes of a reference video, with a frame per shot and, when asked, the colours that fill its shots |
 | `video-script.py` | times the beats of a script and refuses a missing or misplaced beat, a figure with no sourced claim, a testimonial without permission, an item of a list on screen that the voice never names, a question a beat opens and no later beat answers |
 | `video-layout.py` | measures the visible part of a cut-out over every frame, places it in a lane of the frame, and refuses a layout in which two things of different kinds overlap, something crowds the brand mark or a subject, or a standing mark sits above the clear band |
@@ -124,7 +137,10 @@ Python 3, standard library only, in `scripts/`, and Swift programs that
 ## Codex
 
 The same procedures are in the Codex package as `bymax-video`,
-`bymax-video-compose`, `bymax-video-edit`, `bymax-video-voice`,
+`bymax-video-compose`, `bymax-video-edit`, `bymax-video-clips`,
+`bymax-video-lesson`, `bymax-video-music`, `bymax-video-sound`,
+`bymax-video-transitions`, `bymax-video-color`, `bymax-video-look`,
+`bymax-video-voice`,
 `bymax-video-generate`, `bymax-video-effects`, `bymax-video-reference`,
 `bymax-video-script` and `bymax-video-trends`. Connectors differ by host:
 the access check reads whatever the Codex session lists.

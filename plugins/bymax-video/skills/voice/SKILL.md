@@ -205,6 +205,9 @@ ffmpeg -v error -y -ss 5 -t 8 -i audio/take.wav -ss 5 -t 8 -i audio/voice.wav -f
 Generated music and effects are paid calls with the same gate, and the brand
 kit's `rights` field is read first. A track the user supplies is used as
 sent. Never take music from a website, a video or a streaming service.
+`/bymax-video:music` measures the track's beats and fits it to the film's
+length, and `/bymax-video:sound` writes the `effects` list of the plan from
+a cue sheet; both hand their files to the mix above.
 
 ## Report
 
