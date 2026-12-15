@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **`join` times the transition on the picture.** A shot whose sound ran past its picture put the transition after the last frame, so the second shot never appeared; the length is now the picture's and each sound is cut or padded to it.
   - **`join` and `ramp` take a shot without sound** (a composed scene, a cut-out) by laying silence under it; `split` refuses one before ffmpeg runs.
   - **`color` writes yuv420p in every mode**; `correct` wrote a High 4:4:4 file phones do not decode. A refused `stabilize` value leaves no temporary folder.
-  - **`beats` writes the track's length even without a beat**, so the music skill's "fit by length" step runs.
+  - **`beats` writes the track's length even without a beat**, so `fit` can trim that track by its length.
   - **`place` keeps a hit and a riser on one cue in either order**, and a time that is not a number is refused in `place`, the clips list, the lesson plan, the zoom list and the chapter list instead of raising.
   - **The lesson skill names `final.mp4` and makes the 16 kHz file whisper reads.**
 

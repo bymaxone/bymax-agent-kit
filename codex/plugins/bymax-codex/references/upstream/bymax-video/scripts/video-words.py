@@ -6,7 +6,7 @@ whisper-cli is asked for one token per segment; this script joins the tokens of 
 word, spreads words the model stacked on one instant, keeps the starts in order,
 applies a spelling table and
 writes `[{"text", "start", "end", "sentence_end", "stop"}]` in seconds: `sentence_end` marks
-any pause in punctuation, a comma included, where a caption may break, and `stop` only a
+a pause in punctuation, a comma included, where a caption may break, and `stop` only a
 full stop, a question or an exclamation, where a sentence ends. The spelling table
 maps what the model hears to what the caption shows, for a brand name spoken in
 another language.

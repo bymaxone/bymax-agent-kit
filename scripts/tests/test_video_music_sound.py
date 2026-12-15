@@ -58,7 +58,7 @@ def quiet(function, *args, **kwargs):
 
 
 def render(path, *sources, length=3.0):
-    """Write a small H.264 test file from lavfi sources: a picture, and a sine of `length` seconds when asked."""
+    """Write a small H.264 test file from lavfi sources: a picture, and a sound when a second source is given."""
     command = ['ffmpeg', '-v', 'error', '-y']
     for source in sources:
         command += ['-f', 'lavfi', '-i', source]

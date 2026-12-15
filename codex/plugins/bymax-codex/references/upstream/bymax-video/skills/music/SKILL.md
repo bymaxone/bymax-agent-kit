@@ -56,8 +56,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-music.py" beats <film>/audio/source
 (`clarity`, and `clear` from 0.3 up), every beat and every bar start
 (`downbeats`, every fourth beat from the strongest phase). Exit 1 means no
 beat was found (a pad, a drone, a piano rubato): `beats.json` is still written
-with the length and no grid, so `fit` below trims the track from its opening
-and fades it, and refuses a track shorter than the film. Do not `snap` to it.
+with the length and no grid, so `fit` below trims the track from its opening,
+and refuses a track shorter than the film. Do not `snap` to it.
 
 ## Fit
 
