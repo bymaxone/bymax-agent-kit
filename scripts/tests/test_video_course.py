@@ -37,6 +37,15 @@ class CourseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'differ'):
                 COURSE._captions(plan, 3)
 
+    def test_subtitle_milliseconds(self):
+        """Canvas cues equal to the SRT in milliseconds pass whatever their float spelling."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'lesson.srt'
+            path.write_text('1\n00:00:01,118 --> 00:00:03,000\nListen\n')
+            COURSE._captions(dict(subtitles=str(path), cues=[[1.118, 3, 'Listen']]), 5)
+            with self.assertRaisesRegex(ValueError, 'differ'):
+                COURSE._captions(dict(subtitles=str(path), cues=[[1.119, 3, 'Listen']]), 5)
+
     @unittest.skipUnless(shutil.which('node'), 'Node required by Canvas renderer')
     def test_geometry(self):
         """Text past its padded panel, a reserved box or the safe frame fails."""
@@ -45,7 +54,7 @@ const assert = require('node:assert/strict')
 const matrix = {a:1,b:0,c:0,d:1,e:0,f:0}
 const ctx = {canvas:{width:1920,height:1080},getTransform:()=>matrix,globalAlpha:1,
   measureText:t=>({width:t.length*16,actualBoundingBoxLeft:0,actualBoundingBoxRight:t.length*16,
-    actualBoundingBoxAscent:22,actualBoundingBoxDescent:4}),fillText(){}}
+    actualBoundingBoxAscent:22,actualBoundingBoxDescent:4}),fillText(){},strokeText(){}}
 const guard = require('./course-layout.js').create(ctx,20)
 const label = 'FINAL.MP4     /     12 S'
 function chip(w) {
@@ -69,5 +78,7 @@ matrix.e=50
 matrix.a=2
 guard.panel('box',[0,100,100,50],5,()=>ctx.fillText('pass',10,130))
 assert.deepEqual(guard.end(),{items:2,texts:1})
+guard.begin(5)
+assert.throws(()=>ctx.strokeText('outside',-100,20),/Frame 5.*strokeText/)
 """
         subprocess.run(['node', '-e', program], cwd=SCRIPTS, check=True)

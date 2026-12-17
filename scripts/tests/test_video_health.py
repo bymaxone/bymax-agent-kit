@@ -26,6 +26,8 @@ class HealthTests(unittest.TestCase):
             self.assertFalse(HEALTH._subtitle(file))
             file.write_text('1\n00:00:01,000 --> 00:00:03,000\n' + 'X'*43)
             self.assertFalse(HEALTH._subtitle(file))
+            file.write_text('1\n00:00:01 --> 00:00:03,000\nOne\n')
+            self.assertFalse(HEALTH._subtitle(file))
 
     def test_missing_and_private_input(self):
         """A simulated silent clip passes animation and fails the recording profile."""

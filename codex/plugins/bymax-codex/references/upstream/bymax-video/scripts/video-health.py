@@ -90,7 +90,7 @@ def _subtitle(path):
                 return False
             last = cue['end']
         return bool(cues)
-    except (OSError, ValueError, IndexError, SystemExit):
+    except (AttributeError, OSError, ValueError, IndexError, SystemExit):
         return False
 
 

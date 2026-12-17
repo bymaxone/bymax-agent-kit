@@ -59,8 +59,9 @@ def _captions(plan, seconds):
     if not cues:
         raise ValueError('Empty subtitle track')
     if 'cues' in plan:
-        rows = [[c['start'], c['end'], '|'.join(c['lines'])] for c in cues]
-        if rows != [[round(a, 3), round(b, 3), line] for a, b, line in plan['cues']]:
+        rows = [[round(c['start'] * 1000), round(c['end'] * 1000), '|'.join(c['lines'])]
+                for c in cues]
+        if rows != [[round(a * 1000), round(b * 1000), line] for a, b, line in plan['cues']]:
             raise ValueError('Canvas captions differ from SRT')
 
 
@@ -180,5 +181,6 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except (OSError, KeyError, IndexError, ValueError, subprocess.CalledProcessError) as error:
+    except (AttributeError, OSError, KeyError, IndexError, ValueError,
+            subprocess.CalledProcessError) as error:
         sys.exit(str(error))

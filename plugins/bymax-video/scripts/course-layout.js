@@ -62,6 +62,15 @@
       draw(value, x, y, ...rest)
     }
 
+    if (typeof ctx.strokeText === 'function') {
+      const stroke = ctx.strokeText.bind(ctx)
+      ctx.strokeText = function (value, x, y, ...rest) {
+        if (items && ctx.globalAlpha > 0 && String(value).trim())
+          fail('strokeText is not measured, draw text with fillText: ' + value)
+        stroke(value, x, y, ...rest)
+      }
+    }
+
     return {
       /** Reset all occupied regions before drawing a new frame. */
       begin(i) { index = i; items = []; texts = 0; parent = null },
