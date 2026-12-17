@@ -48,6 +48,8 @@
 
 ### title-zoom
 
+- **Local scene:** `title-zoom` in the compose skill’s `references/motion.md`. The compiled version masks a still with the opening word.
+
 - **Shows:** the camera pushes into a word until one letter fills the frame
   and becomes the next scene's background.
 - **Build:** scale the title's wrapper around a `transform-origin` set on the
@@ -201,3 +203,15 @@
 - **Watch:** it marks words that are already there and already true. One
   phrase a card. Measure the bars on a snapshot: a bar that runs into the
   next word is seen before anything else.
+
+### headline-rain
+
+- **Shows:** Alternating tilted strips slide across the backdrop behind the subject. Use short original headlines and leave time to read the key one.
+- **Needs:** local.
+- **Build:** Use `headline-rain` in the local scene compiler (`references/motion.md` of the compose skill).
+
+### magazine-cover
+
+- **Shows:** A masthead, editorial portrait, strap and stamp settle into a printed cover. Give three labels and a subject. Use original branding.
+- **Needs:** local.
+- **Build:** Use `magazine-cover` in the local scene compiler (`references/motion.md` of the compose skill).

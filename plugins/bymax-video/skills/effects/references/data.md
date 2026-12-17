@@ -42,6 +42,8 @@ explainer never invents a figure, a price, a statistic or a place.
 
 ### edit-timeline
 
+- **Local scene:** `edit-timeline` in the compose skill’s `references/motion.md`. The compiled version is a schematic three-clip timeline. Use measured peaks and cut positions for an actual edit.
+
 - **Shows:** an editing timeline: tracks, clips, a waveform, a playhead that
   moves, cut marks that appear.
 - **Build:** tracks as rows of coloured blocks, the waveform an SVG path
@@ -50,6 +52,8 @@ explainer never invents a figure, a price, a statistic or a place.
 - **Needs:** local.
 
 ### map-route
+
+- **Local scene:** `map-route` in the compose skill’s `references/motion.md`. Pass the actual path points and a licensed map plate for a real location.
 
 - **Shows:** a map with a route drawn from one place to another and a pin
   that lands.
@@ -63,6 +67,8 @@ explainer never invents a figure, a price, a statistic or a place.
 
 ### isometric-plan
 
+- **Local scene:** `isometric-plan` in the compose skill’s `references/motion.md`. The built-in layout is an illustrative four-room plan. Use the recipe below for a specific property.
+
 - **Shows:** a floor plan or a stack of layers seen from above at an angle,
   the parts lifting apart with a label each.
 - **Build:** flat plates in a 3D container rotated to an isometric angle,
@@ -74,6 +80,8 @@ explainer never invents a figure, a price, a statistic or a place.
 - **Start from:** `exploded-stack`.
 
 ### callout-labels
+
+- **Local scene:** `callout-labels` in the compose skill’s `references/motion.md`. The compiled version accepts a still or a transparent overlay and normalised points.
 
 - **Shows:** labels with thin leader lines pointing at parts of a picture
   (a body, a device, a diagram), appearing as each part is named.
@@ -321,3 +329,27 @@ explainer never invents a figure, a price, a statistic or a place.
 - **Template:** `starter/effects/recap.html` of `/bymax-video:compose`.
 - **Watch:** it is a drawn rail, never a platform's player. The time
   written under it is the take's real length.
+
+### exploded-layers
+
+- **Shows:** Three illustrated plates separate in perspective and reunite. Label the backdrop, subject and title in that order. Use it to explain how a composition works.
+- **Needs:** local.
+- **Build:** Use `exploded-layers` in the local scene compiler (`references/motion.md` of the compose skill).
+
+### floor-rise
+
+- **Shows:** An illustrated tower builds one floor at a time. The count follows completed floors. Supply the verified total in floors and the unit in the first label.
+- **Needs:** local.
+- **Build:** Use `floor-rise` in the local scene compiler (`references/motion.md` of the compose skill).
+
+### growth-curve
+
+- **Shows:** A dot draws a line through evenly spaced normalised values. The first label names the measure. Show the scale and source in the accompanying graphic for real data.
+- **Needs:** local.
+- **Build:** Use `growth-curve` in the local scene compiler (`references/motion.md` of the compose skill).
+
+### sound-trails
+
+- **Shows:** Three bending ribbons of ticks travel across the frame. Supply normalised samples for texture. The looping ribbons are decorative and do not measure loudness.
+- **Needs:** local.
+- **Build:** Use `sound-trails` in the local scene compiler (`references/motion.md` of the compose skill).

@@ -93,6 +93,8 @@
 
 ### ascii-portrait
 
+- **Local scene:** `ascii-portrait` in the compose skill’s `references/motion.md`. The compiled version samples a still.
+
 - **Shows:** the picture redrawn as characters.
 - **Build:** sample the source's brightness on a grid and draw one character
   per cell on a canvas, updated from the timeline.
@@ -203,3 +205,34 @@
   graphics. The border is drawn round every hole of the cut-out too: a
   small gap between the legs or under an arm fills with white, which reads
   as paper only when the gap is small. The cut-out passes its audit first.
+
+### diagonal-compare
+
+- **Shows:** A tilted handle sweeps from monochrome to colour on one still. Use this illustrative treatment only for that comparison. For two actual grades use grade-wipe.
+- **Needs:** local.
+- **Build:** Use `diagonal-compare` in the local scene compiler (`references/motion.md` of the compose skill).
+
+### blade-cut
+
+- **Shows:** A bright diagonal line slices across the subject, replacing monochrome with colour. Time the crossing to the change of thought.
+- **Needs:** local.
+- **Build:** Use `blade-cut` in the local scene compiler (`references/motion.md` of the compose skill).
+
+### glass-crack
+
+- **Shows:** A network of fractures spreads from an impact point. Place it over a take and keep the cracks away from the caption.
+- **Needs:** local.
+- **Build:** Use `glass-crack` in the local scene compiler (`references/motion.md` of the compose skill).
+
+### liquid-glass
+
+- **Shows:** A travelling band refracts a still in horizontal strips. Use one broad sweep and keep text on a separate layer.
+- **Needs:** local.
+- **Build:** Use `liquid-glass` in the local scene compiler (`references/motion.md` of the compose skill).
+
+### portal-zoom
+
+- **Shows:** a circular opening expands through a close-up and reveals a wider view of the subject.
+- **Needs:** local.
+- **Build:** Use `portal-zoom` in the compose skill’s `references/motion.md`.
+  Give the subject enough resolution for the push. End on the visible result.

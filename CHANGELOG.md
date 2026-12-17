@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **bymax-video 1.7.0 and bymax-codex 1.39.0** build local motion scenes from a JSON brief, including a falling question wall, a clone line, an exploded view, a route and a floor-by-floor reveal. The script and reference skills check the first picture, title and spoken line together and test what the first two sentences lead the viewer to expect.
+
 - **bymax-video 1.6.0 and bymax-codex 1.38.0** add local setup and diagnostics, including profile-specific dependency checks, media and caption inspection, and a support summary without file names.
 
 - **bymax-video 1.6.0 and bymax-codex 1.38.0** include a course workflow for recorded demonstrations, learner exercises and revision. The Canvas renderer measures text against panels and protected areas on every frame before delivering a checked movie.

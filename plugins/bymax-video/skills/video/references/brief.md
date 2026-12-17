@@ -42,11 +42,15 @@ downstream builds what the brief says and nothing else.
    and that screen was reached before the brief was written
    (`intake.md`, "What the app can do").
 
+   In each row name the actual cue and asset, explain the visible change
+   in the user's language and keep the catalogue id beside it. Quiet beats
+   explicitly say what stays on screen. Mark the frame that answers the
+   opening question. When the user delegated the creative choice, the
+   proposed rows are approved with this brief.
+
    The "Needs" column uses the catalogue's words: `local`, `matte`,
-   `generated`. The "Effect" column is the effects plan the user approved in
-   the interview, row for row; a brief never introduces an effect the user
-   has not seen. Every effect the user asked for appears in a row, or in
-   section 7.
+   `generated`. The "Effect" column is the selected plan, row for row.
+   Every effect the user asked for appears in a row, or in section 7.
 6. **Sound.** Whose voice and how it is produced, music, sound effects, the
    loudness target. For recorded speech: the measured speech level, room
    level and gap, the treatment chosen, and the same three numbers after it.

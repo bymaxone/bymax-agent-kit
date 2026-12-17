@@ -1,6 +1,6 @@
 ---
 name: video
-description: 'The one entry point for making a short video: it reads the material you sent and what you asked, checks which tools this session can reach, interviews you about whatever you left open (each question with suggested answers and a recommended one: goal, platform, who is on screen, layout, effects, voice, music), asks permission before any paid or external tool with the estimate, writes a brief of the whole film for your approval, and only then routes to the other video skills (voice, generate, compose, edit, effects) and delivers a measured file. A video sent as a model goes through /bymax-video:reference first, and research of what performs on a subject through /bymax-video:trends. The default film is a 9:16 reel in the house style: the presenter''s face beside the app in a phone frame, glass cards, word-by-word captions and an end card; any other look or effect is used when asked. No effect is dropped silently: one that needs a tool you lack, or a paid one, is stated with its options. Modes: (default) make a video, init (write the brand kit), status. Triggers: "make a video", "make a reel", "edit this video", "video for instagram", "criar um vídeo", "fazer um reel", "editar esse vídeo", "vídeo do app", "/bymax-video:video".'
+description: 'The one entry point for making a short video: it reads the material you sent and what you asked, checks which tools this session can reach, interviews you about whatever you left open (each question with suggested answers and a recommended one: goal, platform, who is on screen, layout, effects, voice, music), asks permission before any paid or external tool with the estimate, writes a brief of the whole film for your approval, and only then routes to the other video skills (voice, generate, compose, edit, effects) and delivers a measured file. A video sent as a model goes through /bymax-video:reference first, and research of what performs on a subject through /bymax-video:trends. The default film is a 9:16 reel in the house style: the presenter''s face beside the app in a phone frame, glass cards, word-by-word captions and an end card; it recommends effects for the specific footage and explains the simpler alternatives. No effect is dropped silently: one that needs a tool you lack, or a paid one, is stated with its options. Modes: (default) make a video, init (write the brand kit), status. Triggers: "make a video", "make a reel", "edit this video", "video for instagram", "criar um vídeo", "fazer um reel", "editar esse vídeo", "vídeo do app", "/bymax-video:video".'
 user-invocable: true
 argument-hint: "[init | status] [what the video is about, with the files to use]"
 allowed-tools:
@@ -164,10 +164,12 @@ Announce each stage in one line as you enter it.
    by silence: the call to action and the last screen, the length, the
    backdrop and how soft it is, the effects, the voice and its model, how a
    recorded voice is treated, the cover.
-   The effects are proposed by you: once the film's shape is known, read the
-   catalogue (`/bymax-video:effects`) and show an effects plan, one row per
-   beat with the effect you suggest, why, the alternatives and what each
-   needs. The user approves the plan or changes rows before the brief.
+   Propose effects even when the user names none. Once the outline and
+   material are known, follow `/bymax-video:effects` in `recommend` mode
+   and its `references/selection.md`. Explain the strongest moments in
+   everyday language before the beat plan. Honour an explicit clean edit.
+   Use the approval path in “Suggesting effects” in `references/interview.md`.
+   Resolve the effect needs before requesting permission.
 4. **Permission.** One question that lists every paid or external use the
    film now calls for, each with what it is for, the estimate, what leaves
    the machine, and what happens to the film if it is refused
