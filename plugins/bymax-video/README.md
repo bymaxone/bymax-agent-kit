@@ -41,6 +41,9 @@ not have, or a paid one, is shown with its options.
 | `/bymax-video:compose` | Builds the film as HTML scenes on a timeline, renders it with a pinned local engine, joins the audio mix, runs the layout checks and the delivery check: a mascot or a person is placed by what it shows and never sits under a card or a caption, and nothing crowds the brand mark. Holds the house-style starter. |
 | `/bymax-video:edit` | Cuts a recording of someone talking: a cut list from the word timings for approval, then cuts on word boundaries, punch-ins and a 9:16 reframe. Never modifies the source. |
 | `/bymax-video:clips [find \| cut] <recording>` | Finds the short clips a long recording holds: measures every run of whole sentences that fits the length asked for (opening, pace, pauses), reads the best ones for meaning, shows a shortlist with the reason for each, and cuts only the clips you pick. Each clip then goes through `edit` and `compose`. |
+| `/bymax-video:setup` | Checks prerequisites for recording, animation or audio and guides installation with approval. |
+| `/bymax-video:doctor` | Diagnoses a failed project, source or caption file and prepares a redacted support summary. |
+| `/bymax-video:course` | Plans and revises a course, checks Canvas text and panels on every frame, then validates the encoded lesson. |
 | `/bymax-video:lesson [record \| plan \| cut \| finish] <recording>` | Edits a screen-recorded lesson into a 16:9 file: a still stretch of dead air is cut and a moving one sped up, the screen zooms on what the voice names, chapters are written for the video page and the file, subtitles are checked for readability, and anything secret on screen is reported. Also gives a recording checklist. |
 | `/bymax-video:music [beats \| fit \| snap] <track>` | Fits a track the user may use to the film: tempo, beats and bar starts measured locally, the track trimmed so it ends on a bar or repeated bar-exact when it is short, and the cuts outside speech moved onto the nearest beat. |
 | `/bymax-video:sound [make \| place] <cue sheet>` | Sound effects from a cue sheet: pop, click, whoosh, riser, hit and ding made locally with no licence question, cues too close together thinned, loud ones over speech flagged, the rest handed to the voice mix. |
@@ -106,6 +109,8 @@ Python 3, standard library only, in `scripts/`, and Swift programs that
 | `video-cutout.py` | keys a subject off green to a WebM with alpha; finds foot landings; on macOS cuts a person or an object out of ordinary footage, tracks the body, and audits any cut-out (haze, flicker, old background kept, magnified sheets of head, hands and feet, and with a track the hands through the clip) |
 | `video-matte.swift`, `video-track.swift` | the cut-out and the body tracking themselves, run by `video-cutout.py` |
 | `video-clips.py` | ranks every run of whole sentences of a long recording that fits a clip length, and cuts the approved clips, one file each |
+| `video-health.py` | read-only setup and troubleshooting checks for a selected project and workflow |
+| `video-course.py` | renders Canvas lessons with `course-frames.cjs` and `course-layout.js`, then checks the encoded file |
 | `video-lesson.py` | finds the dead air of a lesson and whether the screen moves during it, cuts and speeds up the kept segments, eases zooms into the screen, writes chapters for a video page and the file, and checks and rewraps subtitles |
 | `video-music.py` | measures a track's tempo, beats and bar starts and how clear the beat is, fits the track to a film so it ends on a bar or repeats bar-exact, and moves cuts onto the beat unless the beat falls inside a spoken word |
 | `video-sfx.py` | makes six basic sound effects with ffmpeg, and turns a cue sheet into the effects of the mix plan, thinning cues too close together and flagging loud ones over speech |
@@ -138,7 +143,7 @@ Python 3, standard library only, in `scripts/`, and Swift programs that
 
 The same procedures are in the Codex package as `bymax-video`,
 `bymax-video-compose`, `bymax-video-edit`, `bymax-video-clips`,
-`bymax-video-lesson`, `bymax-video-music`, `bymax-video-sound`,
+`bymax-video-lesson`, `bymax-video-course`, `bymax-video-setup`, `bymax-video-doctor`, `bymax-video-music`, `bymax-video-sound`,
 `bymax-video-transitions`, `bymax-video-color`, `bymax-video-look`,
 `bymax-video-voice`,
 `bymax-video-generate`, `bymax-video-effects`, `bymax-video-reference`,

@@ -1,0 +1,73 @@
+"""Course regression layer. Exercise ink containment, obstruction and safe output failures."""
+import importlib.util
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parents[2] / 'plugins/bymax-video/scripts'
+SPEC = importlib.util.spec_from_file_location('course', SCRIPTS / 'video-course.py')
+COURSE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(COURSE)
+
+
+class CourseTests(unittest.TestCase):
+    """Only measured frames and synchronized inputs can reach delivery."""
+
+    def test_refuses_existing_delivery(self):
+        """A rebuild must not replace a file or directory belonging to another lesson."""
+        with tempfile.TemporaryDirectory() as folder:
+            answer = subprocess.run([sys.executable, SCRIPTS / 'video-course.py',
+                                     'render', 'missing', '--out', folder], capture_output=True)
+            self.assertNotEqual(answer.returncode, 0)
+            self.assertIn(b'new output directory', answer.stderr)
+
+    def test_subtitles(self):
+        """A readable subtitle still fails if its text differs or if it outlives the film."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'lesson.srt'
+            path.write_text('1\n00:00:00,000 --> 00:00:02,000\nListen\n')
+            plan = dict(subtitles=str(path), cues=[[0, 2, 'Listen']])
+            COURSE._captions(plan, 3)
+            with self.assertRaisesRegex(ValueError, 'outside'):
+                COURSE._captions(plan, 1)
+            plan['cues'][0][2] = 'Watch'
+            with self.assertRaisesRegex(ValueError, 'differ'):
+                COURSE._captions(plan, 3)
+
+    @unittest.skipUnless(shutil.which('node'), 'Node required by Canvas renderer')
+    def test_geometry(self):
+        """A 427px chip with 41px inset cannot fit a 24-character, 16px monospace label."""
+        program = r"""
+const assert = require('node:assert/strict')
+const matrix = {a:1,b:0,c:0,d:1,e:0,f:0}
+const ctx = {canvas:{width:1920,height:1080},getTransform:()=>matrix,globalAlpha:1,
+  measureText:t=>({width:t.length*16,actualBoundingBoxLeft:0,actualBoundingBoxRight:t.length*16,
+    actualBoundingBoxAscent:22,actualBoundingBoxDescent:4}),fillText(){}}
+const guard = require('./course-layout.js').create(ctx,20)
+const label = 'FINAL.MP4     /     12 S'
+function chip(w) {
+  guard.begin(6010)
+  guard.panel('badge',[71,63,w,74],15,()=>ctx.fillText(label,112,111))
+}
+assert.throws(()=>chip(427),/Frame 6010.*overflow/)
+chip(guard.width(label,41))
+assert.equal(guard.end().texts,1)
+guard.begin(2)
+guard.reserve('capture',30,100,1000,300)
+assert.throws(()=>ctx.fillText('text',52,132),/overlap/)
+guard.begin(3)
+ctx.fillText('text',50,130)
+assert.throws(()=>guard.reserve('caption',45,105,500,80),/overlap/)
+assert.throws(()=>ctx.fillText('more',45,132),/overlap/)
+matrix.e=1800
+assert.throws(()=>ctx.fillText('edge',80,200),/outside/)
+guard.begin(4)
+matrix.e=50
+matrix.a=2
+guard.panel('box',[0,100,100,50],5,()=>ctx.fillText('pass',10,130))
+assert.deepEqual(guard.end(),{items:2,texts:1})
+"""
+        subprocess.run(['node', '-e', program], cwd=SCRIPTS, check=True)
