@@ -17,7 +17,7 @@ class CourseTests(unittest.TestCase):
     """Only measured frames and synchronized inputs can reach delivery."""
 
     def test_refuses_existing_delivery(self):
-        """A rebuild must not replace a file or directory belonging to another lesson."""
+        """A rebuild must not replace a directory belonging to another lesson."""
         with tempfile.TemporaryDirectory() as folder:
             answer = subprocess.run([sys.executable, SCRIPTS / 'video-course.py',
                                      'render', 'missing', '--out', folder], capture_output=True)
@@ -39,7 +39,7 @@ class CourseTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('node'), 'Node required by Canvas renderer')
     def test_geometry(self):
-        """A 427px chip with 41px inset cannot fit a 24-character, 16px monospace label."""
+        """Text past its padded panel, a reserved box or the safe frame fails."""
         program = r"""
 const assert = require('node:assert/strict')
 const matrix = {a:1,b:0,c:0,d:1,e:0,f:0}

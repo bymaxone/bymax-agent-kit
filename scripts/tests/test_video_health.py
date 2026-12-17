@@ -28,7 +28,7 @@ class HealthTests(unittest.TestCase):
             self.assertFalse(HEALTH._subtitle(file))
 
     def test_missing_and_private_input(self):
-        """A simulated silent clip is suitable for animation and fails the voice profile."""
+        """A simulated silent clip passes animation and fails the recording profile."""
         with tempfile.TemporaryDirectory() as root:
             file = Path(root) / 'personal.mp4'
             self.assertFalse(HEALTH._stream(file, 'recording')[0]['ok'])

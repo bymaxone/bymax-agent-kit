@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **bymax-video 1.6.0 and bymax-codex 1.38.0** add local setup and diagnostics, including profile-specific dependency checks, media and caption inspection, and a support summary without file names.
 
-- **bymax-video 1.5.0 and bymax-codex 1.37.0** include a course workflow for recorded demonstrations, learner exercises and revision. The Canvas renderer measures text against panels and protected areas on every frame before delivering a checked movie.
+- **bymax-video 1.6.0 and bymax-codex 1.38.0** include a course workflow for recorded demonstrations, learner exercises and revision. The Canvas renderer measures text against panels and protected areas on every frame before delivering a checked movie.
 
 ### Changed
 
