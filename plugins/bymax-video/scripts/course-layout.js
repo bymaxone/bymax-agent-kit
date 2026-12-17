@@ -31,13 +31,13 @@
     let items, parent, index, texts
     const fail = reason => {throw Error('Frame ' + index + ' — ' + reason)}
 
-    function register(name, box, pad = 0) {
+    function register(name, box) {
       if (!inside(box, frame, margin)) fail('outside safe frame: ' + name)
       for (const other of items) {
         if (other === parent) continue
         if (overlaps(box, other.box)) fail('overlap: ' + name + ' / ' + other.name)
       }
-      const item = {name, box, pad}
+      const item = {name, box}
       items.push(item)
       return item
     }
@@ -54,7 +54,7 @@
     ctx.fillText = function (value, x, y, ...rest) {
       if (items && ctx.globalAlpha > 0 && String(value).trim()) {
         const box = measure(value, x, y, rest[0])
-        if (parent && !inside(box, parent.box, parent.pad))
+        if (parent && !inside(box, parent.inner, 0))
           fail('overflow: ' + value + ' / ' + parent.name + ' ' + JSON.stringify({ink:box, panel:parent.box}))
         register(String(value), box)
         texts++
@@ -80,9 +80,13 @@
       },
       /** Check a synchronous block of text against its padded background and its siblings. */
       panel(name, box, pad, paint) {
-        if (parent || !Number.isFinite(pad) || pad < 0) fail('invalid panel: ' + name)
+        const [left, top, w, h] = box
+        if (parent || !Number.isFinite(pad) || pad < 0 || !(2*pad < w && 2*pad < h))
+          fail('invalid panel: ' + name)
         const before = texts
-        parent = register(name, bounds(ctx.getTransform(), ...box), pad)
+        const matrix = ctx.getTransform()
+        parent = register(name, bounds(matrix, left, top, w, h))
+        parent.inner = bounds(matrix, left+pad, top+pad, w-2*pad, h-2*pad)
         try { paint() } finally { parent = null }
         if (texts === before) fail('empty panel: ' + name)
       },
