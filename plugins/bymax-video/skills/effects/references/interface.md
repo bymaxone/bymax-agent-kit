@@ -331,7 +331,7 @@ name, handle, number or words they did not write.
 
 ### comment-rain
 
-- **Shows:** Question chips tumble past the lens. The first question settles alone for the answer. Supply real questions cleared for use or label the scene as an illustration. Keep the longest line readable.
+- **Shows:** Question chips tumble downward. The first question settles alone for the answer. Supply real questions cleared for use or label the scene as an illustration. Keep the longest line readable.
 - **Needs:** local.
 - **Build:** Use `comment-rain` in the local scene compiler (`references/motion.md` of the compose skill).
 

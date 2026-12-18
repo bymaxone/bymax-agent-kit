@@ -1,14 +1,14 @@
 # Local motion scenes
 
 Use Node from the engine setup. The compiler itself has no package
-dependencies. It writes a single scene to stdout. The scene uses the
-starter's paused GSAP timeline, a 1080×1920 canvas and the project's local
+dependencies. It writes a single scene to stdout. The scene uses a
+paused GSAP timeline, a 1080×1920 canvas and the project's local
 assets. Name the file, the host clip and the scene id consistently.
 
 ## Before the brief
 
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/video-motion.cjs" list` prints the
-available scene ids. For a visual choice between supported effects, write
+available effects. For a visual choice between supported effects, write
 `<film>/material/choices.json` in the user's language. This example fits a
 lesson on the order of an edit.
 
