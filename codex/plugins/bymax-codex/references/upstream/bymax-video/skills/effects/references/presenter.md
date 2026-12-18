@@ -79,6 +79,8 @@ person's likeness; it applies to every entry here.
 
 ### dolly-zoom
 
+- **Local scene:** `dolly-zoom` in the compose skill’s `references/motion.md`. The compiled version moves the camera over a still with card layers.
+
 - **Shows:** the person stays the same size while the background rushes away
   or closes in.
 - **Build:** scale the background plate one way and the cut-out slightly the
@@ -98,6 +100,8 @@ person's likeness; it applies to every entry here.
 - **Start from:** `orbit-card`, `carousel-orbit-1`.
 
 ### disintegration
+
+- **Local scene:** `disintegration` in the compose skill’s `references/motion.md`. The compiled version disperses a single cut-out frame.
 
 - **Shows:** the person breaks into particles that drift away, or assembles
   from them.
@@ -414,3 +418,36 @@ person's likeness; it applies to every entry here.
 - **Watch:** five cards at most, each a still: a moving clip inside a
   moving card is not read. A card is at least a quarter of the frame wide
   when it is at the front.
+
+### clone-line
+
+- **Shows:** Copies fan out behind a central subject and close back into one. Use a transparent product still or a cut-out frame for a person. A full photo repeats its rectangle.
+- **Needs:** choice.
+- **Build:** Use `clone-line` in the local scene compiler (`references/motion.md` of the compose skill).
+
+### double-orbit
+
+- **Shows:** Two tilted rings of cards counter-rotate, changing depth order around a product or a cut-out portrait. Keep the face and the proof clear of the front arcs.
+- **Needs:** choice.
+- **Build:** Use `double-orbit` in the local scene compiler (`references/motion.md` of the compose skill).
+
+### studio-live
+
+- **Shows:** Two lit panels slide in beside a subject under a studio sign. Choose a neutral sign for recorded material.
+- **Needs:** local.
+- **Build:** Use `studio-live` in the local scene compiler (`references/motion.md` of the compose skill).
+
+### camera-hud
+
+- **Shows:** Recording corners and a magnification readout frame a digital push. The overlay alone draws the viewfinder. Pair its indicated zoom with the same move on the take.
+- **Needs:** local.
+- **Build:** Use `camera-hud` in the local scene compiler (`references/motion.md` of the compose skill).
+
+### tracked-lenses
+
+- **Shows:** two rotating instrument rings follow the face at eye level.
+- **Needs:** local, with a face track for an overlay on recorded footage.
+- **Build:** Use `tracked-lenses` in the compose skill’s `references/motion.md`.
+  Align the eye line from the tracked face box. This estimates the position.
+  Check head turns, glasses, occlusion and drift. Prefer `face-brackets` on a
+  face seen in profile.

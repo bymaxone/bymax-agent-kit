@@ -55,7 +55,7 @@ not have, or a paid one, is shown with its options.
 | `/bymax-video:reference <video>` | Reads a video sent as a model and writes its breakdown: the hook, the beats, what is said with its times, every cut and on-screen change, the animation points in the catalogue's names, the pacing in numbers. Then maps it onto your product as a blueprint. Local and free. A reference shows a pattern; its words, footage and music are never reused. |
 | `/bymax-video:script [reel \| ugc \| vsl]` | Writes the script before anything is recorded: the hook written twice (said and shown) in several kinds, the beats in the order the format needs, every claim with its source, and a check that times the beats and refuses a missing beat, an unsourced figure, a testimonial nobody gave or a list on screen the voice skips. Holds the models of a UGC-style ad and of a video sales letter, and the rules on testimonials, disclosure and generated people. |
 | `/bymax-video:trends <subject>` | Research of what performs on a subject on TikTok and Instagram: scans sixty videos or more, measures thirty, ranks them by the numbers the pages showed, and reports a shortlist where every video has its link and the measured reason it was chosen; then reads the chosen ones and extracts the patterns. Without a sign-in wherever the platforms allow. Read-only, and a download only when you approve it. |
-| `/bymax-video:effects [list \| names]` | The catalogue of effects and what each one needs: nothing but the local engine, a cut-out of the person, or a paid generation. |
+| `/bymax-video:effects [recommend \| list \| names]` | The catalogue of effects and what each one needs: nothing but the local engine, a cut-out of the person, or a paid generation. |
 
 ## The house style
 
@@ -75,6 +75,13 @@ flat gradient, and never a clip an earlier film used. Any other look or
 effect is used when you ask for it.
 
 ## Effects
+
+The director recommends effects from the footage, the opening question
+and the action to show. It explains what will happen on screen and offers
+a quieter edit. Ask `/bymax-video:effects recommend` for suggestions alone.
+See the [selection guide](skills/effects/references/selection.md) and
+[local motion scenes](skills/compose/references/motion.md) for an offline
+comparison and a scene you can build from JSON.
 
 The catalogue groups effects into families. Each row of
 the catalogue says what the effect needs (`local`, `matte`, `generated`,
@@ -97,13 +104,15 @@ no key is ever asked for in a chat.
 
 ## Helper scripts
 
-Python 3, standard library only, in `scripts/`, and Swift programs that
-`video-cutout.py` runs on macOS with the system's own Vision models:
+The helpers live in `scripts/`. They use the Python 3 standard library,
+Node for local motion graphics and, on macOS, Swift for Vision tracking
+and cut-outs.
 
 | Script | Does |
 | --- | --- |
 | `video-tools.py` | reports which local tools are usable |
 | `video-words.py` | times every spoken word with `whisper-cli` |
+| `video-motion.cjs` | lists supported effects, makes a local comparison from sample art and compiles an approved scene for HyperFrames |
 | `video-captions.py` | writes the captions scene from the word timings, in the pop style or the frame style |
 | `video-audio.py` | mixes voice, music and effects; joins a mix onto a render; cleans a recorded voice and measures its room noise |
 | `video-cutout.py` | keys a subject off green to a WebM with alpha; finds foot landings; on macOS cuts a person or an object out of ordinary footage, tracks the body, and audits any cut-out (haze, flicker, old background kept, magnified sheets of head, hands and feet, and with a track the hands through the clip) |

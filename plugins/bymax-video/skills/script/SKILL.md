@@ -60,8 +60,12 @@ asked). The format decides the list:
    `/bymax-video:compose`), a UGC-style ad, or a VSL. Read its reference.
 2. **Write the hook first, three to five ways**, each of a different kind
    (`references/hooks.md`), each as two lines: what is said and what is
-   shown. Show them to the user with the kind named and recommend one. When
-   the film will run as a paid ad, keep the others: they are the variants.
+   shown. Describe the opening shot beside each pair. When a real
+   reversal fits, try the triple hook in `references/hooks.md` on one
+   option and keep a direct opening for comparison. Pair each hook with the proposed first sentence of the same
+   body and run the two-sentence check there. Show the options with the
+   kind named and recommend one, naming the question it earns. When the
+   film will run as a paid ad, keep the others as variants.
 3. **Lay the loop** before the body (`references/retention.md`): what is
    at stake for the viewer, the question the hook leaves open, the turn
    that answers it, and the question opened before that answer lands.
@@ -97,6 +101,8 @@ asked). The format decides the list:
 7. **Read it twice**, as two different viewers: once only the spoken lines
    (someone listening without looking), once only the on-screen lines
    (someone watching muted). Each must make sense alone. Fix what does not.
+   Repeat the two-sentence check with the finished body for each kept
+   opening. Pass the opening shot to the brief alongside the words.
 8. **Hand over** the script, the kept variants and the claims list to
    `/bymax-video:video` for the brief. Nothing is recorded or generated from
    this skill.

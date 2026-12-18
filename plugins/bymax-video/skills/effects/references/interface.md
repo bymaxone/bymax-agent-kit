@@ -29,6 +29,10 @@ name, handle, number or words they did not write.
 
 ### magnifier
 
+- **Local scene:** `magnifier` in the compose skill’s `references/motion.md`
+  sweeps a glass lens across the points on a still. Use the build below
+  for a moving recording.
+
 - **Shows:** a circle that enlarges one part of the app's screen.
 - **Build:** a second copy of the recording, same start, scaled 1.8 to 2.2
   and clipped to a circle with a border, positioned so the magnified point
@@ -324,3 +328,34 @@ name, handle, number or words they did not write.
   Reels band; a film for another platform moves it into that platform's
   (`/bymax-video:compose`, `references/house-style.md`). A count on screen
   is the account's real count or none.
+
+### comment-rain
+
+- **Shows:** Question chips tumble downward. The first question settles alone for the answer. Supply real questions cleared for use or label the scene as an illustration. Keep the longest line readable.
+- **Needs:** local.
+- **Build:** Use `comment-rain` in the local scene compiler (`references/motion.md` of the compose skill).
+
+### cover-carousel
+
+- **Shows:** Eight covers turn on an ellipse with the nearest one enlarged. Use cover stills and repeat them only when repetition is intentional.
+- **Needs:** local.
+- **Build:** Use `cover-carousel` in the local scene compiler (`references/motion.md` of the compose skill).
+
+### video-tunnel
+
+- **Shows:** Cover frames fly from a vanishing point past the sides of the viewport. The centre holds a product or title image. Supply stills from authorised videos.
+- **Needs:** local.
+- **Build:** Use `video-tunnel` in the local scene compiler (`references/motion.md` of the compose skill).
+
+### split-three
+
+- **Shows:** Three horizontal windows enter from alternating sides. Put the focal subject in the middle and supporting cover frames in the outer two.
+- **Needs:** local.
+- **Build:** Use `split-three` in the local scene compiler (`references/motion.md` of the compose skill).
+
+### vertical-carousel
+
+- **Shows:** alternating columns of cover images move up and down behind a central subject.
+- **Needs:** choice. A product cut-out is local. An isolated presenter needs a matte.
+- **Build:** Use `vertical-carousel` in the compose skill’s `references/motion.md`.
+  Supply the covers in `cards`. Use the grid instead when each cover needs to be read.

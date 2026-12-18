@@ -38,6 +38,7 @@ Two rules hold everywhere in this skill:
 | --- | --- |
 | installing or calling the engine, its contract, what it must never be asked to do | `references/hyperframes.md` |
 | the house style: geometry, type, cards, captions, the end card | `references/house-style.md` |
+| compiling a local motion scene or showing an illustrative effect comparison | `references/motion.md` |
 | checking and delivering | `references/delivery.md` |
 | an effect that is not in the house style | `/bymax-video:effects` |
 
@@ -69,7 +70,9 @@ Two rules hold everywhere in this skill:
    (`references/house-style.md`, "Backdrop" and "A new look per film").
    A cut-out with transparency is a VP9 WebM with alpha
    (`/bymax-video:generate`).
-4. **Scenes.** One file per scene under `compositions/`, each a `<template>`
+4. **Scenes.** For catalogue entries with a compiled scene, read
+   `references/motion.md` and use the compiler for the approved form.
+   One file per scene under `compositions/`, each a `<template>`
    whose timeline covers that scene only. Times come from `words.json` and
    the brief's beats: a card appears on the word that names it, never on a
    round number picked by eye. Follow the engine's contract

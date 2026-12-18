@@ -1,12 +1,15 @@
 ---
 name: effects
-description: 'The catalogue of video effects the bymax-video skills can build, with what each one needs before it can be promised: nothing but the local engine, a cut-out of the person from their background, or a paid generation. Covers captions and type (word captions, kinetic titles, strike-through, text behind the person), the presenter (jump cuts, punch-ins, face tile, split screen, glass box, panel rail, background swap, icon ring, parallax, rack focus, dolly zoom), product and interface (phone frame, tap marker, cursor, chat, voice message, checklist, keyboard, incoming call, file drop, comment, post wall), data and explainers (counters, gauge, receipt, audio meter, timeline, map, isometric plan, callouts, before and after, 3D logo) and texture (glass, silent film, newspaper, torn paper, shockwave, ASCII). Invoke it to list the catalogue, to look up effects by name, or to learn how to build one. Triggers: "which effects", "list the video effects", "how do I do text behind the person", "quais efeitos", "lista de efeitos", "efeito de texto atrás", "/bymax-video:effects".'
+description: 'The catalogue of video effects the bymax-video skills can build, with what each one needs before it can be promised: nothing but the local engine, a cut-out of the person from their background, or a paid generation. Covers captions and type (word captions, kinetic titles, strike-through, text behind the person), the presenter (jump cuts, punch-ins, face tile, split screen, glass box, panel rail, background swap, icon ring, parallax, rack focus, dolly zoom), product and interface (phone frame, tap marker, cursor, chat, voice message, checklist, keyboard, incoming call, file drop, comment, post wall), data and explainers (counters, gauge, receipt, audio meter, timeline, map, isometric plan, callouts, before and after, 3D logo) and texture (glass, silent film, newspaper, torn paper, shockwave, ASCII). Invoke it to recommend effects from a script or recording, to list the catalogue, to look up effects by name, or to learn how to build one. Triggers: "suggest effects", "sugira efeitos para meu vídeo", "escolha as animações", "which effects", "list the video effects", "how do I do text behind the person", "quais efeitos", "lista de efeitos", "efeito de texto atrás", "/bymax-video:effects".'
 user-invocable: true
-argument-hint: "[list | <effect name> ...]"
+argument-hint: "[recommend | list | <effect name> ...]"
 allowed-tools:
   - Read
   - Glob
   - Grep
+  - Write
+  - Bash
+  - AskUserQuestion
 ---
 
 # Effects — the catalogue, and what each one needs
@@ -43,7 +46,7 @@ approve the cost, take the free form or a named substitute, or leave it out).
 | `kinetic-title` | type | local | proven |
 | `stamp` | type | local | proven |
 | `strike-through` | type | local | recipe |
-| `title-zoom` | type | local | recipe |
+| `title-zoom` | type | local | proven |
 | `typed-text` | type | local | recipe |
 | `side-list` | type | local | recipe |
 | `text-behind-subject` | type | matte | proven |
@@ -54,6 +57,8 @@ approve the cost, take the free form or a named substitute, or leave it out).
 | `beat-label` | type | local | proven |
 | `marquee-band` | type | choice | proven |
 | `highlighter` | type | local | proven |
+| `headline-rain` | type | local | proven |
+| `magazine-cover` | type | local | proven |
 | `jump-cut` | presenter | local | recipe |
 | `punch-in` | presenter | local | recipe |
 | `face-tile` | presenter | local | proven |
@@ -62,9 +67,9 @@ approve the cost, take the free form or a named substitute, or leave it out).
 | `background-video` | presenter | choice | recipe |
 | `layered-video` | presenter | matte | recipe |
 | `rack-focus` | presenter | matte | recipe |
-| `dolly-zoom` | presenter | matte | recipe |
+| `dolly-zoom` | presenter | matte | proven |
 | `orbit` | presenter | choice | recipe |
-| `disintegration` | presenter | matte | recipe |
+| `disintegration` | presenter | matte | proven |
 | `glass-box` | presenter | local | proven |
 | `panel-rail` | presenter | local | proven |
 | `split-compare` | presenter | local | proven |
@@ -75,6 +80,7 @@ approve the cost, take the free form or a named substitute, or leave it out).
 | `halo` | presenter | matte | proven |
 | `pose-skeleton` | presenter | local | proven |
 | `face-brackets` | presenter | local | proven |
+| `tracked-lenses` | presenter | local | proven |
 | `pinned-tag` | presenter | local | proven |
 | `object-burst` | presenter | choice | proven |
 | `hologram-panel` | presenter | matte | recipe |
@@ -84,9 +90,14 @@ approve the cost, take the free form or a named substitute, or leave it out).
 | `shrink-explain` | presenter | local | proven |
 | `grade-wipe` | presenter | local | proven |
 | `card-orbit` | presenter | choice | recipe |
+| `clone-line` | presenter | choice | proven |
+| `double-orbit` | presenter | choice | proven |
+| `studio-live` | presenter | local | proven |
+| `camera-hud` | presenter | local | proven |
 | `phone-frame` | interface | local | proven |
 | `tap-marker` | interface | local | proven |
-| `magnifier` | interface | local | recipe |
+| `magnifier` | interface | local | proven |
+| `vertical-carousel` | interface | choice | proven |
 | `agent-cursor` | interface | local | recipe |
 | `chat-thread` | interface | local | recipe |
 | `phone-keyboard` | interface | local | recipe |
@@ -110,14 +121,18 @@ approve the cost, take the free form or a named substitute, or leave it out).
 | `search-results` | interface | local | proven |
 | `press-clip` | interface | local | proven |
 | `social-rail` | interface | local | proven |
+| `comment-rain` | interface | local | proven |
+| `cover-carousel` | interface | local | proven |
+| `video-tunnel` | interface | local | proven |
+| `split-three` | interface | local | proven |
 | `counter` | data | local | recipe |
 | `gauge` | data | local | recipe |
 | `receipt` | data | local | recipe |
 | `audio-meter` | data | local | recipe |
-| `edit-timeline` | data | local | recipe |
-| `map-route` | data | choice | recipe |
-| `isometric-plan` | data | choice | recipe |
-| `callout-labels` | data | choice | recipe |
+| `edit-timeline` | data | local | proven |
+| `map-route` | data | choice | proven |
+| `isometric-plan` | data | choice | proven |
+| `callout-labels` | data | choice | proven |
 | `before-after` | data | local | recipe |
 | `info-cards` | data | local | recipe |
 | `gears` | data | local | recipe |
@@ -139,6 +154,10 @@ approve the cost, take the free form or a named substitute, or leave it out).
 | `hanging-tag` | data | local | proven |
 | `recap-grid` | data | local | proven |
 | `chapter-scrubber` | data | local | proven |
+| `exploded-layers` | data | local | proven |
+| `floor-rise` | data | local | proven |
+| `growth-curve` | data | local | proven |
+| `sound-trails` | data | local | proven |
 | `glass-card` | texture | local | proven |
 | `progress-bar` | texture | local | proven |
 | `end-card` | texture | local | proven |
@@ -148,7 +167,7 @@ approve the cost, take the free form or a named substitute, or leave it out).
 | `newspaper` | texture | local | recipe |
 | `torn-paper` | texture | local | recipe |
 | `shockwave` | texture | local | recipe |
-| `ascii-portrait` | texture | local | recipe |
+| `ascii-portrait` | texture | local | proven |
 | `halftone-collage` | texture | matte | proven |
 | `neon-sign` | texture | choice | proven |
 | `accent-swap` | texture | local | proven |
@@ -157,10 +176,22 @@ approve the cost, take the free form or a named substitute, or leave it out).
 | `grid-floor` | texture | local | proven |
 | `grid-paper` | texture | local | proven |
 | `paper-shapes` | texture | matte | proven |
+| `diagonal-compare` | texture | local | proven |
+| `blade-cut` | texture | local | proven |
+| `glass-crack` | texture | local | proven |
+| `liquid-glass` | texture | local | proven |
+| `portal-zoom` | texture | local | proven |
 
 Each effect is described in `references/<family>.md` under a heading with its
 name: what the viewer sees, how it is built, what it needs, a registry item
 to start from when one exists, and what goes wrong.
+
+## Compiled scenes
+
+For an entry that names the local scene compiler, read the compose skill's
+`references/motion.md`. The tested form uses stills, drawn graphics or
+overlays. A shot needing live tracking, a custom model or moving footage
+inside the effect still needs its own test render.
 
 ## Templates
 
@@ -179,6 +210,7 @@ footage before the render (`/bymax-video:generate`, "Tracking a person").
 
 | Asked | Do |
 | --- | --- |
+| `recommend` or a film request without named effects | Read `references/selection.md`, choose from the material and propose the best moments in plain language. |
 | `list` | Show the table grouped by family, in the user's language, with one line per effect. |
 | effect names | Read those entries and answer for each: what it needs, whether this session has it, and what it adds to the film's cost and time. |
 | an effect seen in a reference video | Name the closest entries. A reference video shows what is wanted; its art, text and layout are not copied. |

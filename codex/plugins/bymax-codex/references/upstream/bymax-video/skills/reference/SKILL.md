@@ -81,7 +81,11 @@ else's.
 2. **Hook (0 to 3 s).** What is on screen at frame 0, the first words, the
    first change and when it comes. Name the kind of hook: a claim that
    contradicts the viewer, a result shown first, a question, a number, a
-   mistake called out, a countdown or a list promised.
+   mistake called out, a countdown or a list promised. Note separately
+   what the voice, picture and title establish. Read the first two
+   sentences in isolation when available. What expectation do they set
+   and what, if anything, changes it? Give the time of the turn if seen.
+   Label any prediction about the viewer as your reading.
 3. **Structure.** The beats with their times and share of the film: hook,
    problem, turn, proof or demonstration, payoff, call to action. Say in one
    line what each beat does for the viewer.

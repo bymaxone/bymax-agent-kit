@@ -1,6 +1,6 @@
 ---
 name: bymax-video
-description: "The one entry point for making a short video: read the material, check which tools the session can reach, interview the user about whatever is open with suggested answers, ask permission before any paid or external tool, write a brief of the whole film for approval, then route to the other video skills and deliver a measured file. Default film: a 9:16 reel with the presenter beside the app, glass cards, word captions and an end card."
+description: "The one entry point for making a short video: read the material, check which tools the session can reach, recommend visual effects for the footage with plain-language alternatives, interview the user about whatever is open, ask permission before any paid or external tool, write a brief of the whole film for approval, then route to the other video skills and deliver a measured file. Default film: a 9:16 reel with the presenter beside the app, glass cards, word captions and an end card."
 ---
 
 # Bymax Video

@@ -27,7 +27,7 @@ them. A suggestion that would fit any film is too vague to choose from.
 | --- | --- | --- |
 | Which look? | the request names no style | the house style (recommended): face beside the app in a phone frame, glass cards, two-word captions, end card · the same without the face · a split explainer, presenter below and the explanation built above · something else, described. Always with the colours proposed for this film (see "Suggesting the look") |
 | Which backdrop, and how soft? | always: the backdrop is never left to a default | a clip generated for this film with the video tool this session reaches, named (Buzzy, Runway or another), and described here before anything is made: what it shows, the place, the light, the camera, the length (recommended when such a tool is reachable; paid, goes into the permission question) · the same, from your own description of the scene · a video you already have, by its path, softened the same way · the presenter's own footage or the brand's artwork (free; recommended when no video tool is reachable). Each with the softness proposed: softly blurred and dimmed, so it never draws the eye from what sits over it (recommended) · sharp and dimmed · heavily blurred, only colour and shape (see "Suggesting the backdrop") |
-| Which effects? | always: an effects plan is proposed for this film, beat by beat, with a suggestion and alternatives, and approved before the brief | see "Suggesting effects" below |
+| Proposed effects | proactively, unless the user has excluded effects or already settled the plan | see "Suggesting effects" below |
 | How is the recorded voice treated? | the film uses recorded speech | see "Suggesting the voice treatment" below |
 | Whose voice, and on which model? | the film has narration; asked even when the brand kit has a voice, which is then the recommended answer | the presenter's own recorded audio (recommended when it is clean) · the brand kit's voice on its model, both named (recommended when the kit has one) · a voice of an earlier film of this brand, named · three voices found for the language and the tone, each with its description, on the recommended model (see "Suggesting the voice and its model") · you record it and send it |
 | Music and sound effects? | not stated | a quiet bed under the voice, generated (paid) · your own track · sound effects on the cuts and cards only · none |
@@ -235,60 +235,37 @@ side by side, costs nothing. The numbers behind each level are in
 
 ## Suggesting effects
 
-The effects are proposed by you, for this film, and approved by the user
-before anything is built. Never ask "which effects do you want?" bare, and
-never build on an effect the user has not seen named.
+In round 2, use `/bymax-video:effects recommend` and read its
+`references/selection.md` once the material and outline are known. With
+no outline, establish the opening, demonstration and closing action first.
+Check the choice against the final script before the brief. A change to
+the planned effect or its requirements reopens the affected row.
 
-**When.** As soon as the film's shape is known: who is on screen, the
-material in hand, and the script or its outline. With a script, in round 2.
-Without one, right after the script is written and before the brief is
-shown. A film is never briefed with its effects undecided.
+Explain the strongest visual idea first, in the user's language. Show
+one compact row per beat. Keep effect identifiers in the storyboard.
 
-**How.** Read the film first: the script beat by beat, what each line has to
-make the viewer see, and what the material can carry (a face, a screen
-recording, pictures, nothing). Read the catalogue's table and the entries of
-the candidates (`/bymax-video:effects`). Then write the effects plan, one row
-per beat:
+| Moment or line | What the viewer sees | Why here | Needs and simpler alternative |
+| --- | --- | --- | --- |
+| The speaker asks which pause to keep | The playhead stops over the silence | Locates the decision | Local editor recording. A still crop also works. |
+| The output appears | The actual screen at normal speed, captions only | Gives time to read | Existing recording, no extra work |
+| Invitation to practise | The exercise title holds | Makes the next action clear | Local title or the existing last frame |
 
-| Beat | The line | Suggested | Why here | Alternatives | Needs |
-| --- | --- | --- | --- | --- | --- |
-| Hook, 0.0–3.1 | "…" | `glass-box` with the title on it | an opening that says the film is edited, on the footage itself | `kinetic-title` over the take (plainer) · `punch-in` on the first word | local |
-| Three things it does, 3.2–6.4 | "…" | `panel-rail`, one card per thing | each named item gets a picture the moment it is said | `side-list` (plainer) · `icon-badge` per item | local |
-| The room changes, 28.8–30.5 | "…" | `background-swap` | the line is about this change | a `prompt-chip` over a blurred backdrop (free) · leave it out | cut-out, and a new plate |
+Say which moment gets the most emphasis and what the plan adds in time,
+tools and cost. Ask once about the plan, with the recommendation first
+and a genuinely different simpler choice. Offer a free version if needed.
+The user can change individual rows. If the user explicitly delegates
+creative choices, include this plan in the brief for approval without
+a separate style question. If effects were declined, record that and
+move on. Never infer permission for a tool from a style decision.
 
-- **Suggested** is one effect per beat, the one that carries the line. A
-  beat that needs none says "captions only", and that is a valid row.
-- **Alternatives** are real ones: a plainer effect that costs nothing, and a
-  richer one when it exists, each with what it needs.
-- **Needs** is in the user's words: nothing, a cut-out of the person (and
-  which way, free or paid), a paid generation with the tool named, an
-  asset the user must send. A `recipe` entry is marked "test-rendered
-  first".
-- Under the table, one line of judgement: how many showpiece effects the
-  plan has (one is a feature, one on every beat is noise), and what the
-  plan adds to the cost and to the time.
-
-**The question.** Show the plan and ask once, with these answers adapted to
-the film:
-
-1. **The plan as suggested** (recommended).
-2. **The same plan with only free effects**: name the rows that change and
-   what each becomes.
-3. **Plain**: the house set only (captions, glass cards, the phone frame
-   with the recording, a tap marker, the end card).
-4. **I will change rows**: the user names beats; replace them, show the
-   changed rows and ask again.
-
-The approved plan is the "Effect" column of the brief's storyboard,
-unchanged. An effect added or swapped later is asked for again, with its
-row.
+Carry the chosen rows into the storyboard without substitutions.
 
 An effect the user named that is not in the catalogue is not refused:
 describe how you would build it and what it needs, as a row of the plan.
 
-When the user points at a reference video, list the effects you saw in it by
-catalogue name, mark which the film's material can support, and put them in
-the plan as suggestions rather than using all of them.
+When the user points at a reference, map the effects to catalogue
+names in the production notes. In the conversation describe the ones
+that fit the material and the line. Account for every explicit request.
 
 ## Round 3 — permission
 

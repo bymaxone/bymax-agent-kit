@@ -39,6 +39,48 @@ an unscripted moment, a call-out and humour made up more than half of the
 top group, and openers built from a template rarely reached it. Treat that
 as one dataset from one company.
 
+## The triple hook
+
+Use these moves across the opening and the start of the next beat when
+the material supports a reversal. Keep the hook's kind from the table.
+
+1. **Context.** Name the subject in the first line. Describe the action
+   or object in the opening shot that makes the subject visible. Check
+   that the voice, picture and short title point to the same subject.
+2. **Expectation.** Pick one reason to care, such as evidence you can
+   source, a specific frustration, a desired benefit or a surprise.
+   Say what the viewer is likely to expect next.
+3. **Reversal.** Show the detail that changes that expectation. Leave a
+   useful question for the body to answer. If the turn needs a made-up
+   belief or unsupported result, keep the direct version instead.
+
+Example for a lesson editor, when the recording shows a result appearing
+during a pause in speech:
+
+- Spoken hook (viewer's question) — “Cut the silence from your tutorial?”
+- Title — “Which pauses can go?”
+- Opening shot — a selection over a flat waveform beneath the tutorial.
+- First line of the demo — “This pause is where the result appears.”
+  Show the output as it appears. The editor expects to trim dead time.
+  Now the question is how to shorten the wait and keep the result.
+  Demonstrate the edit before the call.
+
+## Two-sentence check
+
+Hide the rest of the script. After the first sentence, can a new viewer
+name the subject? After the second, what specific question makes the next
+shot worth watching? If the answer is vague, fix the opening and check it
+again. For a shorter script, use the lines available. Keep the hook to
+one sentence and time the next line in its own beat. With a shared body,
+change only the opening to fit that body. For a direct offer, a clear
+reason to act can suffice. Never delay an answer just to create suspense.
+
+This is an editorial test. `video-script.py` can check timing and matching
+`opens` and `closes` labels. Read the actual answer and compare it with
+the promise. Treat the pattern from [Hélio Costa Jr.'s
+Reel](https://www.instagram.com/reel/Dg5xJj4sahU/) as a writing option
+and test it against a direct opening with the same body and call.
+
 ## What kills a hook
 
 - **Delay.** Anything before the promise: an introduction, a logo, a
