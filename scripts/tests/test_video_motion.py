@@ -35,7 +35,8 @@ class MotionTests(unittest.TestCase):
                 self.assertIn('paused: true', result.stdout)
                 self.assertIn('3.25', result.stdout)
                 self.assertNotRegex(result.stdout, r'Math\.random|Date\.now|setTimeout|requestAnimationFrame')
-                script = re.search(r'<script>(.*?)</script>', result.stdout, re.S)[1]
+                self.assertEqual(result.stdout.count('<script>'), 1)
+                script = result.stdout.partition('<script>')[2].partition('</script>')[0]
                 harness = Path(__file__).with_name('motion_canvas.cjs').read_text()
                 run = subprocess.run(['node'], input=harness + '\n' + script, text=True, capture_output=True)
                 self.assertEqual(run.returncode, 0, run.stderr)
