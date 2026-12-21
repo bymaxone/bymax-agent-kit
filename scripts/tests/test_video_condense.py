@@ -470,7 +470,7 @@ class PlanListTests(unittest.TestCase):
         self.assertEqual(self.refused(plan), (1, []))
 
     def test_a_chapter_whose_sentence_is_not_a_number_is_refused_without_a_traceback(self):
-        """Scenario: a chapter's `sentence` is a list, then an object. Rule: status 1 with the chapter named, never an exception."""
+        """Scenario: a chapter's `sentence` is a list, then an object. Rule: status 1, never an exception."""
         for value in ([1], {'n': 1}):
             with tempfile.TemporaryDirectory() as folder:
                 status, _ = run_plan(folder, six_sentences(), SILENCES,
