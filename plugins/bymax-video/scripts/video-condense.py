@@ -494,22 +494,26 @@ def tokens(text):
 def compare(expected, heard, cuts, near):
     """The share of the kept words heard in order, and the differences to read.
 
-    A difference of `MISSED` words or more is listed anywhere. Where a lost phrase
-    was cannot be told: the hearing gives its seconds to a neighbour, and a repeated word
-    lets the comparison place it elsewhere. A shorter one is listed if timed within `near` seconds of
-    a cut. Words the plan did not keep lower no share, so only this list shows them.
+    A difference of `MISSED` words or more is listed anywhere. Where a lost phrase was cannot
+    be told: the hearing gives its seconds to a neighbour, and a repeated word lets the
+    comparison place it elsewhere. A shorter one is listed if timed within `near` seconds of
+    a cut, or if a cut lies between the words around it. Words the plan did not keep lower no
+    share, so only this list shows them.
     """
-    said = [(token, word['start']) for word in heard for token in tokens(word['text'])]
-    matcher = difflib.SequenceMatcher(None, expected, [token for token, _ in said], autojunk=False)
+    said = [(token, word['start'], word['end']) for word in heard for token in tokens(word['text'])]
+    matcher = difflib.SequenceMatcher(None, expected, [token for token, *_ in said], autojunk=False)
     matched, beside = 0, []
     for tag, first, last, begin, finish in matcher.get_opcodes():
         if tag == 'equal':
             matched += last - first
             continue
         moment = said[min(begin, len(said) - 1)][1] if said else 0.0
-        if max(last - first, finish - begin) >= MISSED or any(abs(moment - cut) <= near for cut in cuts):
+        since = said[begin - 1][1] if begin else 0.0
+        until = said[finish][2] if finish < len(said) else max(cuts, default=0.0)
+        if max(last - first, finish - begin) >= MISSED \
+                or any(abs(moment - cut) <= near or since <= cut <= until for cut in cuts):
             beside.append({'at': round(moment, 2), 'kept': ' '.join(expected[first:last]),
-                           'heard': ' '.join(token for token, _ in said[begin:finish])})
+                           'heard': ' '.join(token for token, *_ in said[begin:finish])})
     return (matched / len(expected) if expected else 0.0), beside
 
 

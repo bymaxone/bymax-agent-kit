@@ -325,6 +325,17 @@ class CheckTests(unittest.TestCase):
             _, beside = condense.compare(kept, heard, [0.0, 12.0, 24.0], 1.5)
             self.assertEqual([len(row['kept'].split()) for row in beside], [6])
 
+    def test_a_short_difference_beside_a_cut_is_listed_across_a_long_pause(self):
+        """Scenario: the last kept word is lost and the one before it was heard 1.6 s earlier; the first word after the join is lost and the next comes 1.6 s later; two cut words run up to the join from 1.6 s before it. Rule: each is listed, though its time is further than `--near` from the cut."""
+        first, second = said(0, 'THE FIRST IDEA IS HERE'), said(4.0, 'THEN THE SECOND IDEA LANDS')
+        ending = second[:3] + [word('IDEA', 4.9), word('LANDS', 6.0)]
+        late = [second[0], word('THE', 5.6), word('SECOND', 5.8), word('IDEA', 6.0), word('LANDS', 6.2)]
+        leaked = [{**word('PRIVATE', 2.4), 'end': 3.2}, {**word('QUESTION', 3.2), 'end': 4.0}]
+        kept = condense.tokens('THE FIRST IDEA IS HERE THEN THE SECOND IDEA LANDS')
+        for heard, end, row in ((first + ending[:-1], 6.5, ('LANDS', '')), (first + late[1:], 6.5, ('THEN', '')), (first + leaked + second, 5.4, ('', 'PRIVATE QUESTION'))):
+            _, beside = condense.compare(kept, heard, [0.0, 4.0, end], 1.5)
+            self.assertEqual([(each['kept'], each['heard']) for each in beside], [row])
+
     def test_three_words_heard_differently_are_listed_far_from_every_cut(self):
         """Scenario: in a 40 s stretch with no cut, three kept words are lost at 10 s and three others are heard at 25 s, then two and two. Rule: the differences of three words are listed and those of two are not."""
         kept = [f'W{index}' for index in range(100)]
