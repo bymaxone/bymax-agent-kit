@@ -332,7 +332,7 @@ the name `queue` gives it, or the file name in lower case with hyphens.
    ```
 
    It prints the share of the kept words heard in order, every difference of
-   three or more words, and every shorter one timed within 1.5 s of a cut,
+   three or more words, and every shorter one beside a cut,
    the video's opening and end included. It exits 1 under 90%. Read
    each:
 

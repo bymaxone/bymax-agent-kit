@@ -497,7 +497,7 @@ def compare(expected, heard, cuts, near):
     A difference of `MISSED` words or more is listed anywhere. Where a lost phrase was cannot
     be told: the hearing gives its seconds to a neighbour, and a repeated word lets the
     comparison place it elsewhere. A shorter one is listed if timed within `near` seconds of
-    a cut, or if a cut lies between the words around it. Words the plan did not keep lower no
+    a cut, or if the words around it span one. Words the plan did not keep lower no
     share, so only this list shows them.
     """
     said = [(token, word['start'], word['end']) for word in heard for token in tokens(word['text'])]
