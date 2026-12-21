@@ -302,7 +302,7 @@ class CheckTests(unittest.TestCase):
             self.assertIn('heard "EXTRA PRIVATE AUDIENCE QUESTION"', printed)
 
     def test_a_phrase_lost_beside_a_cut_is_listed_however_far_the_next_heard_word_is(self):
-        """Scenario: of twenty kept words, eight are lost at the opening, after the join at 4 s, or at the end, the next or last heard word seconds away from the cut. Rule: the lost words are listed each time."""
+        """Scenario: of twenty kept words, eight are lost at the opening, over the join at 4 s, or at the end, the next or last heard word seconds away from the cut. Rule: the lost words are listed each time."""
         kept = [f'W{index}' for index in range(20)]
         times = [word(text, index * 0.5 + (2.0 if index > 7 else 0.0)) for index, text in enumerate(kept)]
         for lost, cuts in ((slice(0, 8), [0.0, 14.0]), (slice(4, 12), [0.0, 4.0, 14.0]), (slice(12, 20), [0.0, 14.0])):
