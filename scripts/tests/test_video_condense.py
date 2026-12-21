@@ -296,7 +296,7 @@ class CheckTests(unittest.TestCase):
     def test_words_the_plan_cut_are_listed_at_the_opening_and_at_the_end(self):
         """Scenario: all ten kept words, with four others before the first or after the last. Rule: every kept word is heard and the four are listed, at the opening and at the end alike."""
         kept = said(1.2, 'THE FIRST IDEA IS HERE') + said(4.1, 'THEN THE SECOND IDEA LANDS')
-        for heard in (said(0, 'EXTRA PRIVATE AUDIENCE QUESTION') + kept, kept + said(5.35, 'EXTRA PRIVATE AUDIENCE QUESTION')):
+        for heard in (said(0, 'EXTRA PRIVATE AUDIENCE QUESTION') + kept, kept + said(5.6, 'EXTRA PRIVATE AUDIENCE QUESTION')):
             _, printed = self.check(heard)
             self.assertIn('100.0%', printed)
             self.assertIn('heard "EXTRA PRIVATE AUDIENCE QUESTION"', printed)
