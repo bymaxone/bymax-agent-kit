@@ -285,7 +285,7 @@
   "bymax-video/scripts/video-check.py": "2374fbfe5e37830f6e396de9a32bc4110cfe286b2e1480e1304963b047f51913",
   "bymax-video/scripts/video-clips.py": "7a22cf9b2bd4d6848bff857a36b3fd7f117d1000de4b9b12c4c96e7c62dc54cd",
   "bymax-video/scripts/video-color.py": "b6a7774ff10426fb63f2cf356b6177d771b0ea9a3c49c87fd867a0958b049c03",
-  "bymax-video/scripts/video-condense.py": "69bb67b1310e4bd81f931d9febf69ec8bb34e7f9a88699fc40480e9fc90f1e25",
+  "bymax-video/scripts/video-condense.py": "a6602c87151e757bdb12e89bbc8ee467d65cad453e4c155dabea7615c9f6ec06",
   "bymax-video/scripts/video-course.py": "bb648d6790019187415bb38ef2017d1ef895cb8dfa3f9152d02359928d3db9ec",
   "bymax-video/scripts/video-cutout.py": "6c3e1a12ea71c3cd76071d340d930b32ab5d4fc8d0888f3a8d340c2cf0908e73",
   "bymax-video/scripts/video-health.py": "0b265d589a962c2a251bd7fddf244bd00c56e4d218821def506895dacdb49c35",

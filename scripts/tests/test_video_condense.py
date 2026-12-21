@@ -301,14 +301,20 @@ class CheckTests(unittest.TestCase):
             self.assertIn('100.0%', printed)
             self.assertIn('heard "EXTRA PRIVATE AUDIENCE QUESTION"', printed)
 
-    def test_a_phrase_lost_beside_a_cut_is_listed_however_far_the_next_heard_word_is(self):
-        """Scenario: of twenty kept words, eight are lost at the opening, over the join at 4 s, or at the end, the next or last heard word seconds away from the cut. Rule: the lost words are listed each time."""
-        kept = [f'W{index}' for index in range(20)]
-        times = [word(text, index * 0.5 + (2.0 if index > 7 else 0.0)) for index, text in enumerate(kept)]
-        for lost, cuts in ((slice(0, 8), [0.0, 14.0]), (slice(4, 12), [0.0, 4.0, 14.0]), (slice(12, 20), [0.0, 14.0])):
-            heard = [timed for timed in times if timed not in times[lost]]
-            _, beside = condense.compare(kept, heard, cuts, 1.5)
-            self.assertEqual([row['kept'] for row in beside], [' '.join(kept[lost])])
+    def test_a_phrase_lost_beside_a_cut_is_listed_wherever_the_hearing_put_its_time(self):
+        """Scenario: of twenty kept words, eight are lost at the opening, before, over or after the join at 6 s, or at the end; the hole they leave stays empty, goes to the word after it, or goes to the word before it. Rule: the lost words are listed in all fifteen cases."""
+        kept, cuts = [f'W{index}' for index in range(20)], [0.0, 6.0, 12.0]
+        for lost in (range(0, 8), range(2, 10), range(6, 14), range(10, 18), range(12, 20)):
+            for owner in ('nobody', 'after', 'before'):
+                heard = [{**word(text, index * 0.6), 'at': index} for index, text in enumerate(kept) if index not in lost]
+                for timed in heard:
+                    if owner == 'after' and timed['at'] == lost[-1] + 1:
+                        timed['start'] = lost[0] * 0.6
+                    if owner == 'before' and timed['at'] == lost[0] - 1:
+                        timed['end'] = (lost[-1] + 1) * 0.6
+                with self.subTest(lost=lost, owner=owner):
+                    _, beside = condense.compare(kept, heard, cuts, 1.5)
+                    self.assertEqual([row['kept'] for row in beside], [' '.join(kept[index] for index in lost)])
 
     def test_cut_words_that_begin_well_before_a_cut_and_reach_it_are_listed(self):
         """Scenario: words the plan cut run from 1.6 s to the join at 4 s, starting further from it than `--near`. Rule: they are listed, since the last is near the cut."""

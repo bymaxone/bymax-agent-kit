@@ -496,8 +496,8 @@ def compare(expected, heard, cuts, near):
 
     Words the plan did not keep lower no share, so a cut left out of `cuts` lets them pass unseen.
     """
-    said = [(token, word['start']) for word in heard for token in tokens(word['text'])]
-    matcher = difflib.SequenceMatcher(None, expected, [token for token, _ in said], autojunk=False)
+    said = [(token, word['start'], word['end']) for word in heard for token in tokens(word['text'])]
+    matcher = difflib.SequenceMatcher(None, expected, [token for token, *_ in said], autojunk=False)
     matched, beside = 0, []
     for tag, first, last, begin, finish in matcher.get_opcodes():
         if tag == 'equal':
@@ -507,10 +507,10 @@ def compare(expected, heard, cuts, near):
         since, until = moment, said[finish - 1][1] if finish > begin else moment
         if last - first > finish - begin:
             since = said[begin - 1][1] if begin else 0.0
-            until = said[finish][1] if finish < len(said) else max(cuts, default=moment)
+            until = said[finish][2] if finish < len(said) else max(cuts, default=moment)
         if any(since - near <= cut <= until + near for cut in cuts):
             beside.append({'at': round(moment, 2), 'kept': ' '.join(expected[first:last]),
-                           'heard': ' '.join(token for token, _ in said[begin:finish])})
+                           'heard': ' '.join(token for token, *_ in said[begin:finish])})
     return (matched / len(expected) if expected else 0.0), beside
 
 
