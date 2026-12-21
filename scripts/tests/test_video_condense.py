@@ -83,6 +83,17 @@ class PlanListTests(unittest.TestCase):
         for keep in (['1-7'], ['4-2'], ['1-3', 3], [0], ['x'], [True]):
             self.assertEqual(self.refused(plan_of(keep)), (1, []), keep)
 
+    def test_a_plan_folder_that_cannot_be_written_is_an_error(self):
+        """Scenario: `--out-dir` names a path under a file. Rule: status 2 with no exception."""
+        with tempfile.TemporaryDirectory() as folder:
+            blocker = Path(folder) / 'taken'
+            blocker.write_text('a file')
+            for name, value in (('sentences', six_sentences()), ('silences', SILENCES), ('keep', plan_of(['1-2']))):
+                (Path(folder) / f'{name}.json').write_text(json.dumps(value))
+            status = quiet(condense.main, ['plan', str(Path(folder) / 'sentences.json'), str(Path(folder) / 'keep.json'),
+                                           '--silences', str(Path(folder) / 'silences.json'), '--out-dir', str(blocker / 'plan')])
+            self.assertEqual(status, 2)
+
     def test_a_point_with_no_kept_sentence_needs_its_reason(self):
         """Scenario: a point taught in sentence 4, which no video keeps. Rule: refused until the point says why it is dropped."""
         self.assertEqual(self.refused(plan_of(['1-2'], [{'point': 'the 70/10 rule', 'sentences': [4]}]))[0], 1)

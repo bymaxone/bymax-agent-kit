@@ -38,7 +38,7 @@ in reach is then placed at the quietest point just before the word that follows 
 `--out-dir` is the plan's own folder: every `*.keep.json`, `*.chapters.json` and
 `condense.json` in it is removed before the plan is read, so a refused plan leaves none.
 Exit status: 0 on success, 1 when a list or a plan is refused or a rendered video matches
-its plan below the share asked for, 2 when a file cannot be read.
+its plan below the share asked for, 2 when a file cannot be read or written.
 """
 import argparse
 import difflib
@@ -556,8 +556,12 @@ def run_queue(args, runner):
 def run_plan(args):
     """Build every video of the plan, or refuse it and leave no file a renderer could take."""
     folder = pathlib.Path(args.out_dir)
-    folder.mkdir(parents=True, exist_ok=True)
-    clear(folder)
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        clear(folder)
+    except OSError as error:
+        print(f'cannot write the plan into {folder}: {error}', file=sys.stderr)
+        return 2
     sentences, silences, plan = read_json(args.sentences), read_json(args.silences), read_json(args.keep)
     if sentences is None or silences is None or plan is None:
         return 2
@@ -579,7 +583,11 @@ def run_plan(args):
         args.sound.close()
     if problems:
         return refuse(problems)
-    write_plan(folder, report, sentences)
+    try:
+        write_plan(folder, report, sentences)
+    except OSError as error:
+        print(f'cannot write the plan into {folder}: {error}', file=sys.stderr)
+        return 2
     print('\n'.join(describe(report)))
     return 0
 

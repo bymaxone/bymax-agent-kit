@@ -36,7 +36,7 @@ cut: the words come faster than speech, or the model skipped speech where this s
 meets its neighbour (more than two seconds of voice between two words there), and then
 both carry it. The mark is `!`.
 Exit status: 0 on success, 1 when a list is refused or the timings hold a loop, 2 when a
-file cannot be read or ffmpeg or the word-timing script fails.
+file cannot be read or written, or ffmpeg or the word-timing script fails.
 """
 import argparse
 import json
@@ -190,12 +190,25 @@ def split_sentences(words, silences=(), longest=15.0):
     return result
 
 
+def counted(plain, index, period, cycles):
+    """Whether the numbers of a repeated run stay as they are or go up by one each turn; alone, only as they are."""
+    worded = any(not text.isdigit() for text in plain[index:index + period])
+    for place in range(period):
+        turns = [[int(digits) for digits in re.findall(r'\d+', plain[index + turn * period + place])]
+                 for turn in range(cycles)]
+        steps = {tuple(after - before for before, after in zip(first, second)) for first, second in zip(turns, turns[1:])}
+        if len(steps) > 1 or any(step not in ((0, 1) if worded else (0,)) for each in steps for step in each):
+            return False
+    return True
+
+
 def loop_span(words):
     """Where the speech model fell into a loop, as its first and last moment; None when it did not.
 
-    A loop is the same run of words three or more times in a row, a number beside a word
-    counted as any number, since a model writing its prompt back counts up inside it
-    ("part 2", "part 3"); figures read one after another are different numbers, and speech. A speaker repeats a phrase for emphasis, so twelve
+    A loop is the same run of words three or more times in a row. A model writing its
+    prompt back counts up inside it ("part 2", "part 3"), so a number beside a word may
+    also go up by one each turn; figures read one after another, or a table said aloud,
+    change by other steps and are speech. A speaker repeats a phrase for emphasis, so twelve
     repeated words are the floor (four words three times, three words four times):
     "yeah, yeah, yeah" and a sentence said twice are speech.
     """
@@ -207,11 +220,11 @@ def loop_span(words):
             cycles = max(LOOP_CYCLES, -(-LOOP_WORDS // period))
             if index + cycles * period > len(plain):
                 break
-            texts = plain if all(text == '#' for text in folded[index:index + period]) else folded
-            cycle = texts[index:index + period]
-            if all(texts[index + turn * period:index + (turn + 1) * period] == cycle for turn in range(1, cycles)):
+            cycle = folded[index:index + period]
+            if all(folded[index + turn * period:index + (turn + 1) * period] == cycle for turn in range(1, cycles)) \
+                    and counted(plain, index, period, cycles):
                 last = index + cycles * period
-                while texts[last:last + period] == cycle:
+                while folded[last:last + period] == cycle and counted(plain, last - period, period, 2):
                     last += period
                 return spoken[index]['start'], spoken[last - 1]['end']
     return None

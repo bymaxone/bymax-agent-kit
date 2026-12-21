@@ -50,6 +50,7 @@ class SentenceTests(unittest.TestCase):
         figures = said(0, 'THE VALUES ARE 3 5 8 13 21 34 55 89 144 233 377 610 AND THEY GROW')
         self.assertIsNone(transcript.loop_span(figures))
         self.assertEqual(transcript.loop_span(said(0, ' '.join(['7'] * 12))), (0, 2.95))
+        self.assertIsNone(transcript.loop_span(said(0, ' '.join(str(number) for number in range(1, 14)))))
         with tempfile.TemporaryDirectory() as folder:
             source, quiet_file, out, text = (Path(folder) / name for name in
                                              ('words.json', 'silences.json', 'sentences.json', 'transcript.txt'))
@@ -58,6 +59,12 @@ class SentenceTests(unittest.TestCase):
             status = quiet(transcript.main, ['sentences', str(source), '--silences', str(quiet_file),
                                              '--out', str(out), '--text', str(text)])
             self.assertEqual((status, len(json.loads(out.read_text()))), (0, 1))
+
+    def test_figures_with_a_word_between_them_and_a_table_said_aloud_are_speech(self):
+        """Scenario: figures joined by AND, then a times table of six-word lines. Rule: neither is a loop, since their numbers change by steps other than one."""
+        self.assertIsNone(transcript.loop_span(said(0, '3 AND 5 AND 8 AND 13 AND 21 AND 34 AND THEN')))
+        table = 'SO 2 TIMES 2 IS 4 AND 2 TIMES 3 IS 6 AND 2 TIMES 4 IS 8 AND THAT IS IT'
+        self.assertIsNone(transcript.loop_span(said(0, table)))
 
     def test_a_short_word_said_three_times_and_a_sentence_said_twice_are_speech(self):
         """Scenario: "YEAH" three times, then a three-word sentence said twice. Rule: neither is a loop."""
