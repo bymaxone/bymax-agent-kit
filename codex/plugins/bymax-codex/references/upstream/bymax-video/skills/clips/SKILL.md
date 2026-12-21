@@ -20,6 +20,9 @@ find. This skill finds them by measuring the words, reads the best ones for
 meaning, and cuts only what the user picked. It decides nothing about a
 person's words that the user did not see first.
 
+A request to make the whole recording shorter while keeping what it teaches
+is not this skill: that is `/bymax-video:condense`.
+
 ## Laws
 
 1. **The source is never touched.** Every clip is a new file in the film's
