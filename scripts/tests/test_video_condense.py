@@ -1,6 +1,6 @@
 """Gate layer: the condense helper puts each cut of a
 plan on the frame grid, inside a measured silence or named, refuses a plan that drops a teaching point unexplained or runs
-past the target, and lists what a rendered video says differently from its plan.
+past the target, and lists the differences to read in a rendered video.
 """
 import contextlib
 import io
@@ -317,7 +317,7 @@ class CheckTests(unittest.TestCase):
                     self.assertEqual([row['kept'] for row in beside], [' '.join(kept[index] for index in lost)])
 
     def test_a_phrase_lost_between_two_equal_words_is_listed(self):
-        """Scenario: six words are lost right after the join, or right before it, and the word at the far edge of the loss is said again beside it, so the comparison can place the loss one word away. Rule: a loss of six words is listed both times."""
+        """Scenario: six words are lost right after the join, or right before it, and the lost word at the join is said again past the other end, so the comparison can place the loss one word away. Rule: a loss of six words is listed both times."""
         for first, twin in ((30, 36), (24, 23)):
             kept = [f'W{index}' for index in range(60)]
             kept[twin] = kept[first if twin > first else first + 5] = 'THE'
@@ -334,7 +334,7 @@ class CheckTests(unittest.TestCase):
             self.assertEqual(len(condense.compare(kept, heard, [0.0, 40.0], 1.5)[1]), listed)
 
     def test_cut_words_that_begin_well_before_a_cut_and_reach_it_are_listed(self):
-        """Scenario: words the plan cut run from 1.6 s to the join at 4 s, starting further from it than `--near`. Rule: they are listed, since the last is near the cut."""
+        """Scenario: words the plan cut run from 1.6 s to the join at 4 s, starting further from it than `--near`. Rule: they are listed, being a long difference."""
         leaked = [word(f'EXTRA{index}', 1.6 + index * 0.3) for index in range(8)]
         _, printed = self.check(said(0, 'THE FIRST IDEA IS HERE') + leaked + said(4.1, 'THEN THE SECOND IDEA LANDS'))
         self.assertIn('EXTRA7', printed)

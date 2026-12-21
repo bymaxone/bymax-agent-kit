@@ -494,9 +494,9 @@ def tokens(text):
 def compare(expected, heard, cuts, near):
     """The share of the kept words heard in order, and the differences to read.
 
-    A difference of `MISSED` words or more is listed wherever it lies. Where a lost phrase
+    A difference of `MISSED` words or more is listed anywhere. Where a lost phrase
     was cannot be told: the hearing gives its seconds to a neighbour, and a repeated word
-    lets the comparison place it elsewhere. A shorter one is listed within `near` seconds of
+    lets the comparison place it elsewhere. A shorter one is listed if timed within `near` seconds of
     a cut. Words the plan did not keep lower no share, so only this list shows them.
     """
     said = [(token, word['start']) for word in heard for token in tokens(word['text'])]
