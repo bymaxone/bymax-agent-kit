@@ -331,9 +331,10 @@ the name `queue` gives it, or the file name in lower case with hyphens.
    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-condense.py" check <film>/condense/condense.json <id> <film>/cut/<id>-words.json
    ```
 
-   It prints the share of the kept words heard in order and every difference
-   within 1.5 s of a cut, the video's opening and end included, and exits 1
-   under 90%. Read each difference:
+   It prints the share of the kept words heard in order, every difference of
+   three or more words, and every shorter one within 1.5 s of a cut, the
+   video's opening and end included. It exits 1 under 90%. Read each
+   difference:
 
    | The line shows | It is | Do |
    | --- | --- | --- |
@@ -341,6 +342,7 @@ the name `queue` gives it, or the file name in lower case with hyphens.
    | kept one or two words, heard "" , at the very start or end of a stretch | a filler the cut trimmed, or the model dropping it | nothing when the words are "RIGHT", "SO", "AND"; else look at the row below |
    | kept three or more words in a row, heard "" | a cut that removed speech the plan kept, or the checking run dropping a phrase that is there | hear those seconds alone first (below); only when the words are missing there too, keep the neighbouring sentence on that side, or cut the clipped sentence too, in `keep.json`, then build and render again |
    | kept "", heard three or more words that belong to a cut sentence | a cut that let a cut sentence in | the same |
+   | kept "", heard three or more words that are in no sentence of the transcript | speech inside a kept stretch that the first hearing dropped, or words this run made up | hear those seconds alone; said there, they are in the video and stay in its subtitles |
 
    To hear a stretch alone, cut fifteen seconds around the time the line
    gives and time its words; `<from>` and `<to>` are seconds of the rendered
@@ -413,7 +415,7 @@ the name `queue` gives it, or the file name in lower case with hyphens.
    slides, look at the frame at each chapter's start: the slide on screen is
    the one the voice is on.
 6. **Report**, per video: the file, the length before and after, the share
-   of the kept words heard, the differences beside cuts and what was done
+   of the kept words heard, the differences listed and what was done
    about each, the measured loudness and peak, the chapters, the dropped
    points with their reasons, and the sentence: "I did not listen to this;
    please play it once before it replaces the original."

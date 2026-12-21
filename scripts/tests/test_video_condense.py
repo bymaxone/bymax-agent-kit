@@ -1,6 +1,6 @@
 """Gate layer: the condense helper puts each cut of a
 plan on the frame grid, inside a measured silence or named, refuses a plan that drops a teaching point unexplained or runs
-past the target, and lists what a rendered video says differently beside a cut.
+past the target, and lists what a rendered video says differently from its plan.
 """
 import contextlib
 import io
@@ -315,6 +315,23 @@ class CheckTests(unittest.TestCase):
                 with self.subTest(lost=lost, owner=owner):
                     _, beside = condense.compare(kept, heard, cuts, 1.5)
                     self.assertEqual([row['kept'] for row in beside], [' '.join(kept[index] for index in lost)])
+
+    def test_a_phrase_lost_between_two_equal_words_is_listed(self):
+        """Scenario: six words are lost right after the join, or right before it, and the word at the far edge of the loss is said again beside it, so the comparison can place the loss one word away. Rule: a loss of six words is listed both times."""
+        for first, twin in ((30, 36), (24, 23)):
+            kept = [f'W{index}' for index in range(60)]
+            kept[twin] = kept[first if twin > first else first + 5] = 'THE'
+            heard = [word(text, index * 0.4) for index, text in enumerate(kept) if not first <= index < first + 6]
+            _, beside = condense.compare(kept, heard, [0.0, 12.0, 24.0], 1.5)
+            self.assertEqual([len(row['kept'].split()) for row in beside], [6])
+
+    def test_three_words_heard_differently_are_listed_far_from_every_cut(self):
+        """Scenario: in a 40 s stretch with no cut, three kept words are lost at 10 s and three others are heard at 25 s, then two and two. Rule: the differences of three words are listed and those of two are not."""
+        kept = [f'W{index}' for index in range(100)]
+        for size, listed in ((3, 2), (2, 0)):
+            heard = [word(text, index * 0.4) for index, text in enumerate(kept) if not 25 <= index < 25 + size]
+            heard[60:60] = [word(f'EXTRA{index}', 25.0) for index in range(size)]
+            self.assertEqual(len(condense.compare(kept, heard, [0.0, 40.0], 1.5)[1]), listed)
 
     def test_cut_words_that_begin_well_before_a_cut_and_reach_it_are_listed(self):
         """Scenario: words the plan cut run from 1.6 s to the join at 4 s, starting further from it than `--near`. Rule: they are listed, since the last is near the cut."""

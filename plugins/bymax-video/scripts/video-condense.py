@@ -15,8 +15,8 @@ picture and sound stay the same length. It refuses a plan that names a sentence 
 does not exist, repeats or reorders one inside a video, has videos that together run past the target
 length, or leaves a teaching point of the outline with no kept sentence and no stated
 reason. `check`
-compares the words heard in a rendered video with the words its plan kept and lists each
-difference beside a cut. `subtitles` writes the same heard words as subtitle cues, so no
+compares the words heard in a rendered video with the words its plan kept and lists the
+differences to read. `subtitles` writes the same heard words as subtitle cues, so no
 second hearing can leave part of the video without a line; with `--report` and `--id` a
 phrase the plan kept and that hearing lacks is put back from the plan and printed. The source is never modified; `video-lesson.py cut` renders
 each `<id>.keep.json` written here.
@@ -492,25 +492,24 @@ def tokens(text):
 
 
 def compare(expected, heard, cuts, near):
-    """The share of the kept words heard in order, and each difference that comes within `near` seconds of a cut.
+    """The share of the kept words heard in order, and the differences to read.
 
-    Words the plan did not keep lower no share, so a cut left out of `cuts` lets them pass unseen.
+    A difference of `MISSED` words or more is listed wherever it lies. Where a lost phrase
+    was cannot be told: the hearing gives its seconds to a neighbour, and a repeated word
+    lets the comparison place it elsewhere. A shorter one is listed within `near` seconds of
+    a cut. Words the plan did not keep lower no share, so only this list shows them.
     """
-    said = [(token, word['start'], word['end']) for word in heard for token in tokens(word['text'])]
-    matcher = difflib.SequenceMatcher(None, expected, [token for token, *_ in said], autojunk=False)
+    said = [(token, word['start']) for word in heard for token in tokens(word['text'])]
+    matcher = difflib.SequenceMatcher(None, expected, [token for token, _ in said], autojunk=False)
     matched, beside = 0, []
     for tag, first, last, begin, finish in matcher.get_opcodes():
         if tag == 'equal':
             matched += last - first
             continue
         moment = said[min(begin, len(said) - 1)][1] if said else 0.0
-        since, until = moment, said[finish - 1][1] if finish > begin else moment
-        if last - first > finish - begin:
-            since = said[begin - 1][1] if begin else 0.0
-            until = said[finish][2] if finish < len(said) else max(cuts, default=moment)
-        if any(since - near <= cut <= until + near for cut in cuts):
+        if max(last - first, finish - begin) >= MISSED or any(abs(moment - cut) <= near for cut in cuts):
             beside.append({'at': round(moment, 2), 'kept': ' '.join(expected[first:last]),
-                           'heard': ' '.join(token for token, *_ in said[begin:finish])})
+                           'heard': ' '.join(token for token, _ in said[begin:finish])})
     return (matched / len(expected) if expected else 0.0), beside
 
 
@@ -616,7 +615,7 @@ def run_check(args):
         return refuse([f'the report has no video {args.id}, or the word timings of the cut are not a list of words'])
     share, beside = compare(tokens(video['text']), [word for word in heard if is_speech(word)],
                             [0.0, *(join for join in video['joins'] if is_time(join)), video['duration']], args.near)
-    print(f"{share:.1%} of the kept words are heard in order; {len(beside)} differences beside a cut")
+    print(f"{share:.1%} of the kept words are heard in order; {len(beside)} differences to read")
     for row in beside:
         print(f"  {stamp(row['at'])} kept \"{row['kept']}\" heard \"{row['heard']}\"")
     return 0 if share >= args.min_share else 1
