@@ -665,7 +665,7 @@ def group_cues(words, width):
         both = joined[-1] + group if joined else group
         if joined and group[-1]['end'] - group[0]['start'] < shortest \
                 and len(textwrap.wrap(cue_text(both), width)) <= CUE_LINES \
-                and both[-1]['end'] - both[0]['start'] <= longest + shortest:
+                and both[-1]['end'] - both[0]['start'] <= longest:
             joined[-1] = both
         else:
             joined.append(group)
@@ -688,6 +688,8 @@ def run_subtitles(args):
     spoken, taken = [word for word in heard if is_speech(word)], []
     if args.report:
         report = read_json(args.report)
+        if report is None:
+            return 2
         videos = report.get('videos') if isinstance(report, dict) else None
         video = next((v for v in videos if isinstance(v, dict) and v.get('id') == args.id), None) \
             if isinstance(videos, list) else None

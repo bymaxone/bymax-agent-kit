@@ -470,6 +470,8 @@ def run_words(args, runner):
     problems = silence_problems(silences)
     if problems or not 10 <= args.chunk <= 28:
         return refuse(problems or ['a chunk lasts between 10 and 28 s, inside one window of the speech model'])
+    if not re.fullmatch(r'[a-z0-9.]*', args.dtw or ''):
+        return refuse(['the alignment preset is lower-case letters, digits and dots, such as large.v3'])
     try:
         duration = probe_seconds(args.audio, runner)
         words, unheard, sparse = time_recording(args.audio, duration, silences, args, runner)

@@ -365,6 +365,19 @@ class WordsTests(unittest.TestCase):
             self.assertEqual(quiet(words_helper.main, ['a.wav', '--model', 'm.bin', '--out', str(Path(folder) / 'w.json'),
                                                        '--dtw', 'large v3; rm']), 1)
 
+    def test_a_preset_the_word_timing_script_would_refuse_is_refused_before_any_chunk_is_timed(self):
+        """Scenario: `--dtw large-v3`, a hyphen where the preset has a dot. Rule: `words` exits 1 naming the preset and times no chunk, instead of reading each refusal as a chunk without words."""
+        run, calls = self.runner(lambda offset, prompted: said(offset + 1, 'REAL SPEECH HERE'))
+        with tempfile.TemporaryDirectory() as folder:
+            silences, out = Path(folder) / 'silences.json', Path(folder) / 'words.json'
+            silences.write_text(json.dumps([{'start': 19.8, 'end': 20.2}]))
+            said_why = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(said_why):
+                status = transcript.main(['words', 'a.wav', '--silences', str(silences), '--model', 'm.bin',
+                                          '--out', str(out), '--dtw', 'large-v3'], runner=run)
+            self.assertEqual((status, calls, out.exists()), (1, [], False))
+            self.assertIn('alignment preset', said_why.getvalue())
+
     def test_a_speech_tool_that_cannot_run_is_an_error_and_not_a_chunk_without_words(self):
         """Scenario: the word-timing script exits 2 on every chunk, as it does when whisper-cli or ffmpeg fails. Rule: `words` exits 2 and writes no word list, instead of reporting silence."""
         def run(command, **_):
@@ -708,6 +721,22 @@ class SubtitleTests(unittest.TestCase):
         heard = said(0.0, 'THEY EARN ENOUGH TO JUSTIFY THE COACHING THEY ARE GONNA PAY')
         _, text, _ = self.with_plan('THEY EARN ENOUGH THEY ARE GOING TO PAY', heard)
         self.assertEqual(text, 'THEY EARN ENOUGH TO JUSTIFY THE COACHING THEY ARE GONNA PAY')
+
+    def test_a_short_cue_after_slow_speech_does_not_join_into_one_the_check_refuses(self):
+        """Scenario: six words a second apart, a long last word said in 0.4 s that ends the sentence, then speech again at 8 s. Rule: every cue passes the lesson helper's readability check, the short one included."""
+        slow = [{'text': f'WORD{index}', 'start': float(index), 'end': index + 1.0, 'sentence_end': False, 'stop': False}
+                for index in range(6)]
+        heard = slow + [{'text': 'UNQUESTIONABLY-FINISHED', 'start': 6.0, 'end': 6.4, 'sentence_end': True, 'stop': True}] + said(8.0, 'THEN MORE IS SAID HERE')
+        status, cues = self.written(heard)
+        self.assertEqual((status, lesson.srt_problems(cues, 42)), (0, []))
+
+    def test_a_report_that_cannot_be_read_is_an_error(self):
+        """Scenario: `--report` names a file that does not exist. Rule: status 2, as for any file that cannot be read, and no subtitle file."""
+        with tempfile.TemporaryDirectory() as folder:
+            source, out = Path(folder) / 'words.json', Path(folder) / 'cut.srt'
+            source.write_text(json.dumps(said(0.0, 'ONE TWO')))
+            status = quiet(condense.main, ['subtitles', str(source), '--out', str(out), '--report', str(Path(folder) / 'none.json'), '--id', 'lesson'])
+            self.assertEqual((status, out.exists()), (2, False))
 
     def test_a_report_without_the_video_is_refused(self):
         """Scenario: `--id` names a video the report does not hold. Rule: status 1 and no subtitle file."""
