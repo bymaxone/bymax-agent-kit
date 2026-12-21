@@ -41,6 +41,7 @@ not have, or a paid one, is shown with its options.
 | `/bymax-video:compose` | Builds the film as HTML scenes on a timeline, renders it with a pinned local engine, joins the audio mix, runs the layout checks and the delivery check: a mascot or a person is placed by what it shows and never sits under a card or a caption, and nothing crowds the brand mark. Holds the house-style starter. |
 | `/bymax-video:edit` | Cuts a recording of someone talking: a cut list from the word timings for approval, then cuts on word boundaries, punch-ins and a 9:16 reframe. Never modifies the source. |
 | `/bymax-video:clips [find \| cut] <recording>` | Finds the short clips a long recording holds: measures every run of whole sentences that fits the length asked for (opening, pace, pauses), reads the best ones for meaning, shows a shortlist with the reason for each, and cuts only the clips you pick. Each clip then goes through `edit` and `compose`. |
+| `/bymax-video:condense [plan \| cut \| batch] <recording, folder or link>` | Condenses a long teaching recording (a masterclass, a course module, a webinar) into the shortest videos that still teach everything it taught, one per topic, together no longer than the length asked for (20 minutes by default). It writes an outline of every teaching point, cuts whole sentences on the transcript, places every cut inside a measured silence, checks what the rendered video says against what the plan kept, and delivers chapters and subtitles. A plan that drops a point with no stated reason is refused. A long recording is timed in chunks of at most 25 s cut at its silences, each alone, so a speech model that loops or loses its timing spoils one chunk and is caught there. One recording, a folder as a batch that resumes where it stopped, or a direct link to a file. |
 | `/bymax-video:setup` | Checks prerequisites for recording, animation or audio and guides installation with approval. |
 | `/bymax-video:doctor` | Diagnoses a failed project, source or caption file and prepares a redacted support summary. |
 | `/bymax-video:course` | Plans and revises a course, checks Canvas text and panels on every frame, then validates the encoded lesson. |
@@ -111,13 +112,15 @@ and cut-outs.
 | Script | Does |
 | --- | --- |
 | `video-tools.py` | reports which local tools are usable |
-| `video-words.py` | times every spoken word with `whisper-cli` |
+| `video-words.py` | times every spoken word with `whisper-cli`; a prompt file gives it the punctuation and the spelling of names, and an alignment preset times each word by the model's attention |
 | `video-motion.cjs` | lists supported effects, makes a local comparison from sample art and compiles an approved scene for HyperFrames |
 | `video-captions.py` | writes the captions scene from the word timings, in the pop style or the frame style |
 | `video-audio.py` | mixes voice, music and effects; joins a mix onto a render; cleans a recorded voice and measures its room noise |
 | `video-cutout.py` | keys a subject off green to a WebM with alpha; finds foot landings; on macOS cuts a person or an object out of ordinary footage, tracks the body, and audits any cut-out (haze, flicker, old background kept, magnified sheets of head, hands and feet, and with a track the hands through the clip) |
 | `video-matte.swift`, `video-track.swift` | the cut-out and the body tracking themselves, run by `video-cutout.py` |
 | `video-clips.py` | ranks every run of whole sentences of a long recording that fits a clip length, and cuts the approved clips, one file each |
+| `video-transcript.py` | measures the silences of a long recording, times its words chunk by chunk between those silences (with the model's fine alignment when its preset is given), leaves a chunk without words when the speech model only loops in it, and numbers the sentences: a loop is refused, words faster than speech are marked, an unpunctuated stretch is split where the speaker paused, and sound with no words is written into the transcript |
+| `video-condense.py` | lists a folder of recordings with the stage of each; turns the kept sentences of a plan into stretches cut inside measured silences on the frame grid, refusing a plan that drops a teaching point unexplained or runs past the target; compares what a rendered video says with what its plan kept |
 | `video-health.py` | read-only setup and troubleshooting checks for a selected project and workflow |
 | `video-course.py` | renders Canvas lessons with `course-frames.cjs` and `course-layout.js`, then checks the encoded file |
 | `video-lesson.py` | finds the dead air of a lesson and whether the screen moves during it, cuts and speeds up the kept segments, eases zooms into the screen, writes chapters for a video page and the file, and checks and rewraps subtitles |
@@ -151,7 +154,7 @@ and cut-outs.
 ## Codex
 
 The same procedures are in the Codex package as `bymax-video`,
-`bymax-video-compose`, `bymax-video-edit`, `bymax-video-clips`,
+`bymax-video-compose`, `bymax-video-edit`, `bymax-video-clips`, `bymax-video-condense`,
 `bymax-video-lesson`, `bymax-video-course`, `bymax-video-setup`, `bymax-video-doctor`, `bymax-video-music`, `bymax-video-sound`,
 `bymax-video-transitions`, `bymax-video-color`, `bymax-video-look`,
 `bymax-video-voice`,
