@@ -37,7 +37,7 @@ cut: the words come faster than speech, or the model skipped speech where this s
 meets its neighbour (more than two seconds of voice between two words there), and then
 both carry it. The mark is `!`.
 Exit status: 0 on success, 1 when a list is refused or the timings hold a loop, 2 when a
-file cannot be read or ffmpeg or the speech model fails.
+file cannot be read or ffmpeg fails.
 """
 import argparse
 import json
@@ -400,7 +400,7 @@ def time_recording(audio, duration, silences, args, runner):
     A prompted model sometimes answers a chunk badly: with nothing to hear it writes the
     prompt back or loops, now and then it writes speech with no times, every word piled
     at the chunk's end, and sometimes it writes a few words for a chunk full of speech.
-    Such a chunk is heard again without the prompt, and the fuller hearing is kept. A
+    Such a chunk is heard again without the prompt. A
     chunk that loops then too holds music or noise and gets no words.
     """
     vocabulary = set()
@@ -520,7 +520,7 @@ def run_sentences(args):
 
 
 def main(argv=None, runner=subprocess.run):
-    """Dispatch the three modes."""
+    """Dispatch the modes."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     modes = parser.add_subparsers(dest='mode', required=True)
     silences = modes.add_parser('silences')

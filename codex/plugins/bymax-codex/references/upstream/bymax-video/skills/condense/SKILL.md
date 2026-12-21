@@ -136,7 +136,7 @@ the name `queue` gives it, or the file name in lower case with hyphens.
 | --- | --- |
 | `<film>/material/` | the intake notes, the frame sheet, `prompt.txt`, `silences.json`, `words.json`, `sentences.json`, `transcript.txt` |
 | `<film>/audio/` | the sound extracted from the recording and the mixes |
-| `<film>/condense/` | `keep.json` and `plan.md` written by you; `condense.json`, `<id>.keep.json` and `<id>.chapters.json` written by `plan`. The command clears its own three kinds of file here on every run |
+| `<film>/condense/` | `keep.json` and `plan.md` written by you; `condense.json`, `<id>.keep.json` and `<id>.chapters.json` written by `plan`. The command clears its own files here on every run |
 | `<film>/cut/` | each rendered video before its sound is levelled, and the word timings of it |
 | `<film>/out/` | each finished video `<id>.mp4`, its subtitles and its chapter list |
 
@@ -217,7 +217,7 @@ the name `queue` gives it, or the file name in lower case with hyphens.
    after the cut exist to catch.
 
    `sentences` also prints, and writes into the transcript on a line that
-   opens with `[--]`, every stretch of twenty seconds or more that has sound
+   opens with `[--]`, every long stretch that has sound
    and no words. Look at the frame sheet over each one. A title card, a
    countdown or a break with music is what it should be. Slides changing or
    a person talking means speech was lost: time the recording again with
@@ -381,8 +381,8 @@ the name `queue` gives it, or the file name in lower case with hyphens.
    It takes one or two decibels off the loudest peaks. Measured on five
    videos: after one lift one of them was still at −15.2, and after the
    second all five were between −14.5 and −14.7.
-4. **Chapters and subtitles**, as `/bymax-video:lesson` "Finish" steps 3 and
-   4 describe, from `<film>/condense/<id>.chapters.json` and the finished
+4. **Chapters and subtitles**, as `/bymax-video:lesson` "Finish"
+   describes, from `<film>/condense/<id>.chapters.json` and the finished
    file. The chapter command refuses a list a video page would ignore: fewer
    than three chapters, or one shorter than 10 s. The subtitles are not
    heard a second time: they are written from the word timings step 2

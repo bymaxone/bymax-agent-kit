@@ -333,7 +333,7 @@ class WordsTests(unittest.TestCase):
         self.assertEqual(([w['text'] for w in words], unheard), (['REAL', 'SPEECH', 'HERE'], [(20.0, 40.0)]))
 
     def test_the_prompt_file_reaches_the_speech_model_as_its_opening_prompt(self):
-        """Scenario: the timing script given a prompt of two lines. Rule: it hands the model the text on one line."""
+        """Scenario: the timing script given a prompt. Rule: it hands the model the text."""
         seen = []
 
         def run(command, **_):
@@ -417,7 +417,7 @@ class PlanListTests(unittest.TestCase):
         self.assertEqual(self.refused(plan, '--target', '8'), (1, []))
 
     def test_a_plan_past_the_target_is_refused_and_an_earlier_plan_is_removed(self):
-        """Scenario: an accepted plan, then the same plan against a 5 s target. Rule: status 1 and the first plan's files are gone."""
+        """Scenario: an accepted plan, then a longer plan against a 5 s target. Rule: status 1 and the first plan's files are gone."""
         with tempfile.TemporaryDirectory() as folder:
             status, out = run_plan(folder, six_sentences(), SILENCES, plan_of(['1-2']))
             self.assertEqual((status, (out / 'lesson.keep.json').is_file()), (0, True))
@@ -608,7 +608,7 @@ class SubtitleTests(unittest.TestCase):
         self.assertEqual(lesson.srt_problems(cues, 42), [])
 
     def test_no_stretch_of_speech_is_left_without_a_cue(self):
-        """Scenario: the same two minutes, each sentence followed by 0.55 s of quiet. Rule: a cue stays up to the next one or 0.8 s past its last word, so no stretch of speech has no cue, and the last cue ends with the last word, inside the video."""
+        """Scenario: the same two minutes, each sentence followed by quiet. Rule: a cue stays up to the next one or 0.8 s past its last word, so no stretch of speech has no cue, and the last cue ends with the last word, inside the video."""
         _, cues = self.written(self.talk())
         gaps = [following['start'] - cue['end'] for cue, following in zip(cues, cues[1:])]
         self.assertEqual(max(gaps), 0.0, gaps)
@@ -628,7 +628,7 @@ class SubtitleTests(unittest.TestCase):
         self.assertEqual(' '.join(cues[0]['lines']), "YOU'RE GOING TO BE VERY HAPPY")
 
     def test_a_sentence_end_closes_a_cue_that_holds_half_a_line(self):
-        """Scenario: a 31-character sentence, then a second one. Rule: the second sentence opens a new cue instead of sharing the first one's lines."""
+        """Scenario: a sentence, then a second one. Rule: the second sentence opens a new cue instead of sharing the first one's lines."""
         _, cues = self.written(said(0.0, 'THE RIGHT CUSTOMER TRUSTS YOU') + said(2.0, 'THEY ALREADY USE COACHING TODAY'))
         self.assertEqual([' '.join(cue['lines']) for cue in cues], ['THE RIGHT CUSTOMER TRUSTS YOU', 'THEY ALREADY USE COACHING TODAY'])
 
@@ -662,13 +662,13 @@ class SubtitleTests(unittest.TestCase):
         self.assertEqual(heard[3]['start'], 0.9)
 
     def test_a_phrase_lost_at_the_end_replaces_the_few_words_heard_in_its_place(self):
-        """Scenario: the plan ends on eight words where the hearing wrote three others. Rule: the plan's eight words close the subtitles."""
+        """Scenario: the plan ends on a phrase where the hearing wrote three other words. Rule: the plan's phrase closes the subtitles."""
         heard = said(0.0, 'HIT ONE') + said(1.0, 'WHAT ARE PROMISES')
         _, text, _ = self.with_plan('HIT ONE OF THESE BOXES BECAUSE THIS IS IT', heard)
         self.assertEqual(text, 'HIT ONE of these boxes because this is it')
 
     def test_words_only_the_hearing_has_and_a_small_difference_stay_as_heard(self):
-        """Scenario: the hearing has five words the plan's text lacks, and writes GONNA where the plan has GOING TO. Rule: the cues show what was heard in both places."""
+        """Scenario: the hearing has words the plan's text lacks, and writes GONNA where the plan has GOING TO. Rule: the cues show what was heard in both places."""
         heard = said(0.0, 'THEY EARN ENOUGH TO JUSTIFY THE COACHING THEY ARE GONNA PAY')
         _, text, _ = self.with_plan('THEY EARN ENOUGH THEY ARE GOING TO PAY', heard)
         self.assertEqual(text, 'THEY EARN ENOUGH TO JUSTIFY THE COACHING THEY ARE GONNA PAY')

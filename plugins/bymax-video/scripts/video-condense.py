@@ -38,7 +38,7 @@ in reach is then placed at the quietest point just before the word that follows 
 `--out-dir` is the plan's own folder: every `*.keep.json`, `*.chapters.json` and
 `condense.json` in it is removed before the plan is read, so a refused plan leaves none.
 Exit status: 0 on success, 1 when a list or a plan is refused or a rendered video matches
-its plan below the share asked for, 2 when a file cannot be read or ffprobe fails.
+its plan below the share asked for, 2 when a file cannot be read.
 """
 import argparse
 import difflib
@@ -307,8 +307,8 @@ def stretch(first, last, silences, options):
     """One run of kept sentences as source times, each end moved into the measured silence beside it.
 
     A silence holding the middle of the run could serve both ends and leave nothing between
-    them, so the start only takes a silence that begins before the middle and the end only
-    one that finishes after it. A silence that begins after the first kept word has started
+    them, so the start only takes a silence that ends before the middle and the end only
+    one that begins after it. A silence that begins after the first kept word has started
     is a pause inside the sentence, so the start does not take it. Measured on one class:
     "So it's [pause] just a myth" began at the pause and lost "So it's"; with the rule the
     kept words lost at 170 run ends went from two "it's" and two closing "right?" to the
@@ -465,7 +465,7 @@ def describe(report):
 # --- check -------------------------------------------------------------------------------
 
 def word_problems(words):
-    """Reasons the word timings cannot be numbered; empty when every word has a text and its two times."""
+    """Reasons the word timings cannot be read; empty when every word has a text and its two times."""
     if not isinstance(words, list) or not words:
         return ['the word timings must be a list of words']
     for index, word in enumerate(words):
@@ -641,7 +641,7 @@ def restored(expected, heard):
 
 
 def group_cues(words, width):
-    """Timed words in cues: each word in one cue, in order, a cue never past two lines or six seconds.
+    """Timed words in cues: each word in one cue, in order, a cue never past two lines.
 
     A cue closes where a sentence ends once it holds half a line, when the next word would
     not fit, or when it would stay on screen past six seconds. A cue that lasts under 0.8 s
@@ -715,7 +715,7 @@ def run_subtitles(args):
 
 
 def main(argv=None, runner=subprocess.run):
-    """Dispatch the four modes."""
+    """Dispatch the modes."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     modes = parser.add_subparsers(dest='mode', required=True)
     listing = modes.add_parser('queue')
