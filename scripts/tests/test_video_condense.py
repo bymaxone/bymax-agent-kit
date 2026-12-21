@@ -15,7 +15,7 @@ import types
 import unittest
 import wave
 
-from video_support import module, quiet, said
+from video_support import module, quiet, said, word
 
 condense = module('video-condense')
 transcript = module('video-transcript')
@@ -259,8 +259,8 @@ class CheckTests(unittest.TestCase):
     """`check` compares the words heard in a rendered video with the words its plan kept."""
 
     def check(self, heard, *extra):
-        """The status and the printed lines of a check of a video that kept two sentences joined at 4 s."""
-        report = {'videos': [{'id': 'lesson', 'joins': [4.0], 'text': 'THE FIRST IDEA IS HERE THEN THE SECOND IDEA LANDS'}]}
+        """The status and the printed lines of a check of a 5.4 s video that kept two sentences joined at 4 s."""
+        report = {'videos': [{'id': 'lesson', 'joins': [4.0], 'duration': 5.4, 'text': 'THE FIRST IDEA IS HERE THEN THE SECOND IDEA LANDS'}]}
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / 'condense.json').write_text(json.dumps(report))
             (Path(folder) / 'words.json').write_text(json.dumps(heard))
@@ -289,9 +289,23 @@ class CheckTests(unittest.TestCase):
         self.assertIn('kept "THEN"', printed)
 
     def test_a_difference_far_from_every_cut_is_not_listed(self):
-        """Scenario: the first word, 4 s before the join, is heard differently. Rule: no difference is listed beside a cut."""
-        heard = said(0, 'A FIRST IDEA IS HERE') + said(4.1, 'THEN THE SECOND IDEA LANDS')
+        """Scenario: a word 2 s from the opening and 2 s from the join is heard differently. Rule: no difference is listed beside a cut."""
+        heard = said(0, 'THE FIRST') + said(2.0, 'NOTION') + said(2.3, 'IS HERE') + said(4.1, 'THEN THE SECOND IDEA LANDS')
         self.assertEqual(len(self.check(heard)[1].splitlines()), 1)
+
+    def test_words_the_plan_cut_are_listed_at_the_opening_and_at_the_end(self):
+        """Scenario: all ten kept words, with four others before the first or after the last. Rule: every kept word is heard and the four are listed, at the opening and at the end alike."""
+        kept = said(1.2, 'THE FIRST IDEA IS HERE') + said(4.1, 'THEN THE SECOND IDEA LANDS')
+        for heard in (said(0, 'EXTRA PRIVATE AUDIENCE QUESTION') + kept, kept + said(5.35, 'EXTRA PRIVATE AUDIENCE QUESTION')):
+            _, printed = self.check(heard)
+            self.assertIn('100.0%', printed)
+            self.assertIn('heard "EXTRA PRIVATE AUDIENCE QUESTION"', printed)
+
+    def test_cut_words_that_begin_well_before_a_cut_and_reach_it_are_listed(self):
+        """Scenario: words the plan cut run from 1.6 s to the join at 4 s, starting further from it than `--near`. Rule: they are listed, since the last of them touches the cut."""
+        leaked = [word(f'EXTRA{index}', 1.6 + index * 0.3) for index in range(8)]
+        _, printed = self.check(said(0, 'THE FIRST IDEA IS HERE') + leaked + said(4.1, 'THEN THE SECOND IDEA LANDS'))
+        self.assertIn('EXTRA7', printed)
 
     def test_a_video_that_lost_most_of_its_words_fails(self):
         """Scenario: only the first sentence is heard. Rule: status 1, half the kept words being under the share asked for."""

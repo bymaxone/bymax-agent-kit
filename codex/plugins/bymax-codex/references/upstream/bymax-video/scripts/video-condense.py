@@ -491,8 +491,11 @@ def tokens(text):
     return re.sub(r"[^\w']+", ' ', text.upper().replace('\u2019', "'").replace(LOST, "'")).split()
 
 
-def compare(expected, heard, joins, near):
-    """The share of the kept words heard in order, and each difference within `near` seconds of a cut."""
+def compare(expected, heard, cuts, near):
+    """The share of the kept words heard in order, and each difference that comes within `near` seconds of a cut.
+
+    Words the plan did not keep lower no share, so a cut left out of `cuts` lets them pass unseen.
+    """
     said = [(token, word['start']) for word in heard for token in tokens(word['text'])]
     matcher = difflib.SequenceMatcher(None, expected, [token for token, _ in said], autojunk=False)
     matched, beside = 0, []
@@ -501,7 +504,8 @@ def compare(expected, heard, joins, near):
             matched += last - first
             continue
         moment = said[min(begin, len(said) - 1)][1] if said else 0.0
-        if any(abs(moment - join) <= near for join in joins):
+        until = said[finish - 1][1] if finish > begin else moment
+        if any(moment - near <= cut <= until + near for cut in cuts):
             beside.append({'at': round(moment, 2), 'kept': ' '.join(expected[first:last]),
                            'heard': ' '.join(token for token, _ in said[begin:finish])})
     return (matched / len(expected) if expected else 0.0), beside
@@ -605,10 +609,10 @@ def run_check(args):
     video = next((v for v in videos if isinstance(v, dict) and v.get('id') == args.id), None) \
         if isinstance(videos, list) else None
     if video is None or word_problems(heard) or not isinstance(video.get('text'), str) \
-            or not isinstance(video.get('joins'), list):
+            or not isinstance(video.get('joins'), list) or not is_time(video.get('duration')):
         return refuse([f'the report has no video {args.id}, or the word timings of the cut are not a list of words'])
     share, beside = compare(tokens(video['text']), [word for word in heard if is_speech(word)],
-                            [join for join in video['joins'] if is_time(join)], args.near)
+                            [0.0, *(join for join in video['joins'] if is_time(join)), video['duration']], args.near)
     print(f"{share:.1%} of the kept words are heard in order; {len(beside)} differences beside a cut")
     for row in beside:
         print(f"  {stamp(row['at'])} kept \"{row['kept']}\" heard \"{row['heard']}\"")

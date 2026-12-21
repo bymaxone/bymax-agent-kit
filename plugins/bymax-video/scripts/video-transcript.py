@@ -59,6 +59,7 @@ LOOP_WORDS = 12
 RUSH_WORDS = 20
 RUSH_SECONDS = 2.5
 WORDLESS = 8.0
+HELD = 1.0
 SKIP_VOICE = 2.0
 ECHO_WORDS = 5
 THIN_VOICE = 5.0
@@ -308,11 +309,18 @@ def number_sentences(sentences):
     return [{'n': number, **sentence} for number, sentence in enumerate(merged, 1)]
 
 
-def wordless(sentences, silences):
-    """Stretches of eight seconds or more with sound in them and no word: music, noise, or speech the model lost."""
-    edges = [0.0] + [moment for sentence in sentences for moment in (sentence['start'], sentence['end'])]
+def wordless(words, silences):
+    """Stretches of eight seconds or more with sound in them and no word: music, noise, or speech the model lost.
+
+    Read from the words and not from the sentences, since a hole can sit inside one. A word
+    timed by alignment ends where the next one starts, which hides the hole after it, so no
+    word is taken to last more than a second. Measured on one class: read from the ends as
+    written, its 107 s of opening music were not reported.
+    """
+    spoken = [word for word in words if is_speech(word)]
+    ends = [0.0] + [min(word['end'], word['start'] + HELD) for word in spoken]
     found = []
-    for begin, finish in zip(edges[::2], edges[1::2]):
+    for begin, finish in zip(ends, [word['start'] for word in spoken]):
         quiet = sum(min(finish, each['end']) - max(begin, each['start']) for each in silences
                     if each['end'] > begin and each['start'] < finish)
         if finish - begin >= WORDLESS and quiet < (finish - begin) / 2:
@@ -324,9 +332,11 @@ def transcript(sentences, unheard=()):
     """One line per sentence with its number and time; `~` marks a unit split at a pause, `!` times that cannot be trusted.
 
     A blank line marks a long pause, and a line opening with `[--]` a stretch that has
-    sound and no words, so a reader of the transcript sees where nothing was written.
+    sound and no words, so a reader of the transcript sees where nothing was written: it
+    stands before the sentence it leads to, or after the sentence it lies inside.
     """
     notes = {round(finish, 3): begin for begin, finish in unheard}
+    starts = {sentence['start'] for sentence in sentences}
     lines, previous_end = [], None
     for sentence in sentences:
         if sentence['start'] in notes:
@@ -336,6 +346,10 @@ def transcript(sentences, unheard=()):
             lines.append('')
         mark = ('~' if sentence['by_pause'] else '') + ('!' if sentence['rushed'] else '')
         lines.append(f"[{sentence['n']}{mark}] {stamp(sentence['start'])} {sentence['text']}")
+        lines += [f"[--] {stamp(begin)} to {stamp(finish)} sound with no words inside [{sentence['n']}]: "
+                  'music, noise, or speech the model lost'
+                  for begin, finish in unheard
+                  if sentence['start'] < finish <= sentence['end'] and finish not in starts]
         previous_end = sentence['end']
     return '\n'.join(lines) + '\n'
 
@@ -535,7 +549,7 @@ def run_sentences(args):
         return refuse([f'the speech model looped from {stamp(loop[0])} to {stamp(loop[1])}: what is written there '
                        'is not what was said; time the recording again with the words mode'])
     numbered = number_sentences(spoken)
-    unheard = wordless(numbered, silences)
+    unheard = wordless(words, silences)
     if not (write_out(args.out, json.dumps(numbered, ensure_ascii=False, indent=1) + '\n')
             and write_out(args.text, transcript(numbered, unheard))):
         return 2

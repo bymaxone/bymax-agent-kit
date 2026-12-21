@@ -147,11 +147,37 @@ class SentenceTests(unittest.TestCase):
 
     def test_sound_with_no_words_is_written_into_the_transcript(self):
         """Scenario: speech starts at 40 s after music, and a second sentence follows 30 s of measured silence. Rule: only the stretch that is not silent is noted, on its own line before the sentence that ends it."""
-        numbered = transcript.number_sentences(transcript.split_sentences(said(40, 'GOOD MORNING') + said(75, 'NEXT IDEA')))
+        words = said(40, 'GOOD MORNING') + said(75, 'NEXT IDEA')
+        numbered = transcript.number_sentences(transcript.split_sentences(words))
         silences = [{'start': 41.0, 'end': 74.5}]
-        unheard = transcript.wordless(numbered, silences)
+        unheard = transcript.wordless(words, silences)
         self.assertEqual(unheard, [(0.0, 40)])
         self.assertTrue(transcript.transcript(numbered, unheard).startswith('[--] 00:00 to 00:40 sound with no words'))
+
+    def test_lost_speech_inside_a_sentence_is_written_after_it(self):
+        """Scenario: three words, thirty seconds of sound with no word, then three words that end the sentence. Rule: `sentences` writes the stretch on its own line after the sentence and prints it."""
+        words = said(0, 'FIRST WORDS HERE') + said(30, 'LAST WORDS HERE')
+        words[2].update(sentence_end=False, stop=False)
+        with tempfile.TemporaryDirectory() as folder:
+            source, quiet_file, out, text = (Path(folder) / name for name in
+                                             ('words.json', 'silences.json', 'sentences.json', 'transcript.txt'))
+            source.write_text(json.dumps(words))
+            quiet_file.write_text(json.dumps([{'start': 0.8, 'end': 1.0}]))
+            printed = io.StringIO()
+            with contextlib.redirect_stdout(printed):
+                transcript.main(['sentences', str(source), '--silences', str(quiet_file), '--out', str(out), '--text', str(text)])
+            lines = text.read_text().splitlines()
+        self.assertEqual((len(lines), lines[1][:49]), (2, '[--] 00:00 to 00:30 sound with no words inside [1'))
+        self.assertIn('00:00 to 00:30: sound with no words', printed.getvalue())
+
+    def test_a_word_stretched_to_the_next_one_does_not_hide_the_hole_between_them(self):
+        """Scenario: a sentence whose last word is timed to end where the next sentence starts, thirty seconds on, as the alignment times words. Rule: the stretch is reported and stands before the second sentence."""
+        words = said(0, 'GOOD MORNING') + said(30, 'NEXT IDEA')
+        words[1]['end'] = 30.0
+        unheard = transcript.wordless(words, [])
+        self.assertEqual(unheard, [(1.25, 30)])
+        numbered = transcript.number_sentences(transcript.split_sentences(words))
+        self.assertEqual([line[:2] for line in transcript.transcript(numbered, unheard).splitlines()], ['[1', '[-', '[2'])
 
     def test_the_transcript_carries_each_number_and_breaks_at_a_long_pause(self):
         """Scenario: two sentences 5 s apart. Rule: each line opens with its number and a blank line marks the pause."""

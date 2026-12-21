@@ -219,7 +219,7 @@ the name `queue` gives it, or the file name in lower case with hyphens.
 
    `sentences` also prints, and writes into the transcript on a line that
    opens with `[--]`, every long stretch that has sound
-   and no words. Look at the frame sheet over each one. A title card, a
+   and no words, one inside a sentence right after that sentence. Look at the frame sheet over each one. A title card, a
    countdown or a break with music is what it should be. Slides changing or
    a person talking means speech was lost: time the recording again with
    `--chunk 15`, and if the stretch is still wordless, stop and tell the
@@ -332,7 +332,8 @@ the name `queue` gives it, or the file name in lower case with hyphens.
    ```
 
    It prints the share of the kept words heard in order and every difference
-   within 1.5 s of a cut, and exits 1 under 90%. Read each difference:
+   within 1.5 s of a cut, the video's opening and end included, and exits 1
+   under 90%. Read each difference:
 
    | The line shows | It is | Do |
    | --- | --- | --- |
