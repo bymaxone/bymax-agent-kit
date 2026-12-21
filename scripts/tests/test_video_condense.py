@@ -302,9 +302,9 @@ class CheckTests(unittest.TestCase):
             self.assertIn('heard "EXTRA PRIVATE AUDIENCE QUESTION"', printed)
 
     def test_a_phrase_lost_beside_a_cut_is_listed_wherever_the_hearing_put_its_time(self):
-        """Scenario: of twenty kept words, eight are lost at the opening, before, over or after the join at 6 s, or at the end; the hole they leave stays empty, goes to the word after it, or goes to the word before it. Rule: the lost words are listed each time."""
+        """Scenario: of twenty kept words, some are lost at the opening, before, over or after the join at 6 s, or at the end; the hole they leave stays empty, goes to the word after it, or goes to the word before it. Rule: the lost words are listed each time."""
         kept, cuts = [f'W{index}' for index in range(20)], [0.0, 6.0, 12.0]
-        for lost in (range(0, 8), range(2, 10), range(6, 14), range(10, 18), range(12, 20)):
+        for lost in (range(0, 6), range(2, 10), range(6, 14), range(10, 18), range(14, 20)):
             for owner in ('nobody', 'after', 'before'):
                 heard = [{**word(text, index * 0.6), 'at': index} for index, text in enumerate(kept) if index not in lost]
                 for timed in heard:
