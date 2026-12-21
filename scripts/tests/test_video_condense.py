@@ -468,6 +468,18 @@ class QueueTests(unittest.TestCase):
                                             '--out', str(source / 'talk.mp4' / 'queue.json')], runner=probe)
             self.assertEqual((made, [row['slug'] for row in json.loads(out.read_text())], blocked), (0, ['talk'], 2))
 
+    def test_a_folder_that_cannot_be_listed_is_an_error(self):
+        """Scenario: the folder of recordings cannot be listed. Rule: status 2 with no exception."""
+        def unlistable(folder, project, runner):
+            raise PermissionError(13, 'Permission denied', str(folder))
+        with tempfile.TemporaryDirectory() as folder:
+            kept, condense.queue = condense.queue, unlistable
+            try:
+                status = quiet(condense.main, ['queue', folder, '--project', folder, '--out', str(Path(folder) / 'q.json')])
+            finally:
+                condense.queue = kept
+            self.assertEqual(status, 2)
+
     def test_two_files_that_would_share_a_folder_are_refused(self):
         """Scenario: "Lesson 1.mp4" and "lesson-1.mov". Rule: the second is a problem naming both."""
         self.assertEqual(len(self.queue(['Lesson 1.mp4', 'lesson-1.mov'])[1]), 1)

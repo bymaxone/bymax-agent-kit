@@ -542,7 +542,11 @@ def run_queue(args, runner):
     if not folder.is_dir():
         print(f'cannot read the folder {folder}', file=sys.stderr)
         return 2
-    rows, problems = queue(folder, project, runner)
+    try:
+        rows, problems = queue(folder, project, runner)
+    except OSError as error:
+        print(f'cannot read the folder {folder}: {error}', file=sys.stderr)
+        return 2
     if problems or not rows:
         return refuse(problems or [f'{folder} holds no video file'])
     if not write_out(args.out, json.dumps(rows, ensure_ascii=False, indent=1) + '\n'):

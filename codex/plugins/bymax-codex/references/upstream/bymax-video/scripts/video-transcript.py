@@ -207,8 +207,8 @@ def loop_span(words):
 
     A loop is the same run of words three or more times in a row. A model writing its
     prompt back counts up inside it ("part 2", "part 3"), so a number beside a word may
-    also go up by one each turn; figures read one after another, or a table said aloud,
-    change by other steps and are speech. A speaker repeats a phrase for emphasis, so twelve
+    also go up by one each turn; figures read one after another change by other steps
+    and are speech. A speaker repeats a phrase for emphasis, so twelve
     repeated words are the floor (four words three times, three words four times):
     "yeah, yeah, yeah" and a sentence said twice are speech.
     """
