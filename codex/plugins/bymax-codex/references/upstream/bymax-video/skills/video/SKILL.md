@@ -188,6 +188,7 @@ Announce each stage in one line as you enter it.
    | a generated image, clip, mascot, sound or music | `/bymax-video:generate` |
    | recorded footage of someone talking that needs cutting | `/bymax-video:edit` |
    | a long recording to turn into several short clips | `/bymax-video:clips`, then `/bymax-video:edit` per clip |
+   | a long class, masterclass or webinar to make shorter while keeping everything it teaches | `/bymax-video:condense` |
    | prepare this computer for video editing | `/bymax-video:setup` |
    | troubleshoot a broken render, unreadable source or subtitles | `/bymax-video:doctor` |
    | a series of lessons, a course update or Canvas lesson checks | `/bymax-video:course` |
