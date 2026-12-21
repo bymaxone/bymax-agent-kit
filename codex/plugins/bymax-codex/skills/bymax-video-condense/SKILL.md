@@ -1,6 +1,6 @@
 ---
 name: bymax-video-condense
-description: "Condense a long teaching recording (a masterclass, a course module, a webinar) into the shortest videos that still teach every point, one per topic and together no longer than the length asked for: time the words locally in short chunks cut at measured silences, write an outline of every teaching point, keep whole sentences in order, place every cut inside a measured silence, check what the result says against the plan, and deliver chapters and subtitles. Works on one recording, a folder as a resumable batch, or a direct link. Never modifies the source and never drops a teaching point without a stated reason."
+description: "Condense a long teaching recording (a masterclass, a course module, a webinar) into the shortest videos that still teach every point, one per topic and together no longer than the length asked for: time the words locally in short chunks cut at measured silences, write an outline of every teaching point, keep whole sentences in order, place each cut inside a measured silence where there is one, check what the result says against the plan, and deliver chapters and subtitles. Works on one recording, a folder as a resumable batch, or a direct link. Never modifies the source and never drops a teaching point without a stated reason."
 ---
 
 # Bymax Video Condense

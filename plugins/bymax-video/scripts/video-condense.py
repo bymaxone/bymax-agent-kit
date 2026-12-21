@@ -12,7 +12,7 @@ stopped halfway goes on from there. `plan` turns the kept sentences of each vide
 the stretches to keep: each end of a stretch is moved into the nearest measured silence,
 a long pause inside a stretch is shortened, and every time is put on the frame grid so
 picture and sound stay the same length. It refuses a plan that names a sentence that
-does not exist, repeats or reorders one, has videos that together run past the target
+does not exist, repeats or reorders one inside a video, has videos that together run past the target
 length, or leaves a teaching point of the outline with no kept sentence and no stated
 reason. `check`
 compares the words heard in a rendered video with the words its plan kept and lists each
@@ -221,7 +221,7 @@ def read_chapters(listed, kept, ident, problems):
     chapters, kept_set = [], set(kept)
     for item in listed:
         number, title = (item.get('sentence') if isinstance(item, dict) else None), text_of(item, 'title')
-        if number not in kept_set or isinstance(number, bool) or not title:
+        if not isinstance(number, int) or isinstance(number, bool) or number not in kept_set or not title:
             problems.append(f'video {ident}: a chapter needs a title and a kept sentence, not {number!r}')
         elif chapters and number <= chapters[-1][0]:
             problems.append(f'video {ident}: chapter "{title}" does not come after the one before it')
@@ -686,6 +686,8 @@ def run_subtitles(args):
     if word_problems(heard) or not 20 <= args.chars <= 80:
         return refuse(['the word timings of the cut are not a list of words, or --chars is not between 20 and 80'])
     spoken, taken = [word for word in heard if is_speech(word)], []
+    if not spoken:
+        return refuse(['no spoken word to write as a subtitle'])
     if args.report:
         report = read_json(args.report)
         if report is None:
@@ -702,8 +704,6 @@ def run_subtitles(args):
     for word in spoken:
         if LOST in str(word.get('said') or word['text']):
             print(f"  {stamp(word['start'])} a character the speech model lost is written as an apostrophe: {cue_text([word])}")
-    if not groups:
-        return refuse(['no spoken word to write as a subtitle'])
     blocks = []
     for index, group in enumerate(groups):
         last = group[-1]['end']

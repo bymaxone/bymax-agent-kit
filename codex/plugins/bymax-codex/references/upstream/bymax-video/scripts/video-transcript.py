@@ -11,8 +11,7 @@ transcript drops what was said, or cuts somewhere else than it says.
 silences into chunks short enough for the model to hear in one window and times each
 chunk alone, so whatever the model gets wrong stays inside one chunk: a chunk where it
 looped, wrote its prompt back over music, piled its words on one instant or wrote far
-fewer words than its voice holds is heard again without the prompt, and left without
-words when it loops then too. `sentences` numbers the sentences so a plan names
+fewer words than its voice holds is heard again without the prompt. `sentences` numbers the sentences so a plan names
 sentences and never times: it refuses timings that hold a loop, marks a sentence whose
 words come faster than speech or that sits beside speech the model skipped, counts a
 sentence the model wrote twice in a row as one,
@@ -37,7 +36,7 @@ cut: the words come faster than speech, or the model skipped speech where this s
 meets its neighbour (more than two seconds of voice between two words there), and then
 both carry it. The mark is `!`.
 Exit status: 0 on success, 1 when a list is refused or the timings hold a loop, 2 when a
-file cannot be read or ffmpeg fails.
+file cannot be read or ffmpeg or the word-timing script fails.
 """
 import argparse
 import json
@@ -400,8 +399,7 @@ def time_recording(audio, duration, silences, args, runner):
     A prompted model sometimes answers a chunk badly: with nothing to hear it writes the
     prompt back or loops, now and then it writes speech with no times, every word piled
     at the chunk's end, and sometimes it writes a few words for a chunk full of speech.
-    Such a chunk is heard again without the prompt. A
-    chunk that loops then too holds music or noise and gets no words.
+    Such a chunk is heard again without the prompt.
     """
     vocabulary = set()
     if args.prompt_file:

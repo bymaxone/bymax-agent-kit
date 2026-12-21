@@ -1,6 +1,6 @@
 """Gate layer: the transcript helper times a long recording without keeping a speech-model loop and numbers its
-sentences, splitting an unpunctuated stretch where the speaker paused; the condense helper puts every cut of a
-plan inside a measured silence on the frame grid, refuses a plan that drops a teaching point unexplained or runs
+sentences, splitting an unpunctuated stretch where the speaker paused; the condense helper puts each cut of a
+plan on the frame grid, inside a measured silence or named, refuses a plan that drops a teaching point unexplained or runs
 past the target, and lists what a rendered video says differently beside a cut.
 """
 import contextlib
@@ -469,6 +469,14 @@ class PlanListTests(unittest.TestCase):
         plan['videos'][0]['id'] = '../x'
         self.assertEqual(self.refused(plan), (1, []))
 
+    def test_a_chapter_whose_sentence_is_not_a_number_is_refused_without_a_traceback(self):
+        """Scenario: a chapter's `sentence` is a list, then an object. Rule: status 1 with the chapter named, never an exception."""
+        for value in ([1], {'n': 1}):
+            with tempfile.TemporaryDirectory() as folder:
+                status, _ = run_plan(folder, six_sentences(), SILENCES,
+                                     plan_of(['1-2'], chapters=[{'sentence': value, 'title': 'Opening'}]))
+            self.assertEqual(status, 1, value)
+
     def test_a_chapter_must_open_on_a_kept_sentence_and_the_first_on_the_first(self):
         """Scenario: a chapter on a cut sentence, and a first chapter on the second kept sentence. Rule: both are refused."""
         for chapters in ([{'sentence': 4, 'title': 'Cut'}], [{'sentence': 2, 'title': 'Late'}]):
@@ -484,7 +492,7 @@ class PlanListTests(unittest.TestCase):
 
 
 class PlanCutTests(unittest.TestCase):
-    """`plan` puts each cut in a measured silence, shortens a long pause and keeps picture and sound one length."""
+    """`plan` puts each cut in a measured silence or names it, shortens a long pause and keeps picture and sound one length."""
 
     def build(self, keep, silences=None, **changed):
         """The first video built from a plan over the six sentences."""
@@ -744,6 +752,15 @@ class SubtitleTests(unittest.TestCase):
             report, source, out = (Path(folder) / name for name in ('condense.json', 'words.json', 'cut.srt'))
             report.write_text(json.dumps({'videos': []}))
             source.write_text(json.dumps(said(0.0, 'ONE TWO')))
+            status = quiet(condense.main, ['subtitles', str(source), '--out', str(out), '--report', str(report), '--id', 'lesson'])
+            self.assertEqual((status, out.exists()), (1, False))
+
+    def test_a_cut_with_no_spoken_word_gets_no_subtitles_even_with_its_plan(self):
+        """Scenario: the hearing of the cut holds only a music mark, and `--report` names a plan with five kept words. Rule: status 1 and no subtitle file, as without the report; the plan's words are not written over a video nobody was heard speaking in."""
+        with tempfile.TemporaryDirectory() as folder:
+            report, source, out = (Path(folder) / name for name in ('condense.json', 'words.json', 'cut.srt'))
+            report.write_text(json.dumps({'videos': [{'id': 'lesson', 'text': 'ONE TWO THREE FOUR FIVE', 'joins': []}]}))
+            source.write_text(json.dumps([{'text': '[MUSIC]', 'start': 1.0, 'end': 2.0}]))
             status = quiet(condense.main, ['subtitles', str(source), '--out', str(out), '--report', str(report), '--id', 'lesson'])
             self.assertEqual((status, out.exists()), (1, False))
 
