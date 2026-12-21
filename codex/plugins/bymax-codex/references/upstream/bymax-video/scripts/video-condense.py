@@ -504,8 +504,11 @@ def compare(expected, heard, cuts, near):
             matched += last - first
             continue
         moment = said[min(begin, len(said) - 1)][1] if said else 0.0
-        until = said[finish - 1][1] if finish > begin else moment
-        if any(moment - near <= cut <= until + near for cut in cuts):
+        since, until = moment, said[finish - 1][1] if finish > begin else moment
+        if last - first > finish - begin:
+            since = said[begin - 1][1] if begin else 0.0
+            until = said[finish][1] if finish < len(said) else max(cuts, default=moment)
+        if any(since - near <= cut <= until + near for cut in cuts):
             beside.append({'at': round(moment, 2), 'kept': ' '.join(expected[first:last]),
                            'heard': ' '.join(token for token, _ in said[begin:finish])})
     return (matched / len(expected) if expected else 0.0), beside

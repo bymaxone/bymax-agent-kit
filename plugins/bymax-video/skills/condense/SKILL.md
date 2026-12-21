@@ -218,7 +218,7 @@ the name `queue` gives it, or the file name in lower case with hyphens.
    after the cut exist to catch.
 
    `sentences` also prints, and writes into the transcript on a line that
-   opens with `[--]`, every long stretch that has sound
+   opens with `[--]`, long stretches that have sound
    and no words, one inside a sentence right after that sentence. Look at the frame sheet over each one. A title card, a
    countdown or a break with music is what it should be. Slides changing or
    a person talking means speech was lost: time the recording again with

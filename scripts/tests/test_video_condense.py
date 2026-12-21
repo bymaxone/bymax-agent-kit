@@ -301,8 +301,17 @@ class CheckTests(unittest.TestCase):
             self.assertIn('100.0%', printed)
             self.assertIn('heard "EXTRA PRIVATE AUDIENCE QUESTION"', printed)
 
+    def test_a_phrase_lost_beside_a_cut_is_listed_however_far_the_next_heard_word_is(self):
+        """Scenario: of twenty kept words, eight are lost at the opening, after the join at 4 s, or at the end, the next or last heard word seconds away from the cut. Rule: the lost words are listed each time."""
+        kept = [f'W{index}' for index in range(20)]
+        times = [word(text, index * 0.5 + (2.0 if index > 7 else 0.0)) for index, text in enumerate(kept)]
+        for lost, cuts in ((slice(0, 8), [0.0, 14.0]), (slice(4, 12), [0.0, 4.0, 14.0]), (slice(12, 20), [0.0, 14.0])):
+            heard = [timed for timed in times if timed not in times[lost]]
+            _, beside = condense.compare(kept, heard, cuts, 1.5)
+            self.assertEqual([row['kept'] for row in beside], [' '.join(kept[lost])])
+
     def test_cut_words_that_begin_well_before_a_cut_and_reach_it_are_listed(self):
-        """Scenario: words the plan cut run from 1.6 s to the join at 4 s, starting further from it than `--near`. Rule: they are listed, since the last of them touches the cut."""
+        """Scenario: words the plan cut run from 1.6 s to the join at 4 s, starting further from it than `--near`. Rule: they are listed, since the last is near the cut."""
         leaked = [word(f'EXTRA{index}', 1.6 + index * 0.3) for index in range(8)]
         _, printed = self.check(said(0, 'THE FIRST IDEA IS HERE') + leaked + said(4.1, 'THEN THE SECOND IDEA LANDS'))
         self.assertIn('EXTRA7', printed)

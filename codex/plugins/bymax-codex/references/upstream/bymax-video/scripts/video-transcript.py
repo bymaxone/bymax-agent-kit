@@ -16,7 +16,7 @@ sentences and never times: it refuses timings that hold a loop, marks a sentence
 words come faster than speech or that sits beside speech the model skipped, counts a
 sentence the model wrote twice in a row as one,
 splits an unpunctuated stretch where the speaker paused, and writes into the transcript
-every long stretch that has sound and no words.
+long stretches that have sound and no words.
 
 Usage: video-transcript.py silences <audio> --out <silences.json> [--noise -35] [--min 0.12]
        video-transcript.py words <audio> --silences <silences.json> --model <ggml.bin>
