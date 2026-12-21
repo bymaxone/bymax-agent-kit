@@ -365,6 +365,32 @@ class WordsTests(unittest.TestCase):
             self.assertEqual(quiet(words_helper.main, ['a.wav', '--model', 'm.bin', '--out', str(Path(folder) / 'w.json'),
                                                        '--dtw', 'large v3; rm']), 1)
 
+    def test_a_speech_tool_that_cannot_run_is_an_error_and_not_a_chunk_without_words(self):
+        """Scenario: the word-timing script exits 2 on every chunk, as it does when whisper-cli or ffmpeg fails. Rule: `words` exits 2 and writes no word list, instead of reporting silence."""
+        def run(command, **_):
+            if command[0] == 'ffprobe':
+                return types.SimpleNamespace(returncode=0, stdout='40.0\n', stderr='')
+            return types.SimpleNamespace(returncode=2 if command[0] == sys.executable else 0, stdout='', stderr='')
+        with tempfile.TemporaryDirectory() as folder:
+            silences, out = Path(folder) / 'silences.json', Path(folder) / 'words.json'
+            silences.write_text(json.dumps([{'start': 19.8, 'end': 20.2}]))
+            status = quiet(transcript.main, ['words', 'a.wav', '--silences', str(silences), '--model', 'm.bin',
+                                             '--out', str(out)], runner=run)
+            self.assertEqual((status, out.exists()), (2, False))
+
+    def test_the_word_timing_script_exits_2_when_the_speech_model_cannot_run(self):
+        """Scenario: whisper-cli is not installed, so starting it raises. Rule: the script exits 2, the status the transcript helper reads as a failure, and writes nothing."""
+        def missing(*_, **__):
+            raise FileNotFoundError('whisper-cli')
+        with tempfile.TemporaryDirectory() as folder:
+            out, kept = Path(folder) / 'words.json', words_helper.transcribe
+            words_helper.transcribe = missing
+            try:
+                status = quiet(words_helper.main, ['a.wav', '--model', 'm.bin', '--out', str(out)])
+            finally:
+                words_helper.transcribe = kept
+            self.assertEqual((status, out.exists()), (2, False))
+
     def test_the_mode_reports_the_chunks_left_without_words(self):
         """Scenario: a recording whose second chunk only loops. Rule: status 0, the real words written, and the wordless chunk printed with its times."""
         def heard(offset, prompted):
@@ -493,6 +519,16 @@ class PlanCutTests(unittest.TestCase):
         self.assertTrue(4.88 <= dipped['keep'][0]['start'] <= 4.95 and 6.88 <= dipped['keep'][0]['end'] <= 6.97, dipped['keep'])
         self.assertAlmostEqual(plain['keep'][0]['start'], 4.96, delta=0.04)
         self.assertIn('quietest point', dipped['loose'][0]['why'])
+
+    def test_an_end_past_the_end_of_the_sound_is_named_as_cut_at_the_word_time(self):
+        """Scenario: sentence 3 (5.0 to 7.0 s) kept with no silence measured, and the sound given lasts 6 s. Rule: its start is named as cut at the quietest point and its end, where there is no sound to search, as cut at the word time."""
+        with tempfile.TemporaryDirectory() as folder:
+            tone = Path(folder) / 'take.wav'
+            write_tone(tone, 6, [(4.90, 4.94)])
+            with wave.open(str(tone), 'rb') as sound:
+                video = condense.build_plan(six_sentences(), [], plan_of([3]), options(sound=sound))[0]['videos'][0]
+        self.assertEqual([('quietest point' in end['why'], 'word time' in end['why']) for end in video['loose']],
+                         [(True, False), (False, True)])
 
     def test_sound_that_is_not_a_wav_is_an_error_and_writes_no_plan(self):
         """Scenario: `--audio` names a text file. Rule: status 2 and no file for a renderer."""

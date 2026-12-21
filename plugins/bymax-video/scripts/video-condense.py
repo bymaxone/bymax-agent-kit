@@ -325,14 +325,14 @@ def stretch(first, last, silences, options):
     dips = (None if lead else quietest(sound, first['start']), None if tail else quietest(sound, last['end']))
     start = max(lead['start'], lead['end'] - options.pause / 2) if lead else max(0.0, first['start'] - options.pad)
     end = min(tail['end'], tail['start'] + options.pause / 2) if tail else last['end'] + options.pad
-    if dips[0] is not None:
-        start = dips[0]
-    if dips[1] is not None and dips[1] > start:
-        end = dips[1]
-    placed = 'cut at the quietest point before the next word' if sound is not None else 'cut at the word time'
+    start = dips[0] if dips[0] is not None else start
+    dipped = (dips[0] is not None, dips[1] is not None and dips[1] > start)
+    end = dips[1] if dipped[1] else end
+    placed = ('cut at the word time', 'cut at the quietest point before the next word')
     loose = [{'sentence': sentence['n'], 'side': side, 'at': round(moment, 2),
-              'why': f'no measured silence in reach; {placed}'}
-             for sentence, side, moment, hit in ((first, 'start', start, lead), (last, 'end', end, tail)) if not hit]
+              'why': f'no measured silence in reach; {placed[took]}'}
+             for sentence, side, moment, hit, took in ((first, 'start', start, lead, dipped[0]),
+                                                       (last, 'end', end, tail, dipped[1])) if not hit]
     return start, end, loose
 
 

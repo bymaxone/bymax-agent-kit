@@ -158,8 +158,9 @@ the name `queue` gives it, or the file name in lower case with hyphens.
    frames (`/bymax-video:video`, `references/intake.md`). Note the length,
    the frame size, the frame rate and whether it is constant, who speaks, and
    what the picture is (slides, a camera, a shared screen). A variable frame
-   rate is re-encoded once to a constant rate before anything else, and that
-   copy is the recording from here on.
+   rate, or one that is not a whole number (29.97, 23.976), is re-encoded
+   once to a constant whole rate before anything else, and that copy is the
+   recording from here on: the cut is rendered at a whole rate.
 3. **Sound.** Extract it once and measure the voice against the room:
 
    ```bash

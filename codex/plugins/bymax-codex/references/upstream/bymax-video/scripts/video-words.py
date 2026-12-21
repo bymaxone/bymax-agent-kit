@@ -5,7 +5,7 @@ Layer: plugin helper script of /bymax-video:voice (word timings).
 whisper-cli is asked for one token per segment; this script joins the tokens of a
 word, spreads words the model stacked on one instant, keeps the starts in order,
 applies a spelling table and
-writes `[{"text", "start", "end", "sentence_end", "stop"}]` in seconds: `sentence_end` marks
+writes `[{"text", "said", "start", "end", "sentence_end", "stop"}]` in seconds: `sentence_end` marks
 a pause in punctuation, a comma included, where a caption may break, and `stop` only a
 full stop, a question or an exclamation, where a sentence ends. The spelling table
 maps what the model hears to what the caption shows, for a brand name spoken in
@@ -154,7 +154,7 @@ def transcribe(audio, model, language, runner=subprocess.run, prompt='', dtw='')
 
 
 def main(argv=None):
-    """Write the word list; exit 1 when whisper returned no words."""
+    """Write the word list; exit 1 when whisper returned no words, 2 when it or ffmpeg could not run."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('audio')
     parser.add_argument('--model', required=True)
@@ -170,8 +170,12 @@ def main(argv=None):
         return 1
     fixes = json.loads(pathlib.Path(args.fixes).read_text()) if args.fixes else {}
     prompt = ' '.join(pathlib.Path(args.prompt_file).read_text().split()) if args.prompt_file else ''
-    words = timed_words(transcribe(args.audio, args.model, args.language, prompt=prompt, dtw=args.dtw),
-                        fixes, args.offset)
+    try:
+        heard = transcribe(args.audio, args.model, args.language, prompt=prompt, dtw=args.dtw)
+    except (subprocess.CalledProcessError, OSError, ValueError, KeyError) as error:
+        print(f'could not time the words of {args.audio}: {error}', file=sys.stderr)
+        return 2
+    words = timed_words(heard, fixes, args.offset)
     if not words:
         print('whisper returned no words for this file', file=sys.stderr)
         return 1
