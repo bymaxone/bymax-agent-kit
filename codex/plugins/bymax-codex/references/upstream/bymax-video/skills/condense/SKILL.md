@@ -421,8 +421,8 @@ the name `queue` gives it, or the file name in lower case with hyphens.
 
 A direct link is fetched only after the user has seen what will be
 downloaded. The link is never typed into a command: write a curl config file
-with the file tool, `<film>/material/fetch.curl`, holding the two lines
-`url = "<the link>"` and `output = "<film>/material/source.<ext>"`.
+with the file tool, `<film>/material/fetch.curl`, holding the one line
+`url = "<the link>"`.
 
 ```bash
 curl --silent --head --location --proto '=https' --config <film>/material/fetch.curl
@@ -432,7 +432,7 @@ Tell the user the file name, the size and the host from the headers and ask
 before downloading. Then:
 
 ```bash
-curl --fail --location --proto '=https' --config <film>/material/fetch.curl
+curl --fail --location --proto '=https' --config <film>/material/fetch.curl --output <film>/material/source.<ext>
 ffprobe -v error -show_entries format=duration:stream=codec_type <film>/material/source.<ext>
 ```
 

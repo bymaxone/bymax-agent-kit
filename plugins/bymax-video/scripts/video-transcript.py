@@ -193,19 +193,21 @@ def split_sentences(words, silences=(), longest=15.0):
 def loop_span(words):
     """Where the speech model fell into a loop, as its first and last moment; None when it did not.
 
-    A loop is the same run of words three or more times in a row, a number in it counted
-    as any number, since a model writing its prompt back counts up inside it ("part 2",
-    "part 3"). A speaker repeats a phrase for emphasis, so twelve
+    A loop is the same run of words three or more times in a row, a number beside a word
+    counted as any number, since a model writing its prompt back counts up inside it
+    ("part 2", "part 3"); figures read one after another are different numbers, and speech. A speaker repeats a phrase for emphasis, so twelve
     repeated words are the floor (four words three times, three words four times):
     "yeah, yeah, yeah" and a sentence said twice are speech.
     """
     spoken = [word for word in words if is_speech(word)]
-    texts = [re.sub(r'\d+', '#', re.sub(r'[^\w\']+', '', word['text'].upper())) for word in spoken]
-    for index in range(len(texts)):
+    plain = [re.sub(r'[^\w\']+', '', word['text'].upper()) for word in spoken]
+    folded = [re.sub(r'\d+', '#', text) for text in plain]
+    for index in range(len(plain)):
         for period in range(1, LOOP_PERIOD + 1):
             cycles = max(LOOP_CYCLES, -(-LOOP_WORDS // period))
-            if index + cycles * period > len(texts):
+            if index + cycles * period > len(plain):
                 break
+            texts = plain if all(text == '#' for text in folded[index:index + period]) else folded
             cycle = texts[index:index + period]
             if all(texts[index + turn * period:index + (turn + 1) * period] == cycle for turn in range(1, cycles)):
                 last = index + cycles * period
@@ -441,6 +443,18 @@ def read_json(path):
         return None
 
 
+def write_out(path, text):
+    """Write a result file, making its folder; False with the reason printed when it cannot be written."""
+    try:
+        target = pathlib.Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text)
+    except OSError as error:
+        print(f'cannot write {path}: {error}', file=sys.stderr)
+        return False
+    return True
+
+
 def refuse(problems):
     """Print the reasons a list was refused and return the refusal status."""
     print('refused: ' + '; '.join(problems), file=sys.stderr)
@@ -455,7 +469,8 @@ def run_silences(args, runner):
         print(f'ffmpeg could not read the sound of {args.audio}', file=sys.stderr)
         return 2
     found = parse_silences(done.stderr)
-    pathlib.Path(args.out).write_text(json.dumps(found, indent=1) + '\n')
+    if not write_out(args.out, json.dumps(found, indent=1) + '\n'):
+        return 2
     print(f"{len(found)} silences, {sum(quiet['end'] - quiet['start'] for quiet in found):.1f} s in all")
     return 0
 
@@ -478,7 +493,8 @@ def run_words(args, runner):
         return 2
     if not words:
         return refuse(['the speech model heard no word in this recording'])
-    pathlib.Path(args.out).write_text(json.dumps(words, ensure_ascii=False, indent=1) + '\n')
+    if not write_out(args.out, json.dumps(words, ensure_ascii=False, indent=1) + '\n'):
+        return 2
     print(f"{len(words)} words, {stamp(words[0]['start'])} to {stamp(words[-1]['end'])}")
     print(f'{len(rushes(words))} stretches have words faster than speech')
     holes = skipped(words, silences)
@@ -507,8 +523,9 @@ def run_sentences(args):
                        'is not what was said; time the recording again with the words mode'])
     numbered = number_sentences(spoken)
     unheard = wordless(numbered, silences)
-    pathlib.Path(args.out).write_text(json.dumps(numbered, ensure_ascii=False, indent=1) + '\n')
-    pathlib.Path(args.text).write_text(transcript(numbered, unheard))
+    if not (write_out(args.out, json.dumps(numbered, ensure_ascii=False, indent=1) + '\n')
+            and write_out(args.text, transcript(numbered, unheard))):
+        return 2
     for begin, finish in unheard:
         print(f'{stamp(begin)} to {stamp(finish)}: sound with no words (music, noise, or speech the model lost)')
     paused = sum(1 for sentence in numbered if sentence['by_pause'])

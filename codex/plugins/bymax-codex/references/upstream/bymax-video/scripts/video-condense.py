@@ -518,6 +518,18 @@ def read_json(path):
         return None
 
 
+def write_out(path, text):
+    """Write a result file, making its folder; False with the reason printed when it cannot be written."""
+    try:
+        target = pathlib.Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text)
+    except OSError as error:
+        print(f'cannot write {path}: {error}', file=sys.stderr)
+        return False
+    return True
+
+
 def refuse(problems):
     """Print the reasons a list was refused and return the refusal status."""
     print('refused: ' + '; '.join(problems), file=sys.stderr)
@@ -533,7 +545,8 @@ def run_queue(args, runner):
     rows, problems = queue(folder, project, runner)
     if problems or not rows:
         return refuse(problems or [f'{folder} holds no video file'])
-    pathlib.Path(args.out).write_text(json.dumps(rows, ensure_ascii=False, indent=1) + '\n')
+    if not write_out(args.out, json.dumps(rows, ensure_ascii=False, indent=1) + '\n'):
+        return 2
     for row in rows:
         length = stamp(row['seconds']) if row['seconds'] is not None else '?'
         print(f"{row['stage']:<10} {length:>8}  {row['slug']}")
@@ -711,7 +724,8 @@ def run_subtitles(args):
             else max(last, group[0]['start'] + CUE_HOLD)
         blocks.append(f"{index + 1}\n{srt_stamp(group[0]['start'])} --> {srt_stamp(end)}\n"
                       + '\n'.join(textwrap.wrap(cue_text(group), args.chars)))
-    pathlib.Path(args.out).write_text('\n\n'.join(blocks) + '\n')
+    if not write_out(args.out, '\n\n'.join(blocks) + '\n'):
+        return 2
     print(f'{len(groups)} cues from {sum(len(group) for group in groups)} words: {args.out}')
     return 0
 
