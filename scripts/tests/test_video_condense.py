@@ -558,7 +558,7 @@ class PlanCutTests(unittest.TestCase):
         self.assertFalse(any(part['start'] <= 6.0 <= part['end'] for part in keep))
 
     def test_the_length_the_joins_and_the_chapters_follow_the_kept_time(self):
-        """Scenario: sentences 1-2 and 5-6 with a chapter on each run. Rule: the second chapter and the one join sit at the first stretch's length."""
+        """Scenario: sentences 1-2 and 5-6 with a chapter on each run. Rule: the join sits at the first stretch's length, the second chapter after."""
         report, problems = condense.build_plan(six_sentences(), SILENCES, plan_of(
             ['1-2', '5-6'], chapters=[{'sentence': 1, 'title': 'Start'}, {'sentence': 5, 'title': 'End'}]), options())
         video = report['videos'][0]

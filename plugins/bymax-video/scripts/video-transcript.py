@@ -17,7 +17,7 @@ sentences and never times: it refuses timings that hold a loop, marks a sentence
 words come faster than speech or that sits beside speech the model skipped, counts a
 sentence the model wrote twice in a row as one,
 splits an unpunctuated stretch where the speaker paused, and writes into the transcript
-every stretch that has sound and no words.
+every long stretch that has sound and no words.
 
 Usage: video-transcript.py silences <audio> --out <silences.json> [--noise -35] [--min 0.12]
        video-transcript.py words <audio> --silences <silences.json> --model <ggml.bin>
@@ -31,7 +31,7 @@ names and terms of the recording; the model takes its punctuation and spelling f
 word is then timed by where the model's attention reached it, which places cuts far
 closer to the voice than the default times.
 `sentences.json` is `[{"n", "start", "end", "text", "by_pause", "rushed"}]`. `by_pause` is
-true for a unit that ends where the speaker paused instead of at written punctuation;
+true for a unit of an unpunctuated stretch, split where the speaker paused;
 the transcript marks its number with `~`. `rushed` is true where the times cannot place a
 cut: the words come faster than speech, or the model skipped speech where this sentence
 meets its neighbour (more than two seconds of voice between two words there), and then

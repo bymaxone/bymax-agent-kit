@@ -161,7 +161,7 @@ def sentence_problems(sentences):
 
 
 def expand(entry, count):
-    """The sentence numbers one entry names, a number or "a-b" inclusive; None when it names none that exist."""
+    """The sentence numbers one entry names, a number or "a-b" inclusive; None unless they all exist."""
     if isinstance(entry, int) and not isinstance(entry, bool):
         first = last = entry
     elif isinstance(entry, str) and RANGE.fullmatch(entry.strip()):
