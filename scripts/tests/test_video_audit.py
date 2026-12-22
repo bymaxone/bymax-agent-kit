@@ -181,6 +181,46 @@ class Evidence(unittest.TestCase):
         self.assertNotEqual(pictures[1].read_bytes(), pictures[2].read_bytes())
         self.assertEqual(self.run_check('--prepare-visual')[0], 1)
 
+    def joined(self, *changes):
+        """A white flash at decoded frame 15 of two clips joined by stream copy."""
+        base = self.plan.parent
+        for name, count, options in (('a', 10, []), ('b', 30, list(changes))):
+            size = ['-s', '64x64'] if '-s' not in options else []
+            subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=blue:s=64x64:r=30',
+                            '-frames:v', str(count), '-vf', "drawbox=color=white:t=fill:enable='eq(n,5)'",
+                            '-c:v', 'libx264', '-bf', '0', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709',
+                            *size, *options, str(base / f'{name}.ts')], check=True)
+        (base / 'list').write_text('file a.ts\nfile b.ts\n')
+        subprocess.run(['ffmpeg', '-v', 'error', '-f', 'concat', '-i', str(base / 'list'), '-c', 'copy',
+                        str(base / 'joined.mkv')], check=True)
+        self.plan.write_text(json.dumps(dict(shots=[dict(source='x', frames=[14, 16], context=0)])))
+        self.args = [str(base / 'joined.mkv'), '--visual-plan', str(self.plan), '--visual-only',
+                     '--evidence', str(base / 'joined')]
+        return self.run_check('--prepare-visual')[1]['visual'], base / 'joined/001'
+
+    def brightness(self, picture):
+        """The mean grey of one picture."""
+        return subprocess.check_output(['ffmpeg', '-v', 'error', '-i', str(picture), '-vf', 'scale=1:1',
+                                        '-pix_fmt', 'gray', '-f', 'rawvideo', '-'])[0]
+
+    def test_numbers_stay_with_the_decoder_when_a_join_changes_the_colour_tags(self):
+        visual, folder = self.joined('-colorspace', 'smpte170m')
+        self.assertEqual(visual['status'], 'pending')
+        self.assertGreater(self.brightness(folder / '00000015.png'), 240)
+        self.assertLess(self.brightness(folder / '00000014.png'), 100)
+
+    def test_a_join_that_changes_the_frame_size_is_refused(self):
+        visual, _ = self.joined('-s', '128x128')
+        self.assertEqual(visual['status'], 'invalid')
+        self.assertIn('frame size changes', visual['error'])
+
+    def test_empty_visual_arguments_are_refused_instead_of_skipping_the_review(self):
+        for options in (['--visual-plan', '', '--evidence', ''], ['--visual-plan', ''], ['--evidence', '']):
+            with self.subTest(options=options), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as stop:
+                    CHECK['main']([str(self.video), *options])
+                self.assertEqual(stop.exception.code, 2)
+
     def test_unreviewed_repeat_blocks_and_visual_pass_cannot_override_technical_failure(self):
         for entry in self.data['reviews']:
             entry.update(decision='pass', notes='White mark in the centre')

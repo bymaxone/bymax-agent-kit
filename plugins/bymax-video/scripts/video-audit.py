@@ -18,19 +18,22 @@ def digest(path):
 
 
 def dimensions(video):
-    """Use decoded frame counts even with variable rates or missing container counts."""
-    probe = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-count_frames',
-                            '-show_entries', 'stream=width,height,nb_read_frames:stream_side_data=rotation',
+    """Count decoded frames, whatever the rate or the container says, and require one frame size."""
+    probe = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0',
+                            '-show_entries', 'frame=width,height:stream=index:stream_side_data=rotation',
                             '-of', 'json', str(video)], capture_output=True, check=True)
-    streams = json.loads(probe.stdout).get('streams')
-    if not streams:
+    found = json.loads(probe.stdout)
+    frames = found.get('frames')
+    if not frames:
         raise ValueError('no video for visual review')
-    stream = streams[0]
-    w, h = stream['width'], stream['height']
-    angle = next((s['rotation'] for s in stream.get('side_data_list', []) if 'rotation' in s), 0)
+    sizes = {(frame['width'], frame['height']) for frame in frames}
+    if len(sizes) > 1:
+        raise ValueError('the frame size changes inside the file: re-encode it to one size before visual review')
+    (w, h), count = sizes.pop(), len(frames)
+    angle = next((s['rotation'] for s in found['streams'][0].get('side_data_list', []) if 'rotation' in s), 0)
     if angle % 90:
         raise ValueError('normalize rotation before visual review')
-    return (h, w, int(stream['nb_read_frames'])) if angle % 180 else (w, h, int(stream['nb_read_frames']))
+    return (h, w, count) if angle % 180 else (w, h, count)
 
 
 def numbers(values, size, minimum=0):
@@ -114,12 +117,16 @@ def occurrences(plan, size, final):
 
 
 def extract(video, folder, box, frames):
-    """Frame numbers follow decoder order. Seeking by time can skip short defects."""
+    """Frame numbers follow decoder order. Seeking by time can skip short defects.
+
+    A join made by stream copy can change the colour tags or the pixel format midway. ffmpeg
+    then rebuilds the filters and trim counts from zero again, unless told not to.
+    """
     folder.mkdir()
     x, y, width, height = box
     graph = (f'trim=start_frame={frames.start}:end_frame={frames.stop},'
              f'format=rgb24,crop={width}:{height}:{x}:{y}:exact=1')
-    subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-n', '-i', str(video),
+    subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-n', '-reinit_filter', '0', '-i', str(video),
                     '-map', '0:v:0', '-an', '-vf', graph, '-fps_mode', 'passthrough',
                     '-start_number', str(frames.start), '-compression_level', '2',
                     '%08d.png'], cwd=folder, check=True)
