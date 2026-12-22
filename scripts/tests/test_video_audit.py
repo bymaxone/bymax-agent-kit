@@ -199,7 +199,7 @@ class Evidence(unittest.TestCase):
         return self.run_check('--prepare-visual')[1]['visual'], base / 'joined/001'
 
     def brightness(self, picture):
-        """The mean grey of one picture."""
+        """The grey of one picture."""
         return subprocess.check_output(['ffmpeg', '-v', 'error', '-i', str(picture), '-vf', 'scale=1:1',
                                         '-pix_fmt', 'gray', '-f', 'rawvideo', '-'])[0]
 

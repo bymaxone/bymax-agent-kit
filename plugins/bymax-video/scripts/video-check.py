@@ -21,8 +21,8 @@ the same half one frame later, every `--closeup-every` seconds: what the sheet i
 small to show (an outline, a hand, small text) and what flickers between two frames.
 `--allow-empty` accepts a film that leaves a third of the frame flat on purpose.
 `--audio-only` measures a mix that has no picture: only the audio rows are checked.
-Exit status: 0 when every check passes, 1 when one fails, a picture asked for could not be
-written or the visual review is not complete, 2 when the file to measure cannot be read.
+Exit status: 0 when preparation works or every check and review passes, 1 when one does not or a
+picture asked for could not be written, 2 when the file to measure cannot be read.
 """
 import argparse
 import json

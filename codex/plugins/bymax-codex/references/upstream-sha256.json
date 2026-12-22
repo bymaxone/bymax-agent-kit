@@ -283,7 +283,7 @@
   "bymax-video/scripts/video-audit.py": "22aeb03638633ede9fdad80ad6602b215fd0b7abc39694b7bb4719a9b4a11bb8",
   "bymax-video/scripts/video-browser.py": "f3aae5b3933830eea70626c7a2f5f7da67b44c108587e96fe1d678f59d417683",
   "bymax-video/scripts/video-captions.py": "a804c2ec7808fba1039f4162ea74f3e8af43059b680eceeb27bc62566182b2d5",
-  "bymax-video/scripts/video-check.py": "68f5789af0dd925a4975333af25fd29d609ebf93944bcf2e609e058bb855b2af",
+  "bymax-video/scripts/video-check.py": "0fbb1f95c77792b0ca15ed1c58e48802458763022a8a32722329d54e596e4aeb",
   "bymax-video/scripts/video-clips.py": "7a22cf9b2bd4d6848bff857a36b3fd7f117d1000de4b9b12c4c96e7c62dc54cd",
   "bymax-video/scripts/video-color.py": "b6a7774ff10426fb63f2cf356b6177d771b0ea9a3c49c87fd867a0958b049c03",
   "bymax-video/scripts/video-condense.py": "3d605b1952b0205bee21f39f262a79b682c1820503f055b6cff87c66f187d87f",
