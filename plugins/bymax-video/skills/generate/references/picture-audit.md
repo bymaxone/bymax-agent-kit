@@ -29,6 +29,63 @@ Crop the hands, the feet, the face and any text, one file each.
 
 A cut-out has its own command (`references/cutout.md`, "The audit").
 
+## Numbered review for animated mascots and enlargements
+
+Use this before placing a source clip and again on the final export. Keep the
+ordinary sheet and close-ups too. Extract every used frame of an animated
+mascot, including the first and last partial stride. List each timeline use
+separately. Include transitions, retiming, mirrors, overlays, both sides of a
+split and the loop back. Compare the plan with the edit list for omitted uses.
+For keyed footage also check composites over both backdrops as in `cutout.md`.
+
+Create a JSON plan in the film folder. This example shows two uses of the
+same take. Each `source` identifies the original and, for a reuse, its source
+range. `frames` are inclusive zero-based decoded indices in the file being
+checked. `context` adds neighbouring frames on either end (default one).
+Use the whole frame or a single `region` in displayed pixels [x,y,width,height]
+with an optional pixel `margin`. Include the entire moving silhouette, even
+when it crosses the middle. Add tighter regions for details as needed.
+
+```json
+{"shots":[
+  {"source":"run.mov 0–47","frames":[0,47],"region":[90,320,890,1300],"margin":16},
+  {"source":"run.mov 0–47","frames":[240,287],"context":2,"crop":[720,1280],"display":[1080,1920]}
+]}
+```
+
+For zooms or reframing include `crop` (native pixels still visible at the
+tightest crop after rotation and all transforms, before any upscale) and
+`display` (destination tile width and height). The larger scale ratio flags
+enlargement. Compare motion, hair, face, hands, edges and background at
+delivery size against the original. Try less zoom or a better source first.
+Compare a local upscale for ringing, invented detail and flicker before use.
+Record the limit and choice in `quality` on every enlarged occurrence.
+
+```text
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-check.py" <clip> --visual-only --visual-plan <plan.json> --evidence <new-folder> --prepare-visual
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-check.py" <clip> --visual-only --visual-plan <plan.json> --evidence <same-folder>
+```
+
+Between commands, open the numbered PNGs in order at actual size. Compare
+matching phases across strides, even if the two sides run at different speeds.
+Trace each shoulder through elbow and hand. In a normal run the advancing
+arm pairs with the opposite leg. During a gesture such as reading a watch the
+arm can stay forward. Check the back for an extra elbow and the far wrist
+before painting anything on the near wrist. One watch stays on the same
+anatomical side, face up when appropriate. An occluded strap may disappear
+but must return with the exposed wrist. Compare head, feet, shadows and the
+entry and exit of each gesture. Colour matches are leads requiring inspection.
+
+Preparation only writes evidence. In `review.json` edit only the entries in
+`reviews`. Leave `folder` intact. For each use give `notes` with frame numbers
+and observations, then set `decision` to `pass`, `fail`, or `accepted` for a
+specific defect the user expressly accepted (record that in `user_approval`).
+Leave unseen material `pending`. The command checks coverage of declared
+ranges and recorded decisions. It cannot judge anatomy or infer missing
+scenes. Missing images, a changed plan or changed video invalidate the review.
+After a repair, use a fresh folder and recheck all uses, then compare timing,
+audio and unaffected regions with the previous cut.
+
 ## What to look for
 
 | Where | Defect | Typical of |

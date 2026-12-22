@@ -9,17 +9,71 @@ Use it when the film has room for it and the subject is true to it. A
 ten-second film with one image and one line needs a hook and a call, not a
 plot.
 
-## The loop
+## Every finished video
 
-Four moves, in this order. A short film runs them once; a longer one runs
-them again before the first is finished.
+Carry one line of reasoning from the brief to the export. Apply it even
+when a user supplies the words or enters through edit, clips or compose.
 
-| Move | What the script does | Written as |
+1. **Opening.** Read the first image and title muted, then the first two
+   sentences alone. What does this person already know, what specific detail
+   is missing and why would the answer change their next decision? Establish
+   that benefit early. A result shown immediately can leave the method open.
+2. **First likely exit.** If the owner supplied a comparable retention curve,
+   name the post, time and visible drop. Otherwise label the first point
+   where the example stalls as a hypothesis. A creator's graph, public likes
+   or a three-second view cannot tell us our own exit time.
+3. **Change with a purpose.** At that point let the viewer see something
+   new. Cut from a claim to its test, switch from a character to the real
+   product, reveal a second value, or hold still so the result can be read.
+   Write which detail the viewer can now understand. Drop a decorative
+   switch that competes with the answer. There is no fixed cut interval.
+4. **Reason to stay.** Pair the information gap with a real consequence or
+   useful action for this viewer (the attention anchor). Give an answer
+   along the way. When another question genuinely follows, open it as the
+   preceding one closes. If the answer ends the story, finish. Never invent
+   a threat, testimonial or countdown, hide urgent advice or require a
+   comment to unlock the promised answer.
+5. **Check the cut.** Locate the promise, change, payoff and any call in the
+   actual render. Compare the subtitle, speech timing and picture. If the
+   viewer has to wait through branding or unrelated footage, shorten it or
+   move the proof earlier. Keep one earned next action after the answer.
+   Report the cue times and what they show. After publication, compare
+   retention near the change, average watch time and completion against
+   comparable posts when available. Test one change at a time.
+
+For a lesson or a fixed recording, identify the task, the obstacle, the
+worked step and the visible result. Keep the speaker's meaning, steps,
+qualifiers and reading time intact. Neither a teaser nor a sales call is
+required. With a locked cut, report a gap and suggest the smallest change
+for approval. Do not rewrite an approved film silently.
+
+## Designing a short social video
+
+For a Reel, Short or TikTok, choose one viewer and one outcome. State the
+benefit separately from the opening device. Show the clearest evidence
+you have early enough that a stranger can understand what is missing.
+Compare these forms before writing.
+
+| Form | What to show | Where to stop |
 | --- | --- | --- |
-| **stakes** | says what is to be won or lost, for whom, and by when | the hook, or the beat after it |
-| **question** | gives just enough context for one question to form in the viewer's head, and does not answer it | `opens` on that beat |
-| **turn** | the viewer expects one answer and the film gives another, or gives it another way | the beat that answers: `closes` |
-| **next hook** | opens the next question before the answer to the last one has landed | `opens` on the beat that `closes`, or on the one before it |
+| Direct result | Show the result, then the one move that explains it | Once the viewer could repeat or recognise the move |
+| Story | Recognisable moment, concrete consequence, turning point, usable takeaway | When the consequence is resolved |
+| Demonstration or list | Hook, clear promise, first useful answer, a natural bridge to each next answer | After every promised item, then one relevant action if needed |
+| Entertainment | Set up a visual expectation, complicate it, pay it off with a reaction or reveal | Hold the payoff for recognition, let a callback earn a replay |
+
+For instance, a baker cuts two identical loaves. One collapses. The first
+slice shows the cost, the next shot compares the two cooling times, and
+the final shot shows what to check before cutting. Use actual test results
+and keep conditions visible. A paid promotion must still give the promised
+answer in the film. Use a real destination for any offer.
+
+## The narrative loop
+
+Context makes a question possible. Answer it with evidence. Where the
+answer raises a useful next question, carry that forward. Answer the main
+promise before the first call and every other question before the last one:
+a sales letter may handle objections between two calls. A countdown or a fixed number of questions is
+never required.
 
 ### Stakes
 
@@ -60,11 +114,18 @@ one: the answer is then given early and plainly, and the film is short.
 
 ### Next hook
 
-A viewer whose question was answered is free to leave. The script opens
-the next question before closing the last: the beat that answers "which
-run?" has already asked "and how many of them in a week?". The last
-question is answered before the call (`hooks.md`, "Paying it off"), and
-the call opens none it does not answer.
+After “which file is safe to send?” show the clean copy. “What did the
+recipient actually get?” now motivates opening the attachment. End when
+the last useful answer lands. A numbered list can use visible progress
+instead of repeated rhetorical questions.
+
+### Replay loop
+
+This is a different decision. A repeated gesture, matching composition,
+sound or a line with a second meaning can connect the end to the opening.
+The first viewing must stand alone. Check two cycles as described in
+`/bymax-video:transitions`. Prefer a readable ending when the return
+competes with a result, disclaimer or action.
 
 ## In the script file
 
@@ -72,9 +133,9 @@ A beat names the questions it opens and the ones it answers, in a few
 words each, the same words both times:
 
 ```json
-{"kind": "hook", "spoken": "...", "on_screen": "...", "opens": "which run makes me faster"},
-{"kind": "value", "spoken": "...", "on_screen": "...", "opens": "how many a week", "closes": "which run makes me faster"},
-{"kind": "demo", "spoken": "...", "on_screen": "...", "closes": "how many a week"}
+[{"kind": "hook", "spoken": "...", "on_screen": "...", "opens": "which lap was faster"},
+{"kind": "value", "spoken": "...", "on_screen": "...", "opens": "were the routes equal", "closes": "which lap was faster"},
+{"kind": "demo", "spoken": "...", "on_screen": "...", "closes": "were the routes equal"}]
 ```
 
 `video-script.py check` reads them:
@@ -87,40 +148,119 @@ words each, the same words both times:
 
 A `LOOK` line is answered in a sentence (law 5 of the skill): the stretch
 is shortened, a question is opened across it, or it is kept and the reason
-is said. A script that names no question is not checked for any of this.
+is said. A draft can omit the map. For production, use `video-script.py check
+<script.json> --retention`. Add this top-level object alongside `beats`.
+Beat numbers start at one. Here the second beat answers the hook and opens
+the next question, which the third answers before the call.
+
+```json
+{"retention":{
+  "promise":"Identify the faster lap", "value_beats":[2,3],
+  "anchor":"Read a fair comparison of two times",
+  "basis":"Hypothesis: a second spoken statistic could lose the viewer",
+  "change_beat":2, "change":"Show the clocks side by side",
+  "payoff_beat":2, "payoff":"Show both finish times"
+}}
+```
+
+Name the promised benefit in `promise`. List useful results in `value_beats`
+in order, including the payoff. Each needs `spoken`, `on_screen` or a
+visible `action`. Open the question for the next result at the preceding
+one or in between, then close it at the next result. For an ordered list
+or a procedure, `sequence` can explain how the steps build instead. Any
+explicit questions must still close. Use one entry for a direct result.
+
+For a non-promotional Reel that ends on a reveal or a demonstration,
+explain the intentional stop in `retention.ending` to omit the call beat.
+Keep a requested call. UGC ads and sales letters still require it.
+
+Use the first hook question as the main promise. Mark its answer on
+`payoff_beat`. For an immediate result without a question put the reason
+in `retention.direct` and mark the result beat. Cite real data in `basis`
+when available. Use `change_beat` for the purposeful change or hold. The
+check requires these fields, verifies the answer link and refuses questions
+left for the last call. Judge the truth and usefulness from the source yourself.
+For fixed material map the same cues in the brief and visual plan without
+forcing new lines or inventing an offer.
 
 ## By format
 
 | Format | How much of the loop |
 | --- | --- |
-| reel under 20 s | one question from the hook, answered with the turn, then the call |
-| reel of 20 to 45 s | the hook's question and one more, opened before the first is answered |
+| reel under 20 s | one question from the hook, answered with the turn, then the call or a clean stop |
+| reel of 20 to 45 s | the hook's question and one more, opened as the first is answered |
+| list or how-to reel, about 45 to 90 s | hook, promise, first value, bridge, second value, bridge, third value, call. The promise is the second line and says what the viewer will have at the end; each bridge is one true line that makes the next value matter |
+| story reel | a moment the viewer recognises, what it cost, what changed, one action to try today |
 | UGC-style ad | the problem beat carries the stakes; the question is whether the fix works for someone like the viewer; the proof beat is the answer |
-| VSL | a chain: each section answers the question of the one before and opens its own (the mechanism answers "why did what I tried fail?" and opens "does it work?") |
+| VSL | a chain: each section answers the question of the one before and opens its own; each objection after the first call is a short loop closed before the last call |
 
-## Where this comes from, and how far it goes
+Before handing over a story, ask four things of it: does it start on a
+moment and not on a topic, does it say why the moment matters, does it show
+what changed, and does it leave one thing to do. A "no" names the beat to
+rewrite.
 
-- **Curiosity as a gap.** Loewenstein (1994) describes curiosity as what a
-  person feels on noticing a gap between what they know and what they want
-  to know; it grows when they expect the gap to be closed. That is the
-  ground for opening a question with context and for paying it.
-- **The dopamine claim.** The films that teach this loop say dopamine
-  rises on expecting a reward and not on getting it. The finding behind it
-  (Schultz, reviewed 2016) is narrower: midbrain dopamine neurons signal
-  the difference between the reward received and the reward predicted, so
-  they respond to a cue that predicts a reward and to an outcome better
-  than expected, and not to one fully predicted. It supports the turn. It
-  was not measured on people watching short videos, and a script does not
-  quote it as a fact about its viewer.
-- **What the platforms rank.** Instagram's head named watch time, likes
-  per reach and sends per reach as the signals that weigh most for Reels
-  (January 2025, as reported by Social Media Today), counting both the
-  share of the film watched and the seconds. The weights are not
-  published.
-- **The four moves themselves** are craft shared by creators and vendors
-  (read December 2026); no source read for this file tests them against a
-  control. Treat them as a way to write, and read the film's own retention
-  graph after it is posted.
+## Review after publication
+
+Compare similar topics, lengths, audiences, placements and observation
+windows on the same platform. Keep the metric definition and denominator.
+Write one observation, two possible explanations, one edit to test and
+one measure of success. If there are no owner metrics, propose a test.
+
+| Signal, if available | Next check |
+| --- | --- |
+| Early swipes | Test the opening image or first line with the body fixed |
+| Strong start, drop before the answer | Remove repeated setup or bring the first demonstration forward |
+| Peak at a small control or subtitle | Check for confusion at phone size before treating a replay as enthusiasm |
+| Late peak | Preview the proof earlier, preserving the full explanation |
+| Good completion, little intended action | Check that the action follows from the benefit and that the destination works |
+
+Read [YouTube's curve guide](https://support.google.com/youtube/answer/9314415?hl=en)
+and [Shorts definitions](https://support.google.com/youtube/answer/12220281?hl=en-uk).
+[Instagram watch time](https://about.fb.com/news/2023/04/instagram-reels-trending-audio-and-gifts-updates/)
+includes replays. [Trial Reels](https://about.fb.com/news/2024/12/trial-reels-try-content-non-followers-first/)
+can try a concept with non-followers. Separate distribution from controlled
+testing. Do not post or change sharing settings without permission.
+
+## Evidence and limits
+
+- [Curiosity experiments](https://pubmed.ncbi.nlm.nih.gov/42112151/) studied
+  information seeking in learners. Try making the missing detail visible.
+- [Eye tracking across 42 public service films](https://link.springer.com/article/10.1007/s11747-025-01137-x)
+  links simpler frames and shorter scenes with attention. Keep one focus,
+  preserving reading time. Neither study sets a viral threshold.
+- [TikTok Creative Codes](https://ads.tiktok.com/business/en/creative-codes)
+  describes ads. [Jenny Hoyos](https://blog.youtube/creator-and-artist-stories/youtube-shorts-deep-dive/)
+  discusses very short stories. [Sydney Morgan](https://blog.youtube/creator-and-artist-stories/how-sydney-morgan-creates-the-smoothest-makeup-transformations/)
+  demonstrates a verbal loop. Test these ideas against the film's goal.
+
+- **What Reels ranks.** Instagram's head named watch time, likes per reach
+  and sends per reach as the signals that weigh most (January 2025, as
+  reported by Social Media Today). The weights are not published.
+- **The dopamine claim.** Films that teach this loop say dopamine rises on
+  expecting a reward. The finding behind it (Schultz, reviewed 2016) is
+  narrower: midbrain dopamine neurons signal the difference between the
+  reward received and the one predicted. It was not measured on people
+  watching short videos, and a script does not quote it as a fact about its
+  viewer.
+
+## Examples to study
+
+[Iván Pulgarino](https://www.instagram.com/reel/DhA41jOPg2c/) turns each
+answer into the cause of a new question in a medal story. Resolve the
+actual film's promises even where a teaching example leaves its story open.
+[Lace](https://www.instagram.com/reel/DgZIiVPR4U-/) puts a change of
+scene, missing information and personal stakes in sequence, starting where
+the creator's own graph falls, after three to four seconds. Treat these
+as editing options. Neither example establishes a universal drop time,
+causal effect or guaranteed reach.
+
+[@iamhoniakader](https://www.instagram.com/reel/DfzI2HWtCA7/) names the
+list structure above and draws it beside the speaker as it is said. Three
+answers suit that example.
+[Hilary Zuckerman](https://www.instagram.com/reel/DfWHPChtG_d/) develops one
+case from a familiar situation through its cost and turning point to a
+specific next step. Reuse one example across the beats so the viewer
+can see the difference. Treat illustrated scores as illustrations.
 
 ## Where it stops
 

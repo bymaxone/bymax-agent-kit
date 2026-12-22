@@ -19,7 +19,9 @@ that states the same figure backs it, whatever that claim measures, so the claim
 still read by a person. What only a person can judge, such as whether the hook is any
 good, it does not grade.
 
-Usage: video-script.py check <script.json> [--json]
+Usage: video-script.py check <script.json> [--retention] [--json]
+Use --retention for production. The retention map is defined in skills/script/references/retention.md.
+A supplied map is always checked, including when reading a draft.
 """
 import argparse
 import json
@@ -64,10 +66,12 @@ def either(slot):
     return slot[0] if len(slot) == 1 else f"{', '.join(slot[:-1])} or {slot[-1]}"
 
 
-def order_failures(kinds, form):
+def order_failures(kinds, form, clean_end=False):
     """The places of the order that no beat fills, or that are filled only before the place they must follow."""
     failures, at = [], 0
     for index, slot in enumerate(REQUIRED[form]):
+        if form == 'reel' and slot == ('call',) and clean_end and 'call' not in kinds:
+            continue
         later = [kinds.index(kind, at) for kind in slot if kind in kinds[at:]]
         if not any(kind in kinds for kind in slot):
             failures.append(f'no {either(slot)} beat: a {form} script needs one')
@@ -174,7 +178,60 @@ def idle_warnings(rows, held, form):
     return warnings
 
 
-def check(script):
+def value_failures(plan, beats, call):
+    """Check that each promised step delivers something before the call."""
+    steps = plan.get('value_beats')
+    if not isinstance(steps, list) or not steps or not all(type(i) is int and 1 <= i < call for i in steps):
+        return ['value_beats must name one or more beats before the first call']
+    if sorted(set(steps)) != steps or plan['payoff_beat'] not in steps:
+        return ['list distinct value_beats in order including the payoff']
+    errors = []
+    for i in steps:
+        if not any(line(beats[i - 1].get(key)).strip() for key in ('spoken', 'on_screen', 'action')):
+            errors.append(f'beat {i} needs a spoken or visible result')
+    if line(plan.get('sequence')).strip():
+        return errors
+    for start, end in zip(steps, steps[1:]):
+        opened = {q for b in beats[start - 1:end - 1] for q in (questions(b.get('opens')) or [])}
+        if opened.isdisjoint(questions(beats[end - 1].get('closes')) or []):
+            errors.append(f'link value beats {start} and {end} with a question or explain the sequence')
+    return errors
+
+
+def retention_failures(script, kinds):
+    """Require a viewer stake, a motivated change and a paid promise before the first call.
+
+    A sales letter repeats its call after the objections, each with a question of its own,
+    so the other questions have until the last call.
+    """
+    plan = script.get('retention')
+    if not isinstance(plan, dict):
+        return ['a production script needs a retention map']
+    errors = [f'retention needs {key}' for key in ('promise', 'anchor', 'change', 'basis', 'payoff')
+              if not line(plan.get(key)).strip()]
+    call = kinds.index('call') + 1 if 'call' in kinds else len(kinds) + 1
+    for key in ('change_beat', 'payoff_beat'):
+        number = plan.get(key)
+        if type(number) is not int or not 1 <= number < call:
+            errors.append(f'{key} must name a beat before the first call')
+    if errors:
+        return errors
+    beats = script['beats']
+    errors.extend(value_failures(plan, beats, call))
+    last = len(kinds) - kinds[::-1].index('call') if 'call' in kinds else call
+    if any(beat.get('opens') or beat.get('closes') for beat in beats[last - 1:]):
+        errors.append('resolve every question before the last call')
+    opening = questions(beats[0].get('opens')) or []
+    if opening:
+        answers = questions(beats[plan['payoff_beat'] - 1].get('closes')) or []
+        if opening[0] not in answers:
+            errors.append('the payoff beat must answer the first question')
+    elif not line(plan.get('direct')).strip():
+        errors.append('open a question in the hook or explain the direct opening')
+    return errors
+
+
+def check(script, require_retention=False):
     """The whole report: the timed beats, what fails and what a person should look at again."""
     form, rate = script.get('format'), script.get('rate')
     beats = script.get('beats', [])
@@ -190,11 +247,15 @@ def check(script):
                 if kind not in KINDS]
     if kinds[0] != 'hook':
         failures.append('the first beat is not the hook')
-    failures += order_failures(kinds, form)
+    plan = script.get('retention')
+    clean_end = isinstance(plan, dict) and bool(line(plan.get('ending')).strip())
+    failures += order_failures(kinds, form, clean_end)
     failures += claim_failures(script)
     failures += list_failures(beats)
     loop, held = loop_walk(beats)
     failures += loop
+    if require_retention or 'retention' in script:
+        failures += retention_failures(script, kinds)
     rows, total = timed(beats, rate)
     warnings = idle_warnings(rows, held, form) if any(beat.get('opens') for beat in beats) else []
     if kinds[0] == 'hook':
@@ -229,6 +290,7 @@ def main(argv=None):
     sub = parser.add_subparsers(dest='command', required=True)
     one = sub.add_parser('check')
     one.add_argument('script')
+    one.add_argument('--retention', action='store_true')
     one.add_argument('--json', action='store_true')
     opts = parser.parse_args(argv)
     try:
@@ -241,7 +303,7 @@ def main(argv=None):
             for key in ('beats', 'claims')):
         print(f'{opts.script} is not a script: an object with a list of beats and a list of claims', file=sys.stderr)
         return 2
-    found = check(script)
+    found = check(script, opts.retention)
     print(json.dumps(found, indent=1) if opts.json else '\n'.join(lines(found)))
     return 0 if found['ok'] else 1
 

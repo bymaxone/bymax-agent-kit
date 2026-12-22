@@ -155,6 +155,10 @@ another element.
 
 ## Render and deliver
 
+For each film apply `/bymax-video:script`, `references/retention.md` to the cut.
+Include the visual plan, recorded decisions and combined check in delivery
+even when invoked directly. Trace reused shots from the timeline.
+
 `references/delivery.md` holds the steps: render, join the mix without
 re-encoding, run the delivery check with a frame sheet, read the sheet, and
 write the file to `.claude/video/<slug>-<format>.mp4`. The cover the brief

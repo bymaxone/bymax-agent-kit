@@ -5,6 +5,16 @@ a goal. The director chooses the visual treatment. Keep catalogue names
 and setup details in the production notes. Use the user's language in
 the conversation.
 
+Use the change identified in `/bymax-video:script`, `references/retention.md`.
+Name the cue, the viewer's question and the new evidence it reveals. Choose
+a clean hold when the viewer needs to compare or read. A zoom must leave
+legible detail at delivery size. Record native crop and destination sizes.
+
+For social openings choose a device from `/bymax-video:script`,
+`references/hooks.md`. Try one focus at a time. Let the viewer read a
+changed value before the next animation. A progress graphic must count
+real steps. Use a graphic percentage only for measured data.
+
 ## Make the choice
 
 1. Read the actual footage, script or outline, brand, platform, length,

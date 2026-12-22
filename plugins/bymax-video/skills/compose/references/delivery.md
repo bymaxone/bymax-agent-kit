@@ -25,11 +25,41 @@ join stops at the shorter of the two.
 
 ## 3. Measure
 
-```text
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-check.py" .claude/video/<slug>-<format>.mp4 --sheet <film>/material/final-sheet.jpg --closeups <film>/material/final-closeups --min-duration <seconds> --max-duration <seconds>
+For every finished film, even a direct edit or lesson, prepare a visual plan
+using `/bymax-video:generate`, `references/picture-audit.md`, “Numbered review”.
+Include a `story` object beside `shots`. Use an empty shots list only when no
+mascot or enlarged footage needs inspection. Use actual frame numbers from
+the export. The commands below share the same plan and evidence folder.
+
+```json
+{"story":{"promise":"Which lap changed?","anchor":"See progress on the same route",
+ "change":"At the likely exit, show the two clocks together","change_frame":95,
+ "payoff":"The second lap took less time","payoff_frame":151,"value_frames":[95,151],"call_frame":196},
+ "shots":[]}
 ```
 
-It exits 0 only when every row passes: frame size, frame rate, codec, an
+Map each promised result to `value_frames` in order, including the payoff.
+A single result defaults to the payoff. When cues coincide, review them
+together. Check all opening alternatives muted at phone size. If the cut
+loops, play the ending into the opening twice with sound and once muted.
+Omit `call_frame` only for a film without a call. For a single direct answer,
+the change and payoff may coincide. Use the first meaningful action or a
+deliberate hold and explain its purpose. For a lesson, the promise is the task
+and the payoff is the working result. Check the real cue with its neighbours.
+
+```text
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-check.py" .claude/video/<slug>-<format>.mp4 --visual-plan <film>/material/plan.json --evidence <film>/material/<revision> --prepare-visual
+```
+
+Read the evidence and record decisions as described in the numbered review
+and section 4 below. Then run the combined check.
+
+```text
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-check.py" .claude/video/<slug>-<format>.mp4 --visual-plan <film>/material/plan.json --evidence <film>/material/<revision> --json --sheet <film>/material/final-sheet.jpg --closeups <film>/material/final-closeups --min-duration <seconds> --max-duration <seconds>
+```
+
+Require `visual.status` equal to `reviewed` and every technical row passing.
+A preparation run or a technical check alone cannot release a film. Check frame size, frame rate, codec, an
 audio stream, the duration range of the brief, loudness within one unit of
 the target, true peak under the ceiling, a first frame that is not black, and
 `frame use`: no third of the frame is a flat backdrop in most of the film.
@@ -41,7 +71,15 @@ on a failed row, and a row is never loosened to make it pass.
 
 ## 4. Look
 
-Read the frame sheet, then every close-up: each is half the frame at full
+Review the first frame, the first seconds with and without speech, the
+change and the payoff against `/bymax-video:script`, `references/retention.md`.
+For a social cut, verify the first image and spoken line lead to the same
+benefit, a recognisable situation has a consequence, and the change leads
+to a usable takeaway or a satisfying reveal. Report one metric to test.
+Record the observed cues in the story reviews. Confirm every promised item
+is visible or explained before the call, and any remaining uncertainty is
+honest. Revisit the full passage around each cue. Also read the frame sheet,
+then every close-up: each is half the frame at full
 size beside the same half one frame later, taken every three seconds
 (`--closeup-every` for a denser pass over a scene that moves fast). The sheet
 is too small to show an outline or a hand, and one frame cannot show a
