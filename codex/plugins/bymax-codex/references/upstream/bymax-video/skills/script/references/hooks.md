@@ -14,6 +14,10 @@ twice, because many people watch muted and some listen without looking:
 or an ad (10 s in a sales letter) and one that shows over six words. Those
 are prompts to look again, not rules a good hook cannot break.
 
+Compare candidates through the first answer. A surprising opener that
+misstates the body loses to the one that makes the proof worth seeing.
+Follow `retention.md` for the change after the opening and the payoff.
+
 ## Kinds
 
 Name the kind of every hook you propose, so the user chooses between
@@ -38,6 +42,29 @@ vendor's review of creator ads that performed (Billo, read December 2026),
 an unscripted moment, a call-out and humour made up more than half of the
 top group, and openers built from a template rarely reached it. Treat that
 as one dataset from one company.
+
+## Visual openings for social feeds
+
+Pair each candidate with a concrete first image. Use a different visual
+idea for each, then isolate one variable for a controlled comparison.
+Name the action, first readable line, first spoken line, missing detail,
+proof shot and failure risk. Work on a phone-sized frame with sound off
+before adding effects. Keep the face, object or relevant text clear of
+player controls. Let voice, sound and image support the same question.
+
+| Aim | Opening device | Example | Reject when |
+| --- | --- | --- | --- |
+| Recognise the situation | Begin mid-task: picking up a prop, getting ready while talking, setting the phone down to film | The barista turns a leaking cup | Motion is unrelated |
+| Meet the speaker in motion | Walk toward the camera, sit down in front of it, or enter the frame suddenly | The coach sits down with the broken shoe in hand | The first line waits for the move to end |
+| See a difference | Matched split, before and after, one aligned detail | The same room with two lighting setups | Framing creates the claimed difference |
+| Understand a process | Reveal a notebook page, whiteboard, improvised board or one layer of an on-screen diagram | Draw the missing connection on a wiring plan | Reading fights the explanation |
+| Anticipate progress | Fill a short checklist as each item appears | Each ingredient gets one visible job | The list hides the demonstration |
+| Inspect a clue | One cutout, insert or detail over a presenter | Place the invoice line beside the speaker | The overlay conceals context or private data |
+| Feel a reversal | Cut on action, switch location or change the expected sound | A loud rehearsal cuts to the silent export | Surprise has no connection to the result |
+
+These are adaptations of [Yara Floriano's twenty visual hooks](https://www.instagram.com/reel/DfqNDAciPjN/)
+and editing choices to test. Use original assets. In a quote or interview
+excerpt keep the qualifying words, even if a shorter hook feels punchier.
 
 ## The triple hook
 
@@ -95,8 +122,8 @@ and test it against a direct opening with the same body and call.
 ## Paying it off
 
 - The beat after the hook proves the film is about what the hook said.
-- The hook leaves one question open, and the body carries it
-  (`retention.md`).
+- The body answers the opening question. For a direct result show why
+  it helps or how to reproduce it (`retention.md`).
 - A promise made in the hook is kept before the call to action. A film that
   opens on "three mistakes" shows three.
 - The last line may return to the hook's image or one of its words: a film

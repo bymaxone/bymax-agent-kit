@@ -54,6 +54,13 @@ Tell the user, as a short checklist written for their setup:
 
 ## Plan
 
+For each finished lesson apply the teaching guidance in `/bymax-video:script`,
+`references/retention.md`. Identify the task, a useful change of view and the
+working result. Preserve the lesson's substance. Before handover include the
+visual review from `/bymax-video:compose`, `references/delivery.md`. When
+the renderer already checks technical delivery, verify the plan separately
+with `--visual-only` and include `story` in the plan.
+
 1. Probe the recording and make a frame sheet (`/bymax-video:video`,
    `references/intake.md`), with one frame every 5 to 10 s: the sheet is how
    you see what the screen did. Note the size, the rate and whether it is

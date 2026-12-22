@@ -172,6 +172,10 @@ Use only tab ids that `open` returned in this run, and close every one.
    each, typical length, the order of beats, how soon the first change
    comes, cuts per minute, formats, effects by catalogue name, caption
    style, calls to action. A pattern seen once is an example.
+   Separate the visual device from the spoken promise. Mark the first useful
+   result, any bridge, resolution and optional replay join. Public views
+   cannot identify an exit point or prove which choice earned attention.
+   For owner analytics use `/bymax-video:script`, `references/retention.md`.
 9. **Report** to `<research>/report.md` and in the reply, in the user's
    language:
    - the first line: scanned, on subject, measured, read in depth, accounts,

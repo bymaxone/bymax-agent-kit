@@ -75,7 +75,9 @@ is not this skill: that is `/bymax-video:condense`.
    a clip whose point lands after its end (extend it by a sentence when the
    length allows); a clip that only sets up a later one; a clip that says
    something the speaker corrected later in the recording. A run the script
-   did not rank that reads better is added, with why.
+   did not rank that reads better is added, with why. For each selection
+   use `/bymax-video:script`, `references/retention.md` to identify the
+   viewer benefit, first change and complete answer inside the cut.
 6. Write `<film>/clips/shortlist.md`: one row per clip with its number, the
    times, the length, the first sentence as said, a title of a few words,
    the hook kind, the measured reasons, and your reason in a sentence. Order

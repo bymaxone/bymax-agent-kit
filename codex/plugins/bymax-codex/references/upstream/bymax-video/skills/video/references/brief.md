@@ -23,7 +23,7 @@ downstream builds what the brief says and nothing else.
 4. **Script.** Every word that will be spoken or shown, beat by beat, with
    start and end times. For a script cut from a recording, the kept sentences
    with their source times and what is cut. A script written for the film
-   passed `video-script.py check` (`/bymax-video:script`): say so, with the
+   passed `video-script.py check --retention` (`/bymax-video:script`): say so, with the
    spoken seconds it printed. Under it, **the claims**: one row per figure,
    result, price, guarantee and quoted person, with its source and, for a
    person, the permission. For an ad: who speaks, whether they used the
@@ -35,6 +35,11 @@ downstream builds what the brief says and nothing else.
    | --- | --- | --- | --- | --- |
    | Hook | 0.0–4.3 | presenter full screen, headline "…" | `kinetic-title`, `punch-in` | local |
 
+   For every film, map the initial promise, the viewer's reason to care,
+   each useful result, the first likely exit and the change there, the answer and any call
+   to their actual rows. Identify the source of any retention data. Mark a
+   predicted exit as a hypothesis. For each repeated asset list all uses,
+   including split screens, the end card, transitions and loop returns.
    Under the table, one line for what stays through the film: the brand
    mark and the progress bar, on or off, as the brand kit says. A row whose
    screen lists items (days, steps) names how many, and the script speaks

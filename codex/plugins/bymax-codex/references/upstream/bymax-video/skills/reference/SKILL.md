@@ -88,7 +88,12 @@ else's.
    Label any prediction about the viewer as your reading.
 3. **Structure.** The beats with their times and share of the film: hook,
    problem, turn, proof or demonstration, payoff, call to action. Say in one
-   line what each beat does for the viewer.
+   line what each beat does for the viewer. Separate what the creator
+   recommends from what the edit demonstrates. Time the change after the
+   opener, the missing detail, viewer consequence, each answer and any
+   new question. Mark unresolved promises. Use the blueprint to carry
+   those choices into `/bymax-video:script`, `references/retention.md`.
+   Only a supplied audience curve can locate an observed drop.
 4. **What is said.** For a third party's video: an outline in your own
    words, beat by beat, with at most one short quoted line where the exact
    wording is the point. For the user's own film: the full transcript.

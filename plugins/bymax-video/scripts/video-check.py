@@ -13,6 +13,9 @@ Usage: video-check.py <video> [--width 1080] [--height 1920] [--fps 30]
                       [--min-duration S] [--max-duration S]
                       [--sheet <sheet.jpg>] [--every 2.0] [--json] [--audio-only]
                       [--closeups <folder>] [--closeup-every 3.0] [--allow-empty]
+                      [--visual-plan PLAN --evidence DIR [--prepare-visual] [--visual-only]]
+Visual review uses the plan and decision format in generate/references/picture-audit.md.
+Preparation writes a pending review only. Visual-only checks a source clip without delivery targets.
 `--closeups` writes the upper and the lower half of the frame at full size, each beside
 the same half one frame later, every `--closeup-every` seconds: what the sheet is too
 small to show (an outline, a hand, small text) and what flickers between two frames.
@@ -26,6 +29,7 @@ import json
 import math
 import pathlib
 import re
+import runpy
 import subprocess
 import sys
 
@@ -212,8 +216,8 @@ def write_closeups(video, folder, facts, every, runner):
     return written, missing
 
 
-def main(argv=None, runner=subprocess.run):
-    """Measure, print the verdicts, write the sheet and the close-ups when asked."""
+def arguments(argv):
+    """Keep standalone visual preparation separate from delivery measurement."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('video')
     parser.add_argument('--width', type=int, default=1080)
@@ -231,7 +235,35 @@ def main(argv=None, runner=subprocess.run):
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--audio-only', action='store_true')
     parser.add_argument('--allow-empty', action='store_true')
+    parser.add_argument('--visual-plan')
+    parser.add_argument('--evidence')
+    parser.add_argument('--prepare-visual', action='store_true')
+    parser.add_argument('--visual-only', action='store_true')
     want = parser.parse_args(argv)
+    if want.visual_plan or want.evidence or want.prepare_visual or want.visual_only:
+        if not want.visual_plan or not want.evidence or want.audio_only:
+            parser.error('visual review needs both --visual-plan and --evidence on a video')
+        if (want.prepare_visual or want.visual_only) and (want.sheet or want.closeups):
+            parser.error('request the sheet and close-ups in the delivery pass')
+    return want
+
+
+def visual_result(want):
+    """A missing or stale review must block delivery even when all measurements pass."""
+    helper = pathlib.Path(__file__).resolve().with_name('video-audit.py')
+    try:
+        return runpy.run_path(str(helper))['audit'](want)
+    except (ValueError, OSError, subprocess.CalledProcessError, KeyError, TypeError) as error:
+        return {'status': 'invalid', 'error': str(error)}
+
+
+def main(argv=None, runner=subprocess.run):
+    """Print independent visual and technical results. Preparation grants no verdict."""
+    want = arguments(argv)
+    visual = visual_result(want) if want.visual_plan else {'status': 'not requested'}
+    if want.prepare_visual or want.visual_only:
+        print(json.dumps({'visual': visual}, indent=2))
+        return 0 if visual['status'] == ('pending' if want.prepare_visual else 'reviewed') else 1
     facts = measure(want.video, runner)
     if facts is None or not (facts['has_picture'] or want.audio_only):
         print(f'{want.video}: no video stream could be read', file=sys.stderr)
@@ -251,13 +283,16 @@ def main(argv=None, runner=subprocess.run):
         rows.append({'check': 'pictures to read', 'ok': False,
                      'detail': f'{len(unwritten)} could not be written: ' + ', '.join(unwritten)})
     if want.json:
-        print(json.dumps({'facts': facts, 'checks': rows, 'closeups': closeups, 'unwritten': unwritten}, indent=2))
+        print(json.dumps({'facts': facts, 'checks': rows, 'visual': visual, 'closeups': closeups, 'unwritten': unwritten}, indent=2))
     else:
+        if want.visual_plan:
+            print('VISUAL', visual['status'], visual.get('error', visual.get('path')))
         for row in rows:
             print(f"{'PASS' if row['ok'] else 'FAIL'}  {row['check']}: {row['detail']}")
         if closeups:
             print(f'LOOK  {len(closeups)} close-up(s) in {want.closeups}: every one is read before delivery')
-    return 0 if all(row['ok'] for row in rows) else 1
+    ready = not want.visual_plan or visual['status'] == 'reviewed'
+    return 0 if ready and all(row['ok'] for row in rows) else 1
 
 
 if __name__ == '__main__':

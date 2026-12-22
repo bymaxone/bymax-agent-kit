@@ -477,6 +477,13 @@ above.
 
 ## Taste
 
+For each finished lesson apply the teaching guidance in `/bymax-video:script`,
+`references/retention.md`. Identify the task, a useful change of view and the
+working result. Preserve the lesson's substance. Before handover include the
+visual review from `/bymax-video:compose`, `references/delivery.md`. When
+the renderer already checks technical delivery, verify the plan separately
+with `--visual-only` and include `story` in the plan.
+
 - The measure is not how much was cut but whether a student who watched only
   the condensed video could do what the class taught.
 - Prefer the telling the teacher reached last: the first attempt at an idea

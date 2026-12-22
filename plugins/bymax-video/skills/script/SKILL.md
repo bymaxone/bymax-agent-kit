@@ -37,7 +37,7 @@ checked.
 4. **Urgency and scarcity are real or absent.** A deadline, a limited
    number, a price that ends: only when the user states it is true and until
    when.
-5. **The check runs before the brief.** `video-script.py check` must pass,
+5. **The check runs before the brief.** `video-script.py check --retention` must pass,
    and its `LOOK` lines are answered in a sentence each.
 
 ## What you need before writing
@@ -68,8 +68,10 @@ asked). The format decides the list:
    film will run as a paid ad, keep the others as variants.
 3. **Lay the loop** before the body (`references/retention.md`): what is
    at stake for the viewer, the question the hook leaves open, the turn
-   that answers it, and the question opened before that answer lands.
-   Write them as one line each and show them with the hooks. A subject
+   that answers it, and any question that answer naturally raises.
+   Write them as one line each and show them with the hooks. Record
+   `retention` with the promise, anchor, basis, change, value beats and payoff from
+   that reference, including for direct openings. A subject
    with no true stakes or no surprise gets a shorter film, not an invented
    one.
 4. **Write the body once**, beat by beat, in the order the format's
@@ -89,7 +91,7 @@ asked). The format decides the list:
 6. **Save and check.**
 
    ```text
-   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-script.py" check <film>/script.json
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-script.py" check <film>/script.json --retention
    ```
 
    The file's shape is in the command's header. `rate` is the words a
@@ -109,12 +111,11 @@ asked). The format decides the list:
 
 ## Variants for testing
 
-One body, several hooks: the hook is what decides whether the rest is seen,
-so it is the first thing to vary, with everything else held still. Two hooks
-that open on the same shot at the same pace are one ad to a platform's
-delivery, so variants differ in kind, not in a word. A second body is
-written only after a hook has won. `references/ugc.md` has the measures a
-test is read by.
+For short social video, compare three opening ideas over the same body.
+Choose one for production. Make other renders only within the agreed scope.
+With existing data, vary the part that needs testing. A strong start and
+a later exit suggest a test of the middle. Change one thing and compare
+like audiences and observation windows (`references/retention.md`).
 
 ## Reference routing
 

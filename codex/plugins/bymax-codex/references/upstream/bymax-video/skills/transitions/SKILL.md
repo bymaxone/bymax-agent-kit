@@ -86,6 +86,15 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-transitions.py" shake <shot.mp4> --
 A crop that moves and settles in `--settle` seconds, then scaled back to the
 frame. Use it on a hit, a drop or a reveal, once or twice a film.
 
+## Optional return to the opening
+
+For a short social cut, compare a clean stop and a return on the same
+motion, prop, composition, sound or phrase. Keep the answer and reading
+time intact. Watch two cycles at normal speed, then muted. Step through
+the join for a doubled pose, wrong character side, flash, clipped syllable
+or a caption that appears to change the meaning. Listen for clicks and
+beat drift. Keep a plain ending if a second pass is needed to understand.
+
 ## Report
 
 Each transition: the two shots, the kind, the length and its reason; the J

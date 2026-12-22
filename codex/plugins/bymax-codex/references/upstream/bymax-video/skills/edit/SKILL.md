@@ -96,6 +96,11 @@ person did not make.
 
 ## Hand over
 
+Map the kept words and pictures to the viewer benefit, change and answer in
+`/bymax-video:script`, `references/retention.md`. Use the source's actual
+words. Preserve context and record the tightest crop of each punch-in for
+the visual review, including when handing over only a cut.
+
 The cut footage, its new `words.json` and the list of what was removed go to
 `/bymax-video:compose`, which adds the captions, the cards and the end card
 and runs the delivery check. When the user wants only the cut, run the mix

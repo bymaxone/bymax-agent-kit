@@ -42,7 +42,12 @@ prompt is part of the gate, not an obstacle to remove.
    (`references/picture-audit.md`): a clip by its frame sheet and its
    full-size close-ups of neighbouring frames, an image by magnified crops of
    its hands, feet, face and text, a cut-out by its own audit, speech by its
-   word timing. A small sheet alone hides what a viewer sees at full size. A
+   word timing. For animated mascots with any background, first specify
+   which side faces the camera, the accessory side and orientation, the
+   expected occlusions and each distinct gesture against the approved pose.
+   Use the numbered review in `references/picture-audit.md` before using
+   the take. Check a local repair before recommending another paid take.
+   A small sheet alone hides what a viewer sees at full size. A
    result that misses the brief or shows a defect is described to the user
    with the crop that shows it and a recommendation; a second generation is a
    second spend and is asked when it would pass the estimate.

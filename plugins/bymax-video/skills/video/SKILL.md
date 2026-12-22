@@ -51,7 +51,15 @@ is spent and nothing is dropped without the user knowing.
    the delivery check, every picture made for it was audited at full size
    before it went in (hands, feet, outlines, faces, text, flicker:
    `/bymax-video:generate`, `references/picture-audit.md`), and the film's
-   own close-ups were read. The report says what was measured, what a machine
+   own close-ups were read. For every finished film, including a direct edit,
+   follow the retention review in `/bymax-video:script`, `references/retention.md`,
+   and the visual check in `/bymax-video:compose`, `references/delivery.md`.
+   Include every use of an animated mascot in the frame plan.
+   For Reels, Shorts and other social cuts, compare distinct visual openings
+   using `references/hooks.md` in the script skill. Identify the viewer's
+   moment, consequence, useful change and takeaway, or the setup and payoff
+   of an entertainment piece. Decide whether to loop. Preserve fixed speech.
+   Report the chosen opening, first proof time and one metric to test. The report says what was measured, what a machine
    cannot judge and what you did not verify. You do not hear audio: loudness is a number
    you measured, how it sounds is the user's to confirm.
 
@@ -204,7 +212,9 @@ Announce each stage in one line as you enter it.
    need that appears during production and was not in the brief goes back to
    stage 4 first.
 7. **Delivery.** The file the compose or edit skill delivered must have passed
-   the delivery check. Send it, then report: where the file is, its measured
+   both the technical check and the visual review for this export. Check the
+   promise, change, benefit and answer against the approved brief. A pending
+   review stops handover. Report the paths to the film and its review, its measured
    numbers (size, rate, length, loudness, true peak), the layout warnings the
    engine left and why each was accepted, what the ledger says was spent, and
    what you could not verify, starting with how the audio sounds. When the
