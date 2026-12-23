@@ -49,7 +49,7 @@ senior engineer** — and it ships for both of the agents people actually run in
 <tr>
 <td valign="top">
 
-**10 plugins** on a public marketplace — 21 slash commands, 27 skills, 10 sub-agents, 4 hooks,
+**10 plugins** on a public marketplace — 21 slash commands, 31 skills, 10 sub-agents, 4 hooks,
 26 templates.
 
 ```bash
@@ -81,7 +81,7 @@ Instead of ad-hoc prompts, you get:
 - A **phased planning workflow** (spec → roadmap → phase-tasks → task) with explicit user-approval gates and JIRA-style dashboards.
 - A **bounded dual review** — one Claude pass and one Codex pass over the *same pinned scope*, findings verified before any edit, a **budgeted** number of correction candidates, and a **Git pre-push receipt** for the exact SHA you ship. See [Bounded dual review](#-bounded-dual-review).
 - A **loop-engineering autopilot** (`/bymax-workflow:autopilot`) that executes an approved roadmap **autonomously, end to end** — one merge-gated PR per phase, isolated worktree sub-agents, background CI/review watching, and dashboards kept in sync. See [Loop Engineering](#-loop-engineering-the-autopilot).
-- **Strict quality gates** — `/bymax-quality:tdd` (red-green-refactor), `/bymax-workflow:verify` (5 gates), and a `secret-scanner` hook that **blocks** writes containing credentials.
+- **Strict quality gates** — `/bymax-quality:tdd` (red-green-refactor), `/bymax-workflow:verify` (5 gates), and a `secret-scanner` hook that **blocks** writes containing credentials (it needs `jq`).
 - **Ten specialist sub-agents** — architect, code-reviewer, security-reviewer, typescript-reviewer, rust-reviewer, database-reviewer, planner, plus the QA trio (recon, hunter, verifier).
 - **A whole-system QA + security audit** (`/bymax-qa:audit`) that runs as the Security QA engineer of your agent team. Point it at a **Jira ticket** (acceptance criteria verified PASS/FAIL with evidence), a **branch or PR** (the hunt scoped to the change), or the **whole system**: a stack + threat map, read-only per-domain finders, live probes against allow-listed hosts only, and a finding admitted **only after an independent verifier reproduces it** — then handed to the owning agent, filed as a GitHub issue, or commented back on the ticket, and re-tested until it holds.
 - **Cloudflare's security-audit skill, included unchanged** (`/bymax-qa:security-audit`, `bymax-security-audit` in Codex) — the source-first vulnerability audit [published by Cloudflare](https://github.com/cloudflare/security-audit-skill) under the MIT license, shipped byte for byte with its license and pinned to an upstream commit. It answers security questions in guidance mode, and on an explicit audit request runs six phases: reconnaissance with a coverage ledger, coverage-led hunting, a fresh verifier for every candidate, validated `findings.json`, independent record verification, and a report written outside the target.
@@ -89,7 +89,7 @@ Instead of ad-hoc prompts, you get:
 - **Persona-based usability QA** (`/bymax-qa:personas`, `bymax-personas` in Codex) — it asks first (how many personas, iPhone Simulator, Android emulator or browser, how to reach a web app, markets, days), each question with suggested answers, then researches who would use the app from trusted studies, platform guidelines and the App Store reviews of competing apps, and writes evidence-labelled personas with devices, accessibility settings and a failure script. After you approve them, each persona uses the app through its screens only, from a clean install, day by day on a pinned clock, and every bug, tiring flow, design error, accessibility failure and confusing sentence it meets is recorded with a screenshot, handed to the owner and re-tested. It never edits the app.
 - **A portfolio layer above the PM** (`/bymax-pm:portfolio`, `bymax-portfolio` in Codex) — it keeps one product in focus under a WIP limit, says in one line whether a task is in focus (never blocking it), records each session's work, and writes a weekly review that counts only a verified release as shipped, with the npm or REST read that proves it. Merged PRs are reported as progress, every repository it could not read is named, and the review runs unattended without asking or changing the focus.
 - **A weekly standup written from evidence** (`/bymax-report:standup`) — what was asked (what you typed into Claude Code or Codex sessions on that repository) as a PROGRESS list, the undelivered ones marked in progress, and what shipped (`gh` PRs and `git` commits) as UPDATES grouped by the product area the team reads. No hash, PR number or file name reaches the report, and no Markdown either: plain text for the document you paste it into. The evidence is printed under it, and no file is left on disk.
-- **Short videos as a guided procedure** (`/bymax-video:video`, `bymax-video` in Codex) — one entry point that reads the material you sent, checks which tools the session can reach, interviews you about whatever you left open (each question with suggested answers), asks permission before any paid or external tool with its estimate, and writes a brief of the whole film for approval before anything is rendered or spent. The default film is a 9:16 reel with the presenter beside the app in a phone frame, glass cards, word-by-word captions and an end card, laid out inside the area the platforms leave clear; a catalogue of effects says what each one needs, and none is dropped silently. `/bymax-video:reference` turns a video you send as a model into a blueprint, and `/bymax-video:trends` researches what performs on a subject on TikTok and Instagram with a measured, ranked sample. `/bymax-video:clips` finds the short clips a long recording holds, `/bymax-video:lesson` edits a screen-recorded lesson with chapters, zooms and checked subtitles, and `music`, `sound`, `transitions`, `color` and `look` fit a track to the beat, place sound effects, build J and L cuts and speed ramps, grade and steady the picture, and change a background or an outfit by the cheapest route that passes its audit.
+- **Short videos as a guided procedure** (`/bymax-video:video`, `bymax-video` in Codex) — one entry point that reads the material you sent, checks which tools the session can reach, interviews you about whatever you left open (each question with suggested answers), asks permission before any paid or external tool with its estimate, and writes a brief of the whole film for approval before anything is rendered or spent. The default film is a 9:16 reel with the presenter beside the app in a phone frame, glass cards, word-by-word captions and an end card, laid out inside the area the platforms leave clear; a catalogue of effects says what each one needs, and none is dropped silently. `/bymax-video:reference` turns a video you send as a model into a blueprint, and `/bymax-video:trends` researches what performs on a subject on TikTok and Instagram with a measured, ranked sample. `/bymax-video:clips` finds the short clips a long recording holds, `/bymax-video:condense` turns a long class into the shortest videos that still teach every point, `/bymax-video:lesson` edits a screen-recorded lesson with chapters, zooms and checked subtitles, `/bymax-video:course` plans a course and renders its lessons, and `music`, `sound`, `transitions`, `color` and `look` fit a track to the beat, place sound effects, build J and L cuts and speed ramps, grade and steady the picture, and change a background or an outfit by the cheapest route that passes its audit.
 - **TypeScript _and_ Rust** — the quality + workflow skills are language-detecting: TypeScript rules for `package.json` projects, and a parallel **Rust track** (clippy/rustfmt with `-D warnings`, typed `thiserror` errors, `#![forbid(unsafe_code)]`, rustdoc, `cargo test` + `cargo llvm-cov`, `cargo deny`/`audit`/`vet`) for `Cargo.toml` projects.
 - **Project bootstrap** with strict TypeScript, ESLint flat-config (security plugin + import-order + suppression bans), Prettier, format-on-save VS Code, Husky + commitlint + lint-staged — for **Next.js, Expo / React Native, Vite + React, and Node backends (Express / Fastify / Hono / NestJS / plain Node)** stacks.
 - **Mobile sims** — `/bymax-mobile:sim-ios` and `/bymax-mobile:sim-android` boot the iOS Simulator and Android Emulator on Expo / React Native projects in one command.
@@ -191,7 +191,7 @@ says, summarised.
 | Planning chain — spec, roadmap, phase-tasks, plan, brainstorm | ✅ | ✅ | Same templates, bundled into the Codex package |
 | Standards, TDD, tester, verify, checkpoint | ✅ | ✅ | Both detect the target's own stack and gates |
 | Code review | ✅ | ✅ | Claude runs the bounded campaign; Codex has a **native** review procedure of its own |
-| Dual-review push certification | ✅ | ⚠️ | Needs **both** CLIs plus the shared runtime (`scripts/install-review-flow.py`) either way — a single model never certifies itself. A Codex-led session reaches the Claude pass through a constrained CLI adapter; the Codex installer alone installs neither the runtime nor any hook |
+| Dual-review push certification | ✅ | ⚠️ | Needs the shared runtime (`scripts/install-review-flow.py`) and two independent reviews: Claude and Codex. Where the runtime itself finds Codex absent or out of quota, or Claude out of quota, a second fresh-context pass of the other stands in and the result says so; one pass never certifies itself. A Codex-led session reaches the Claude pass through a constrained CLI adapter; the Codex installer alone installs neither the runtime nor any hook |
 | Bootstrap / upgrade-standards | ✅ | ✅ | Same templates |
 | Push + PR babysitting | ✅ | ✅ | `gh` authenticated; the babysitter never merges |
 | PM, autopilot | ✅ | ⚠️ | Adapts to the host's worker coordination and durable continuation; no promise without a real scheduling response |
@@ -218,27 +218,32 @@ The toolkit's flagship gate, and the clearest reason the kit is no longer Claude
 
 | Property | What it means |
 |---|---|
-| **Two models, one scope** | One Claude pass and one Codex pass over the *same* pinned context, base and HEAD. A shared model family is never presented as independent corroboration. |
+| **Two models, one scope** | One Claude pass and one Codex pass over the *same* pinned context, base and HEAD. When the runtime confirms that one of them cannot run (no Codex on the machine, or an account out of quota), a second independent pass of the other takes its place and is disclosed: a shared model family is never presented as independent corroboration. |
 | **Immutable candidate** | The commit under review is frozen before the reviewers run. A stale or dirty report is rejected, not reconciled. |
 | **Findings are candidates** | Every suggestion — grep hit or reviewer claim — is confirmed against the code and a reproduction before an edit. Justified rejections are recorded with their counterevidence. |
 | **Corrections carry evidence** | A correction round requires the author's own `--probe` attempts to defeat the fix, lists every test file the delta touched (a flipped expectation is a finding), and reviews only the delta plus impacted behaviour. |
 | **A budget, not a loop** | Standalone review permits three candidates; autonomous shipping permits six across pushes and completed campaigns. Nits never force a round. On exhaustion with real blockers it **stops with evidence**. |
 | **The round retrospective** | At each triage the runtime records which blocking findings sit in files the round's own correction changed. `review_flow.py lessons` prints them before the next correction — a fix that caused the next finding is visible, not rediscovered. |
-| **A receipt, not an assertion** | `finish` writes a receipt for the exact source SHA; a Git `pre-push` hook verifies it. Missing or failed reviewers mean **incomplete review**, never approval. |
+| **A receipt, not an assertion** | `finish` writes a receipt for the exact source SHA; a Git `pre-push` hook verifies it. A reviewer that failed, timed out or is signed out means **incomplete review**, never approval. |
 
 ```bash
 FLOW=~/.claude/bymax-review/review_flow.py     # installed by scripts/install-review-flow.py
 
+python3 "$FLOW" prose --base <merge-base-sha>   # a fresh reader corrects the prose you added; commit it
 python3 "$FLOW" start --autonomous --base <merge-base-sha> --context <ctx.json>
+python3 "$FLOW" check -- npm test               # every check the context declared, before any reviewer
 python3 "$FLOW" prompt                          # the one prompt BOTH reviewers get
 python3 "$FLOW" codex                           # read-only sandbox, approvals never, fresh thread
 python3 "$FLOW" record --reviewer claude --report <claude-report.json>
 python3 "$FLOW" triage --report <dispositions.json>   # every finding, accepted or rejected with evidence
-python3 "$FLOW" lessons                         # findings the previous round's own fix landed in
-python3 "$FLOW" check -- npm test               # every check the context declared
 python3 "$FLOW" finish                          # writes the receipt for this exact SHA
 git push -u origin HEAD:feature-name            # the pre-push hook reads it
 ```
+
+`prompt` and `codex` refuse until every declared check has passed. When a finding needs a
+correction, `lessons` comes before the fix and the round starts again from `prose`. The whole
+order, correction rounds included, is on one page:
+[`references/review-quickstart.md`](./plugins/bymax-quality/references/review-quickstart.md).
 
 Protocol, receipts, evidence format and **stated limitations**:
 [`references/review-protocol.md`](./plugins/bymax-quality/references/review-protocol.md).
@@ -255,9 +260,8 @@ Autonomous shipping, the shared budget and the blocked-push handoff:
 
 The plugins follow a **"require, don't embed"** philosophy: external CLIs and MCP servers are consulted at runtime, never bundled. Nothing below is needed to *install* the plugins — but each row unlocks a plugin or makes the skills measurably better. Install what matches your usage.
 
-Two rows are load-bearing rather than optional: **Python 3.10+** and **Git** are what the review
-runtime and its receipt hook are written in, and the **Codex CLI** is what makes a dual review
-dual. macOS or Linux for that runtime — its file locks use Python's `fcntl`; on Windows use WSL.
+Two tools are load-bearing rather than optional: **Python 3.10+** and **Git**, which the review
+runtime and its receipt hook run on. macOS or Linux for that runtime — its file locks use Python's `fcntl`; on Windows use WSL.
 
 > Rows below reference **"§0"** — the [simplicity ladder](./plugins/bymax-workflow/skills/standards/SKILL.md) that opens the `/bymax-workflow:standards` skill: a reuse-first decision ladder (YAGNI → reuse → stdlib → installed dep → minimum that works) the agent runs before writing any code. "§15" is the same skill's Rust track.
 
@@ -265,7 +269,8 @@ dual. macOS or Linux for that runtime — its file locks use Python's `fcntl`; o
 
 | Tool | Needed by | How to install |
 |---|---|---|
-| **Node.js ≥ 18** | plugin hooks (`secret-scanner`, `console-log-scan`, `check-agent-browser`), the two validators of `/bymax-qa:security-audit`, all `npx`-based tooling | `brew install node` (or `nvm`) — must be on the non-interactive shell's PATH |
+| **`jq`** | the hooks that read a tool call: `secret-scanner` (without `jq` it warns and lets the write through **unchecked**) and `qa-guard` (without `jq` it blocks while an audit is active) | `brew install jq` or `apt-get install jq`; recent macOS ships it. It must be on the non-interactive shell's PATH |
+| **Node.js ≥ 18** | the two validators of `/bymax-qa:security-audit`, all `npx`-based tooling; `bymax-video` needs a newer one, in its own row below | `brew install node` (or `nvm`) — must be on the non-interactive shell's PATH |
 | **`git` + `gh` CLI** (authenticated) | `bymax-report` — pull requests for `/bymax-report:standup` (without `gh` the report is built from commits and says so); `bymax-pr` — every GitHub operation in `/bymax-pr:babysit-pr` (PR checks, CI logs, thread resolution); `bymax-qa` — filing findings as issues or advisories and re-testing a claimed fix from a PR | `brew install gh && gh auth login` |
 | **Security scanners** — `semgrep`, `gitleaks`, `trufflehog`, `osv-scanner`, `trivy`, `nuclei`, `zap`, `sqlmap`, `jwt_tool` — **all optional** | `bymax-qa` — the deterministic layer of `/bymax-qa:audit` uses whichever are on PATH and records the rest as a coverage gap; none is bundled or required | install per tool as needed (e.g. `brew install semgrep gitleaks osv-scanner trivy`); run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/qa-tools.sh` inside an audit to see what is detected |
 | **`axe` + Lighthouse** — **optional** | `bymax-qa` frontend domain (accessibility + Core Web Vitals), driven through `bymax-web-verify` when a UI is present | `npm i -g @axe-core/cli lighthouse` |
@@ -275,7 +280,7 @@ dual. macOS or Linux for that runtime — its file locks use Python's `fcntl`; o
 | **whisper.cpp** (`whisper-cli`) + a `ggml` model — **optional** | `bymax-video` — the time of every spoken word, for captions and cuts; without it captions are timed by hand or left out, and you are asked | `brew install whisper-cpp`, then download a model and export `BYMAX_WHISPER_MODEL` |
 | **Node.js ≥ 22.19 + [HyperFrames](https://github.com/heygen-com/hyperframes)** (Apache-2.0) — **optional** | `bymax-video` — animated scenes, glass cards, captions and the layout check; installed per project, pinned, only after you agree | `/bymax-video:compose setup` (a pinned release under `.claude/video/engine/`; the first render downloads a headless browser of about 215 MB) |
 | **Codex CLI** (authenticated) — **recommended, not a gate** | `bymax-quality` — Review B, the independent second opinion `/bymax-quality:code-review` runs in *every* mode. Where the campaign's own probe finds no Codex to run (not installed, or an account with nothing left to spend) it waives it and a second fresh-context Claude pass reviews the candidate instead, so a push is never blocked for want of Codex. A Codex that is installed but **signed out** is never waived, and a run that fails for any other reason still reports **incomplete**, never approval | run `/bymax-quality:codex-setup` once (Homebrew cask or npm, then an interactive `codex login`, then a real review run to prove it) |
-| **OpenAI Codex plugin** — `codex@openai-codex`, **optional** | `bymax-quality` — Review C, the adversarial second opinion, only under `/bymax-quality:code-review --adversarial`; needs the row above as well, since the script gates on the CLI and its session before it looks for the plugin | `claude plugin marketplace add openai/codex-plugin-cc`, then `claude plugin install codex@openai-codex` — the plugin is `codex`, its marketplace `openai-codex`, the repo behind it `openai/codex-plugin-cc`; type both commands as written |
+| **OpenAI Codex plugin** — `codex@openai-codex`, **optional** | nothing in the review: `/bymax-quality:code-review` calls the Codex CLI directly. Only the separate adversarial run that `/bymax-quality:codex-setup` offers uses it, after you agree to its cost. If you install it, keep its Stop review gate disabled | `claude plugin marketplace add openai/codex-plugin-cc`, then `claude plugin install codex@openai-codex` |
 | **pnpm** | `/bymax-workflow:verify`, `/bymax-workflow:task`, `/bymax-quality:tdd` and the `tester` skill on pnpm repos | `corepack enable pnpm` |
 | **Xcode + Command Line Tools** | `bymax-mobile` `/sim-ios` (`xcrun simctl`) | App Store (Xcode) + `xcode-select --install` — macOS only |
 | **Android Studio SDK** (`adb` + `emulator` on PATH) | `bymax-mobile` `/sim-android` | [developer.android.com/studio](https://developer.android.com/studio), then add `platform-tools` and `emulator` to PATH |
@@ -372,7 +377,7 @@ Strict quality gates and specialist reviewers.
 
 | Item                    | Purpose                                                                                                                                    |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/code-review` | Bounded Claude + Codex review: shared context, pinned candidate, verified findings, correction deltas and explicit check evidence. Standalone review permits three candidates; autonomous delivery permits six across pushes. Nits do not force a loop; missing reviewers leave certification incomplete. |
+| `/code-review` | Bounded Claude + Codex review: shared context, pinned candidate, verified findings, correction deltas and explicit check evidence. Standalone review permits three candidates; autonomous delivery permits six across pushes. Nits do not force a loop; a reviewer that fails leaves certification incomplete, and one the runtime finds unavailable is replaced by a second independent pass. |
 | `/codex-setup`          | Installs + authenticates the Codex CLI that powers `code-review`'s independent second review (Homebrew cask or npm), then verifies it with a real review run. Optional — everything works without it. |
 | `/review-md`            | Generates a repo-root `REVIEW.md` and the `AGENTS.md` review block so the **cloud** reviewers (`@claude review`, `/code-review ultra`, and Codex on a PR) enforce the same Bymax rules the local gate blocks on. Run it once per repository — without it, both bots report wording preferences as blocking findings. |
 | `/tdd`                  | Strict red-green-refactor cycle (Jest/Vitest or Rust `#[test]`/`cargo test`). Forces failing test before implementation. 80%+ coverage minimum. |
@@ -386,7 +391,7 @@ Strict quality gates and specialist reviewers.
 | `planner`               | Complex feature and refactor planning.                                                                                                     |
 | `secret-scanner` hook   | **PreToolUse** — blocks Write/Edit/MultiEdit if AWS keys, GitHub PATs, OpenAI/Anthropic/Stripe tokens, JWTs, or private keys are detected. |
 | `console-log-scan` hook | **Stop** — warns on stray `console.log/warn/error/debug/info` in modified TS/JS files.                                                     |
-| `review_flow.py` runtime | The campaign state machine behind `/code-review`: `start` · `prompt` · `codex` · `claude` · `record` · `triage` · `lessons` · `range` · `check` · `finish` · `status`, plus the `review_prepush.py` receipt hook it installs. Deployed by `scripts/install-review-flow.py`. |
+| `review_flow.py` runtime | The campaign state machine behind `/code-review`: `prose` · `start` · `check` · `prompt` · `codex` · `claude` · `record` · `triage` · `lessons` · `matrix` · `finish` · `status` and the reads `range`, `outcomes` and `codex-check`, plus the `review_prepush.py` receipt hook it installs. Deployed by `scripts/install-review-flow.py`. |
 
 `/code-review` also flags **30+ Tailwind v4 canonical-class patterns** in projects on Tailwind 4 (skipped on v3 / NativeWind 4): CSS variable shorthand (`[var(--x)]` → `(--x)`), ARIA boolean variants (`aria-[invalid=true]:` → `aria-invalid:`), on-scale `rem` values (`[8rem]` → `32`), gradient renames (`bg-gradient-to-r` → `bg-linear-to-r`), scale shifts (`shadow` → `shadow-sm`, `rounded` → `rounded-sm`, etc.), individual renames (`outline-none` → `outline-hidden`, `flex-shrink-*` → `shrink-*`, etc.), opacity-modifier deprecation (`bg-opacity-50` → `bg-blue-500/50`), arbitrary z-index integers (`z-[200]` → `z-200`), on-scale filter px (`backdrop-blur-[12px]` → `backdrop-blur-md`), and negative zero (`-bottom-0` → `bottom-0`). Full reference in `/standards § 12`.
 
@@ -457,7 +462,7 @@ Turns one session into the PM/TPM above your other Claude Code sessions. You tal
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `/bymax-pm:pm`            | Operate as PM: decompose, delegate to named peer sessions, verify evidence, unblock, report. Modes: `status`, `standup`, `release-check`. |
 | `pm` skill + 8 references | Peer protocol, task contracts, lifecycle + gates, escalation, reporting, persistence, multi-repo coordination, worked example. |
-| `/bymax-pm:portfolio` | The layer above the PM: a WIP-limited focus across products, an out-of-focus nudge, a per-session `sync`, and a weekly `review` that counts only verified releases as shipped and names every repository it could not read. Modes: `init`, `status`, `check`, `sync`, `review`, `focus`. |
+| `/bymax-pm:portfolio` | The layer above the PM: a WIP-limited focus across products, an out-of-focus nudge, a per-session `sync`, and a weekly `review` that counts only verified releases as shipped and names every repository it could not read. Several lanes (machines, accounts, people or teams) can each hold their own focus. Modes: `init`, `status`, `lanes`, `check`, `sync`, `review`, `focus`. |
 | `portfolio` skill + 5 references | Workspace, review, focus rules, ship evidence, worked week. |
 
 Start workers with names (`claude --name nest-logger`) — the name is the address. Workers need nothing installed; the PM's messages carry their own reply instructions.
@@ -487,18 +492,19 @@ house style: the presenter's face beside the app in a phone frame, glass cards t
 captions with the spoken word lit, an end card. What must be read stays inside the area the platforms leave
 clear; the picture fills the frame over a backdrop of footage or artwork chosen in the interview. What a brand
 keeps from film to film (the mark at the top, the captions, the end card and its mascot) lives in the brand kit,
-and two checks refuse what a person would otherwise send back: a list on screen the voice skips, and a mascot
-under a card or a caption.
+and checks refuse what a person would otherwise send back: a list on screen the voice skips, a mascot
+under a card or a caption, a script whose opening promise is not answered before the call, and a
+frame-by-frame review of the mascot left undecided or made for another cut.
 
 | Skill | What it does |
 |---|---|
 | `/bymax-video:video [init \| status] [request]` | The director: intake, tool access, interview, permission, brief, then routes to the skills below and delivers a measured file. `init` writes the brand kit. |
-| `/bymax-video:compose` | HTML scenes on a timeline rendered by a pinned local engine ([HyperFrames](https://github.com/heygen-com/hyperframes), not bundled), the mix joined afterwards, the layout checks and the delivery check; holds the house-style starter. |
+| `/bymax-video:compose` | HTML scenes on a timeline rendered by a pinned local engine ([HyperFrames](https://github.com/heygen-com/hyperframes), not bundled), the mix joined afterwards, the layout checks and the delivery check, with a numbered frame-by-frame review of every mascot and enlarged shot; holds the house-style starter. |
 | `/bymax-video:edit` | Cuts a recording of someone talking from an approved cut list: word-boundary cuts, punch-ins, 9:16 reframe. Never modifies the source. |
 | `/bymax-video:voice` | Narration in the brand voice (paid, asked first), local word timings, and one mix with ducked music, normalised to −14 LUFS and measured. |
 | `/bymax-video:generate` | Paid generation behind a gate (Runway, ElevenLabs, Buzzy): images, clips, a mascot keyed off green, sounds, music, cut-outs; every call approved and recorded in a ledger. |
 | `/bymax-video:reference` | Breaks down a video sent as a model: hook, beats, speech with times, cuts and on-screen changes, animation points in the catalogue's names, pacing in numbers; then a blueprint for your product. Local and free; a reference shows a pattern and nothing of it is reused. |
-| `/bymax-video:script` | Writes and checks the script of a reel, a UGC-style ad or a video sales letter: several hooks of different kinds, the beats in the order the format needs, every claim with its source; a command times it and refuses a missing beat, an unsourced figure, a testimonial nobody gave or a list on screen the voice skips. |
+| `/bymax-video:script` | Writes and checks the script of a reel, a UGC-style ad or a video sales letter: several hooks of different kinds, the beats in the order the format needs, every claim with its source; a command times it and refuses a missing beat, an unsourced figure, a testimonial nobody gave, a list on screen the voice skips or a question the film opens and never answers. A retention map ties the promise to a benefit, a motivated change and an answer before the call. |
 | `/bymax-video:clips` | Finds the short clips a long recording holds: every run of whole sentences that fits the length, measured for its opening, pace and pauses, read for meaning, shortlisted with the reason for each, and cut only after you pick. Never joins two moments without your yes. |
 | `/bymax-video:condense` | Condenses a long teaching recording (a masterclass, a course module, a webinar) into the shortest videos that still teach every point, one per topic and together no longer than the length asked for: an outline first, whole sentences cut on the transcript, each cut inside a measured silence where there is one, the result checked against the plan, with chapters and subtitles. One recording or a folder as a resumable batch. |
 | `/bymax-video:setup` | Checks prerequisites for recording, animation or audio and guides installation with approval. |
@@ -523,7 +529,7 @@ The Security QA engineer of your agent team. Point `/bymax-qa:audit` at a **Jira
 | Item | Purpose |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `/bymax-qa:audit <target>`         | Target is a ticket key, a branch, a range, a PR, or nothing (whole system); a free-text instruction after it steers focus. Modes `init`, `retest QA-NNN`, `status`. Flags `--domains`, `--depth`, `--live`, `--no-handoff`, `--no-issues`. |
-| `audit` skill + 18 references | Target resolution + Jira access, acceptance criteria, the security domains (auth, authz/tenant, injection, cache, database, transport), observability, architecture, frontend, supply chain, plus verification, the finding contract, hand-off and report templates. |
+| `audit` skill + 19 references | Target resolution + Jira access, acceptance criteria, the security domains (auth, authz/tenant, injection, cache, database, transport), observability, architecture, frontend, supply chain, AI/LLM and agents, plus verification, the finding contract, hand-off and report templates. |
 | 3 sub-agents | `qa-recon` (map), `qa-hunter` (per-domain finder → candidates), `qa-verifier` (adversarial, opus). |
 | `/bymax-qa:personas` | Persona-based usability QA: an interview with suggested answers, deep research (trusted sources, competitor App Store reviews, forums), evidence-labelled personas, then weeks of simulated use on the iPhone Simulator, Android emulator or a browser, through the screens only. Modes `init`, `plan`, `run [P<n>]`, `retest QA-NNN`, `status`. Helpers: an App Store review collector, a day-flow generator and an in-order day runner for Maestro. |
 | `/bymax-qa:security-audit` | The [security-audit skill](https://github.com/cloudflare/security-audit-skill) by Cloudflare, Inc., included unchanged (MIT): guidance for security questions, or a six-phase source-first audit with a coverage ledger, fresh verifiers and validated `findings.json`. Needs Node.js. |
@@ -663,7 +669,7 @@ bymax-agent-kit/
 │   ├── bymax-pm/                       ← engineering PM for multi-agent development + the portfolio layer above it
 │   ├── bymax-qa/                       ← whole-system QA + security audit (3 agents, 19 refs) + persona usability QA (7 refs, 3 helpers) + Cloudflare's security-audit skill (unchanged, MIT) + 20 Anthropic-Cybersecurity-Skills playbooks (unchanged, Apache-2.0)
 │   ├── bymax-report/                   ← weekly standup report from git, gh and your sessions
-│   ├── bymax-video/                    ← short-video production: director, script, compose, edit, clips, condense, lesson, music, sound, look, transitions, color, voice, generate, effects, reference, trends (22 helpers, a starter)
+│   ├── bymax-video/                    ← short-video production: director, setup, doctor, script, compose, edit, clips, condense, lesson, course, music, sound, look, transitions, color, voice, generate, effects, reference, trends (measuring helpers, a starter)
 │   └── bymax-all/                      ← reference index (no auto-install in Claude Code)
 │
 ├── codex/                              ← the CODEX marketplace root — register THIS, not the repo root

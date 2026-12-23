@@ -1,8 +1,8 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "bymax-agent-kit",
-  "description": "A complete, production-ready toolkit for BOTH Claude Code and Codex, from one canonical source. Bounded dual review (one Claude pass and one Codex pass over a pinned scope, verified findings, a candidate budget and a Git pre-push receipt), a phased planning workflow (spec \u2192 roadmap \u2192 phase-tasks \u2192 task), a loop-engineering autopilot that drives an approved roadmap to done one merge-gated PR per phase, a whole-system QA and security audit with an independent verifier, persona-based usability QA on simulators and browsers, Cloudflare's security-audit skill and twenty defensive security playbooks from Anthropic-Cybersecurity-Skills (both unchanged), quality gates (TDD, 5-gate verify, credential-blocking hooks) for TypeScript and Rust, ten specialist agents, an engineering PM for multi-agent development, real-browser verification, mobile simulators, and project bootstrap with strict ESLint/Prettier/TypeScript. Stack templates for Next.js, Expo / React Native, Vite + React and Node backends. The Codex package installs separately from ./codex; see CODEX.md.",
-  "version": "2.41.0",
+  "description": "A complete, production-ready toolkit for BOTH Claude Code and Codex, from one canonical source. Bounded dual review (one Claude pass and one Codex pass over a pinned scope, verified findings, a candidate budget and a Git pre-push receipt), a phased planning workflow (spec \u2192 roadmap \u2192 phase-tasks \u2192 task), a loop-engineering autopilot that drives an approved roadmap to done one merge-gated PR per phase, a whole-system QA and security audit with an independent verifier, persona-based usability QA on simulators and browsers, Cloudflare's security-audit skill and twenty defensive security playbooks from Anthropic-Cybersecurity-Skills (both unchanged), quality gates (TDD, 5-gate verify, credential-blocking hooks) for TypeScript and Rust, ten specialist agents, an engineering PM for multi-agent development with a portfolio layer above it, a weekly standup written from evidence, short-video production from script to a measured file, real-browser verification, mobile simulators, and project bootstrap with strict ESLint/Prettier/TypeScript. Stack templates for Next.js, Expo / React Native, Vite + React and Node backends. The Codex package installs separately from ./codex; see CODEX.md.",
+  "version": "2.41.1",
   "owner": {
     "name": "Bymax One",
     "email": "support@bymax.one",
@@ -18,7 +18,7 @@
     },
     {
       "name": "bymax-quality",
-      "description": "Bounded Claude + Codex code review with shared context, verified findings and correction deltas, plus TDD, specialist reviewers and security hooks. The Codex CLI is required for dual-review certification.",
+      "description": "Bounded Claude + Codex code review with shared context, verified findings and correction deltas, plus TDD, specialist reviewers and security hooks. Certification takes two independent reviews; where the runtime finds Codex absent or out of quota, a second Claude pass stands in.",
       "category": "quality",
       "source": "./plugins/bymax-quality",
       "homepage": "https://github.com/bymaxone/bymax-agent-kit/tree/main/plugins/bymax-quality"

@@ -10,6 +10,12 @@ The weekly silent-standup report for one repository, written from evidence.
 /bymax-report:standup --author maximiliano     # one git author's commits and PRs only
 ```
 
+## Also in Codex
+
+The same procedure ships in the Codex package as `bymax-standup` (namespaced
+`bymax-codex:bymax-standup`). Install it with `./scripts/install-codex.sh` from a checkout; see
+[CODEX.md](../../CODEX.md) for the capability boundaries.
+
 ## What it writes
 
 ```

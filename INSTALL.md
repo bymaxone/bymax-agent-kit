@@ -25,7 +25,9 @@ codex login
 gh auth login
 ```
 
-A usable subscription or API account is required for each model CLI. Availability,
+A usable subscription or API account is required for each model CLI. The review runtime replaces a
+Codex it finds absent or out of quota with a second independent Claude pass, and a Claude out of
+quota with a second Codex pass; an installed CLI that is signed out is never replaced. Availability,
 rate limits and costs depend on those accounts. GitHub authentication needs access to
 the target repository and permission to push the intended branch. Enterprise policy
 or platform approval prompts cannot be bypassed by a skill.
@@ -124,7 +126,7 @@ No Claude global hooks are installed by the Codex installer itself.
 | Portfolio focus and weekly review | `git`; authenticated `gh` and `npm` for the ship reads (a read that cannot run is reported as unread); the `bymax-report` plugin installed beside `bymax-pm` for the activity collector; a coordination directory above the repositories |
 | Security audit (Cloudflare's `security-audit`, included unchanged) | Node.js for its two validators; subagents for the full workflow; an OS-enforced sandbox with every control the skill lists before any target code runs, otherwise the lead stays `needs_validation`; a writable run directory outside the target |
 | Security playbooks (Anthropic-Cybersecurity-Skills, included unchanged) | The scanner each chosen playbook names (Trivy, Gitleaks, Semgrep, Checkov, Syft/Grype, cosign, Promptfoo…), installed only with the user's approval; Python 3 for its helper scripts |
-| Secret/config hooks and QA shell helpers | Bash and each helper's prerequisites, including `jq` where used; scanners are capability-dependent, not bundled |
+| Secret/config hooks and QA shell helpers | Bash; `jq` for the hooks: without it `secret-scanner` warns and lets the write through unchecked, and `qa-guard` blocks while an audit is active; `curl` for `qa-probe`. Scanners are capability-dependent, not bundled |
 
 Missing optional capabilities must be reported as unavailable, never as successful
 verification. Do not install every scanner or external connector to run a code review.
@@ -161,7 +163,9 @@ Update this persistent checkout with a clean working tree, then update the Claud
 marketplace/plugins using `claude plugin marketplace update bymax-agent-kit` and the
 CLI's plugin update commands. Re-run `python3 scripts/install-review-flow.py` for the
 shared runtime and `./scripts/install-codex.sh` for Codex; restart/new task, then doctor.
-For local package edits use the documented cachebuster workflow in [CODEX.md](CODEX.md).
+After editing the Codex package locally, bump the version in its manifest and rerun the
+installer: Codex refreshes its cache only on a new version (see
+[Updates and removal](CODEX.md#updates-and-removal)).
 Never silently overwrite uncommitted checkout changes during an update.
 
 If a reviewer fails, inspect its attempt log and correct the environment before the one

@@ -36,7 +36,7 @@ When using this toolkit:
 1. **Never paste credentials in chat** — the `secret-scanner.sh` hook only catches Write/Edit/MultiEdit, not Bash. Use `~/.zshrc` + macOS Keychain for tokens (see `personal/README.md`).
 2. **Review the diff** before approving any commit. Claude is asked to never auto-commit, but always verify.
 3. **Audit `vendor/` content** before installing on a security-sensitive project — third-party scripts are MIT-licensed but you should still understand what they do.
-4. **Keep the `bymax-quality` plugin enabled** — it ships `secret-scanner.sh` as a `PreToolUse` hook via the plugin's own `hooks/hooks.json` (no manual wiring needed). Uninstalling or disabling the plugin removes the credential gate.
+4. **Keep the `bymax-quality` plugin enabled** — it ships `secret-scanner.sh` as a `PreToolUse` hook via the plugin's own `hooks/hooks.json` (no manual wiring needed). It needs `jq`: without it each write goes through with a warning that it was not checked. Uninstalling or disabling the plugin removes the credential gate.
 
 ---
 

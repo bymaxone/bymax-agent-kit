@@ -27,7 +27,7 @@ assignees: ''
 
 - Claude Code version: <!-- output of `claude --version` -->
 - Marketplace version: <!-- value from `.claude-plugin/marketplace.json` -->
-- Plugin: <!-- which plugin (`bymax-workflow`, `bymax-quality`, `bymax-bootstrap`, `bymax-mobile`, `bymax-all`) -->
+- Plugin: <!-- which plugin (`bymax-workflow`, `bymax-quality`, `bymax-bootstrap`, `bymax-mobile`, `bymax-web-verify`, `bymax-pr`, `bymax-pm`, `bymax-qa`, `bymax-report`, `bymax-video`, `bymax-all`, or the Codex package `bymax-codex`) -->
 - OS: <!-- macOS Sonoma 14.5 / Ubuntu 22.04 / etc. -->
 - Stack of the project where it failed: <!-- Next.js 16 / Expo 55 / etc. -->
 
