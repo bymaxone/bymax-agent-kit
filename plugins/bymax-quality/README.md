@@ -19,9 +19,12 @@ start` prints the same reminder until the files exist.
 
 ### Claude + Codex review
 
-Push certification requires the Codex CLI with an active login and the Claude review
-pass. Run `/bymax-quality:codex-setup` if needed. The optional OpenAI Codex plugin is not
-required by this flow; keep its Stop review gate disabled to avoid a second loop.
+Push certification takes two independent reviews: one Claude pass and one Codex pass. Run
+`/bymax-quality:codex-setup` to get the Codex CLI ready. Where the runtime's own probe finds no
+Codex on the machine, or an account out of quota, a second fresh-context Claude pass stands in; a
+Claude out of quota is replaced by a second Codex pass the same way. A CLI that is installed but
+signed out is never replaced. The optional OpenAI Codex plugin is not required by this flow; keep
+its Stop review gate disabled to avoid a second loop.
 
 A campaign pins one candidate and gives **both reviewers the same context, base and HEAD**.
 A standalone review permits three candidates — the initial one plus two correction deltas.
@@ -34,11 +37,12 @@ carries its evidence. A correction round additionally requires `--probe` (the au
 attempts to defeat the fix), lists every test file the delta changed so a flipped
 expectation is a finding, and runs `lessons`: the blocking findings that landed in files
 the previous round's own correction touched. Nits and unrelated pre-existing bugs never
-force a round. Missing or failed reviewers leave the review **incomplete** — not approved,
-and not evidence of a product defect.
+force a round. A reviewer that fails, or that the runtime did not replace, leaves the review
+**incomplete** — not approved, and not evidence of a product defect.
 
 `finish` writes a receipt for the exact source SHA, and the `review_prepush.py` Git hook
-verifies it at push time. Read [the protocol](references/review-protocol.md) for the
+verifies it at push time. The commands in order, one page:
+[review-quickstart](references/review-quickstart.md). Read [the protocol](references/review-protocol.md) for the
 context schema, evidence format and limitations, and
 [autonomous delivery](references/autonomous-delivery.md) for the budget, reviewer
 ownership and the blocked-push handoff.
@@ -76,12 +80,12 @@ The same procedures ship in the Codex package as `bymax-code-review`, `bymax-cod
 ### The review runtime
 
 `scripts/` holds the campaign state machine. `scripts/install-review-flow.py` at the
-repository root deploys the first six rows to `~/.claude/bymax-review/`; the last stays
-in the plugin and is invoked from there:
+repository root deploys the runtime, the first six rows and the modules they import, to
+`~/.claude/bymax-review/`; the last row stays in the plugin and is invoked from there:
 
 | File | Role |
 | --- | --- |
-| `review_flow.py` | The campaign: `start` · `prompt` · `codex` · `claude` · `record` · `triage` · `lessons` · `range` · `check` · `finish` · `status`. State lives in the Git common directory, survives sessions, and never enters the diff. |
+| `review_flow.py` | The campaign: `prose` · `start` · `check` · `prompt` · `codex` · `claude` · `record` · `triage` · `lessons` · `matrix` · `finish` · `status`, and the reads `range`, `outcomes` and `codex-check`. State lives in the Git common directory, survives sessions, and never enters the diff. |
 | `review_prepush.py` | The Git `pre-push` hook. Validates the receipt for every source SHA being pushed. Every `start` installs it when absent; it is never written over a foreign hook, nor into a custom `core.hooksPath`, which must delegate to it instead. |
 | `review_push.py` | The `PreToolUse` Bash guard that turns a blocked push into a handoff instead of a dead end. |
 | `review_delivery.py` | The delivery ledger: the six-candidate budget shared across pushes and completed campaigns. |
@@ -109,7 +113,7 @@ in the plugin and is invoked from there:
 
 | Hook                       | Trigger                       | What it does                                                                                                                                                                            |
 | -------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `secret-scanner.sh`        | `PreToolUse` Write/Edit/MultiEdit | **Blocks** the write if the new content matches AWS keys, GitHub PATs, OpenAI/Anthropic/Stripe/Slack/Google tokens, JWTs, or PEM private keys. Returns exit code 2 + JSON systemMessage. |
+| `secret-scanner.sh`        | `PreToolUse` Write/Edit/MultiEdit | **Blocks** the write if the new content matches AWS keys, GitHub PATs, OpenAI/Anthropic/Stripe/Slack/Google tokens, JWTs, or PEM private keys. Returns exit code 2 + JSON systemMessage. Needs `jq`: without it the write goes through with a warning that it was not checked. |
 | `console-log-scan.sh`      | `Stop`                        | Warns on stray `console.log/warn/error/debug/info` in modified TS/JS files (early-exit if not in git or no JS files modified).                                                          |
 
 ## The chain

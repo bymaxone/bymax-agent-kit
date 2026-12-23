@@ -28,7 +28,7 @@ typing `/pm` in a session started there.
 
 ### Also in Codex
 
-The same procedures ship in the Codex package as `bymax-pm` (namespaced `bymax-codex:<name>`). Install it with `./scripts/install-codex.sh` from a checkout — see [CODEX.md](../../CODEX.md) for the entrypoints and the capability boundaries, which are not full parity.
+The same procedures ship in the Codex package as `bymax-pm` and `bymax-portfolio` (namespaced `bymax-codex:<name>`). Install it with `./scripts/install-codex.sh` from a checkout — see [CODEX.md](../../CODEX.md) for the entrypoints and the capability boundaries, which are not full parity.
 
 ## Set up the topology
 

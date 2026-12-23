@@ -6,7 +6,7 @@
 # private keys (PEM). Allowlists test fixtures, examples, docs, and node_modules.
 #
 # Exit codes:
-#   0  → allow (no secret found, or path is allowlisted)
+#   0  → allow (no secret found, path is allowlisted, or jq is missing: then with a warning)
 #   2  → block (secret found) — Claude Code surfaces the message to the user
 #
 # Override for emergencies: bypass with `git commit --no-verify` is irrelevant;
@@ -17,6 +17,13 @@ set -u
 
 # Read tool input JSON from stdin (Claude Code hook protocol).
 input=$(cat)
+
+# jq is what reads the tool call. Without it nothing below can look at the content, and a
+# quiet exit 0 would read as a clean scan, so the write goes through with a warning.
+if ! command -v jq >/dev/null 2>&1; then
+  printf '%s\n' '{"systemMessage":"⚠️ secret-scanner did not check this write for credentials: jq is not installed. Install jq to turn the check on."}'
+  exit 0
+fi
 
 # Resolve the target file path. Different tools use different field names.
 file=$(echo "$input" | jq -r '

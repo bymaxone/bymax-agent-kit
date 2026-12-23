@@ -18,12 +18,20 @@ Closes #
 - [ ] `bymax-quality`
 - [ ] `bymax-bootstrap`
 - [ ] `bymax-mobile`
+- [ ] `bymax-web-verify`
+- [ ] `bymax-pr`
+- [ ] `bymax-pm`
+- [ ] `bymax-qa`
+- [ ] `bymax-report`
+- [ ] `bymax-video`
 - [ ] `bymax-all` (meta — only because a sibling changed)
+- [ ] Codex package (`codex/`)
 - [ ] Repo-level (README, CI, etc.)
 
 ## Checklist
 
 - [ ] `./scripts/validate.sh` passes (marketplace.json + every touched plugin.json valid).
+- [ ] `./scripts/validate-codex.sh` passes (after `python3 codex/scripts/bundle.py` when a canonical file changed).
 - [ ] If you added a slash command — its YAML frontmatter has a clear English `description` field with PT/EN trigger phrases.
 - [ ] If you added an agent — frontmatter includes `model: sonnet` (or `opus`, never `haiku`).
 - [ ] If you added a skill — folder layout follows `<skill-name>/SKILL.md` (the new convention).
