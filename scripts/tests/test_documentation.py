@@ -56,14 +56,14 @@ class CountTests(unittest.TestCase):
                           count('*/agents/*.md'), count('*/hooks/*.sh'), templates])
 
     def test_the_badges_count_what_ships(self):
-        """Rule: the two badges at the top of README.md carry the same two numbers."""
+        """Rule: the badges of README.md count the plugins and the Codex skills."""
         readme = read('README.md')
         self.assertIn(f'Claude_Code-{len(plugins())}_plugins-', readme)
         self.assertIn(f'Codex-{len(codex_skills())}_skills-', readme)
 
     def test_every_guide_states_the_number_of_codex_entrypoints(self):
-        """Rule: a guide that counts the Codex skills gives their number. The Claude headline,
-        which counts another package, is the one line left out."""
+        """Rule: a guide that counts the Codex skills gives their number. The Claude headline
+        counts another package, so a line that names slash commands is left out."""
         for name in GUIDES:
             stated = [int(number) for line in read(name).splitlines() if 'slash commands' not in line
                       for number in CODEX_COUNT.findall(line)]

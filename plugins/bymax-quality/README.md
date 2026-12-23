@@ -80,8 +80,8 @@ The same procedures ship in the Codex package as `bymax-code-review`, `bymax-cod
 ### The review runtime
 
 `scripts/` holds the campaign state machine. `scripts/install-review-flow.py` at the
-repository root deploys the runtime, the first six rows and the modules they import, to
-`~/.claude/bymax-review/`; the last row stays in the plugin and is invoked from there:
+repository root deploys these files and the modules they import to
+`~/.claude/bymax-review/`; the row marked not deployed stays in the plugin and is invoked from there:
 
 | File | Role |
 | --- | --- |

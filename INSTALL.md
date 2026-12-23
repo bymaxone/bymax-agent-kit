@@ -126,7 +126,7 @@ No Claude global hooks are installed by the Codex installer itself.
 | Portfolio focus and weekly review | `git`; authenticated `gh` and `npm` for the ship reads (a read that cannot run is reported as unread); the `bymax-report` plugin installed beside `bymax-pm` for the activity collector; a coordination directory above the repositories |
 | Security audit (Cloudflare's `security-audit`, included unchanged) | Node.js for its two validators; subagents for the full workflow; an OS-enforced sandbox with every control the skill lists before any target code runs, otherwise the lead stays `needs_validation`; a writable run directory outside the target |
 | Security playbooks (Anthropic-Cybersecurity-Skills, included unchanged) | The scanner each chosen playbook names (Trivy, Gitleaks, Semgrep, Checkov, Syft/Grype, cosign, Promptfoo…), installed only with the user's approval; Python 3 for its helper scripts |
-| Secret/config hooks and QA shell helpers | Bash and `jq`: without `jq` the `secret-scanner` hook warns and lets the write through unchecked, and `qa-guard` blocks while an audit is active. Scanners are capability-dependent, not bundled |
+| Secret/config hooks and QA shell helpers | Bash; `jq` for the hooks: without it `secret-scanner` warns and lets the write through unchecked, and `qa-guard` blocks while an audit is active; `curl` for `qa-probe`. Scanners are capability-dependent, not bundled |
 
 Missing optional capabilities must be reported as unavailable, never as successful
 verification. Do not install every scanner or external connector to run a code review.

@@ -47,7 +47,7 @@ and local remotes; ordinary test execution must not incur model costs or push pu
 | Standup period resolves a typo to a default week, or a subject's type or scope, or a ref's branch name, is misread | `scripts/tests/test_report_period.py` |
 | Standup collector loads a module the `python3` a machine has cannot parse, or whose annotations it cannot evaluate | `scripts/tests/test_report_interpreter.py` |
 | The mutation matrix counts a node that never ran, or an enumeration cut off while a writer it left prints | `scripts/tests/test_review_collection.py` and `scripts/tests/test_review_runs.py` |
-| The doctor reports a machine ready with a CLI, a login or a runtime module missing or stale | `scripts/tests/test_doctor.py` |
+| The doctor reports a machine ready with a CLI or a runtime module missing or stale | `scripts/tests/test_doctor.py` |
 | A guide states a count or a list the tree does not hold: plugins, commands, skills, helpers, test modules, or a review sequence the runtime refuses | `scripts/tests/test_documentation.py` |
 | `secret-scanner` lets a credential through, or lets a write through unchecked without saying so | `scripts/tests/test_secret_scanner.py` |
 | A branch whose name starts with a dash is read by `git merge-base` as an option | `scripts/tests/test_merge_base_options.py` |
