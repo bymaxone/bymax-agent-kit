@@ -25,7 +25,7 @@ jobs:
     # Pinned to a release commit, unlike the other first-party reusables, which use the `@v1` alias:
     # this one is handed the sync App's private key, so what runs with it is a reviewed commit and not
     # a tag that moves (the exception the README of bymaxone/.github states under `agents-sync`).
-    uses: bymaxone/.github/.github/workflows/agents-sync.yml@d55b95200937e37c6e5c960a902a18e9b37ed7cc # v1.24.0
+    uses: bymaxone/.github/.github/workflows/agents-sync.yml@441365ed5f25f57ff3582138af058dfbd9bc87b4 # v1.25.16
     permissions:
       contents: write
       pull-requests: write
