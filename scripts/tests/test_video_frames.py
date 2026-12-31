@@ -25,7 +25,8 @@ class Context {
 }
 const heard = {}
 const scope = {CanvasRenderingContext2D: Context, addEventListener: (name, listen) => { heard[name] = listen },
-  performance, screen: [], requestAnimationFrame: run => scope.screen.push(run), cancelAnimationFrame() {}}
+  performance, requestAnimationFrame: run => setTimeout(() => run(performance.now()), 16),
+  cancelAnimationFrame: clearTimeout}
 frames.installGuard(scope)
 const scene = {dataset: {compositionId: 'shot'}}
 const g = new Context({closest: () => scene})
@@ -133,18 +134,40 @@ walk(t => {
 """)
 
     def test_a_drawing_left_for_an_animation_frame_is_on_its_frame(self):
-        """What a seek leaves for the next frame or the one after is run for that seek, unless the film cancels it."""
+        """What a seek leaves for the next frame or the one after is run for that seek, once, unless it is cancelled."""
         self.run_js(r"""
-const ask = scope.requestAnimationFrame, broken = () => g.arc(0, 0, -1, 0, 7), loop = () => ask(loop)
+const ask = scope.requestAnimationFrame, broken = () => g.arc(0, 0, -1, 0, 7)
+let runs = 0
 walk(t => {
   if (t === 1) ask(broken)
   if (t === 2) ask(() => ask(() => g.lineTo(NaN, 1)))
   if (t === 3) scope.cancelAnimationFrame(ask(broken))
-  if (t === 4) loop()
+  if (t === 4) ask(() => runs++)
 }).then(rows => {
   assert.deepEqual(found(rows).map(row => row.slice(0, 3)), [[1, 'shot', 'arc'], [2, 'shot', 'lineTo']])
-  assert.deepEqual(scope.screen, [loop])
+  assert.equal(runs, 1)
 })
+""")
+
+    def test_a_drawing_left_for_later_than_that_does_not_pass(self):
+        """A chain of frames one longer than the ones run at once, left by the last frame, is waited for and reported."""
+        self.run_js(r"""
+const ask = scope.requestAnimationFrame
+walk(t => { if (t === 4) ask(() => ask(() => ask(() => g.lineTo(NaN, 1)))) })
+  .then(rows => assert.deepEqual(found(rows).map(row => row.slice(0, 3)), [[4, 'shot', 'lineTo']]))
+""")
+
+    def test_a_seek_that_waits_for_an_animation_frame_ends(self):
+        """A film may hold its seek until the screen drew: the frame it waits for comes, and is not run again."""
+        self.run_js(r"""
+let runs = 0
+const seek = () => new Promise(done => scope.requestAnimationFrame(() => { runs++; g.lineTo(NaN, 1); done() }))
+scope.bymaxFrames.walk(seek, [1, 2], 30).then(rows => {
+  assert.deepEqual(rows.map(row => row.frame), [1, 2])
+  assert.equal(runs, 2)
+  process.exit(0)
+})
+setTimeout(() => { throw Error('the seek never ended') }, 2000)
 """)
 
     def test_a_layer_drawn_while_loading_is_kept(self):
@@ -201,6 +224,9 @@ assert.deepEqual(rows.map(({first, last}) => [first, last]), [[null, null], [0, 
             ('a layer drawn once while loading', {'shot': ('g.lineTo(NaN, 5)', '')}, [('lineTo', None)]),
             ('a drawing left for the next frame', {'shot': ('', """if (frame === 3)
                 requestAnimationFrame(() => g.arc(5, 5, -1, 0, 7))""")}, [('arc', 33)]),
+            ('a seek that waits for the screen', {'shot': ("""addEventListener('hf-seek', seek =>
+                seek.detail.waitUntil(new Promise(requestAnimationFrame)))""", 'if (frame === 3) g.lineTo(NaN, 5)')},
+             [('lineTo', 33)]),
             ('a still scene that says it has no timeline', {'untimed': ('', '')}, []),
             ('a timeline registered once its data arrived', {'late': ('', 'if (frame === 3) g.lineTo(NaN, 5)')},
              [('lineTo', 33)]),
@@ -217,7 +243,7 @@ assert.deepEqual(rows.map(({first, last}) => [first, last]), [[null, null], [0, 
                 self.assertEqual(report['frames'], 90)
 
     @unittest.skipUnless(ENGINE, 'set BYMAX_VIDEO_ENGINE to an installed engine to use its browser')
-    def test_a_scene_on_frames_of_its_own_is_waited_for(self):
+    def test_a_scene_on_frames_of_its_own_is_run(self):
         """A scene with no timeline that draws in a loop of animation frames gets two of them at every seek."""
         loop = ('let turns = 0; const loop = () => { if (++turns === 300) g.lineTo(NaN, 5);'
                 ' requestAnimationFrame(loop) }; loop()')

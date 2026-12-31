@@ -73,22 +73,20 @@ function installGuard(scope) {
     channel.port2.postMessage(0)
   })
   // The engine's own clock asks for an animation frame at every seek, so waiting for the screen would take a minute a
-  // film. What is asked during a seek runs right after it, with what that asks in turn, as two frames would run it.
-  const askFrame = scope.requestAnimationFrame, dropFrame = scope.cancelAnimationFrame, asked = new Map()
-  let holding = false, last = 0
+  // film. After each seek what is waiting for a frame is run at once, with what that asks in turn, as two frames would
+  // run it. The browser keeps the request too: a seek that waits for a frame gets it, and whichever comes first runs.
+  const askFrame = scope.requestAnimationFrame, asked = new Map()
   if (askFrame) {
     scope.requestAnimationFrame = run => {
-      if (!holding) return askFrame.call(scope, run)
-      asked.set(--last, run)
-      return last
+      const id = askFrame.call(scope, time => { if (asked.delete(id)) run(time) })
+      asked.set(id, run)
+      return id
     }
-    scope.cancelAnimationFrame = id => { if (!asked.delete(id)) dropFrame.call(scope, id) }
+    scope.cancelAnimationFrame = id => { asked.delete(id) }
   }
   const runAsked = () => {
     for (let turn = 0; turn < 2; turn++) {
-      const due = [...asked]
-      holding = turn === 0
-      for (const [id, run] of due) {
+      for (const [id, run] of [...asked]) {
         // One callback may cancel another of the same frame.
         if (!asked.delete(id)) continue
         try { run(scope.performance.now()) } catch (error) { noteError('film', 'script', error) }
@@ -96,7 +94,7 @@ function installGuard(scope) {
     }
   }
   const twoFrames = async () => {
-    for (let turn = 0; turn < 2; turn++) await new Promise(done => askFrame.call(scope, done))
+    for (let turn = 0; askFrame && turn < 2; turn++) await new Promise(done => askFrame.call(scope, done))
   }
   const take = () => { const rows = [...seen.values()]; seen.clear(); return rows }
   scope.bymaxFrames = {
@@ -115,16 +113,16 @@ function installGuard(scope) {
     },
     /** Seek the film to each frame and return the problems of every frame that had one. */
     async walk(seek, frames, fps) {
-      // A scene that runs without a timeline draws on frames of its own, which are waited for.
-      const broken = [], untimed = scope.document?.querySelector('[data-no-timeline]')
+      const broken = []
       for (const frame of frames) {
-        holding = true
         try { await seek(frame / fps) } catch (error) { noteError('film', 'script', error) }
         runAsked()
-        if (untimed) await twoFrames()
         await nextTask()
         broken.push(...take().map(row => ({frame, ...row})))
       }
+      // What the last frame left for later than that is still reported.
+      await twoFrames()
+      broken.push(...take().map(row => ({frame: frames.at(-1), ...row})))
       return broken
     },
   }
