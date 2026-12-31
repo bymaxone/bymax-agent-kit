@@ -10,48 +10,63 @@ from pathlib import Path
 SCRIPT = Path(__file__).resolve().parents[2] / 'plugins/bymax-video/scripts/video-frames.cjs'
 ENGINE = os.environ.get('BYMAX_VIDEO_ENGINE', '')
 
-# A canvas type that answers as a browser does: it refuses a negative radius and stays silent on NaN.
+# A page that answers as a browser does: its canvas refuses a negative radius and stays silent on NaN.
+# `film` swallows what a scene raises, as the engine does.
 CANVAS = r"""
 const assert = require('node:assert/strict')
 const frames = require(%s)
 class Context {
+  constructor(canvas) { this.canvas = canvas }
   arc(x, y, r) { if (r < 0) throw RangeError('negative radius') }
   lineTo() {}
   setLineDash() {}
   get lineWidth() { return this.width }
   set lineWidth(value) { this.width = value }
 }
-const scope = {CanvasRenderingContext2D: Context}
+const heard = {}
+const scope = {CanvasRenderingContext2D: Context, addEventListener: (name, listen) => { heard[name] = listen }}
 frames.installGuard(scope)
-const g = new Context()
-const timeline = draw => ({at: 0, paused: false, pause() { this.paused = true }, totalDuration: () => 1,
-  totalTime(t, quiet) { const moved = t !== this.at; this.at = t; if (moved && !quiet) draw(t) }})
-const walk = (draw, times) => {
-  const film = timeline(draw)
-  scope.bymaxFrames.wind(film)
-  assert.ok(film.paused)
-  return scope.bymaxFrames.walk(film, times.map((at, frame) => ({frame, at})))
+const scene = {dataset: {compositionId: 'shot'}}
+const g = new Context({closest: () => scene})
+const walk = (draw, order = [1, 2, 3, 4]) => {
+  const timeline = {totalTime: draw}
+  scope.bymaxFrames.watchTimelines({shot: timeline})
+  const film = at => { try { timeline.totalTime(Math.round(at * 30)) } catch { /* as the engine does */ } }
+  return scope.bymaxFrames.walk(film, order, 30)
 }
+const found = rows => rows.map(row => [row.frame, row.scene, row.call, row.reason])
 """
 
-PAGE = """<!doctype html><body>
-<div data-composition-id="main" data-start="0" data-duration="4">
-<div data-composition-id="shot" data-composition-src="compositions/shot.html" data-start="2" data-duration="1"></div>
-</div><script>
-/* The part of a GSAP timeline the check relies on, so the test needs no network. */
-window.gsapLike = draw => { let at = 0; return { pause() {}, totalDuration: () => 4,
-  totalTime(t, quiet) { const moved = t !== at; at = t; if (moved && !quiet) draw(t) } } }
-window.__timelines = { main: window.gsapLike(() => {}) }
-</script></body>"""
+# The part of a GSAP timeline the engine and the check rely on, so the test needs no network. The engine nudges a
+# timeline by a millisecond to make it draw again: like a tween on its first frame, this one does not answer that.
+STAND_IN = """window.gsapLike = draw => { let at = 0; return { pause() {}, totalDuration: () => 1,
+  totalTime(t, quiet) { const moved = Math.abs(t - at) > .01; if (moved) at = t; if (moved && !quiet) draw(t) } } }
+window.__timelines = window.__timelines || {}"""
 
-SHOT = """<template><div data-composition-id="shot"><canvas id="c"></canvas></div><script>
-const g = document.getElementById('c').getContext('2d')
-window.__timelines['shot'] = window.gsapLike(t => {
-  const frame = Math.round(t * 30)
-  if (frame === %d) g.arc(5, 5, -1, 0, 7)
-  if (frame === %d) g.lineTo(NaN, 5)
-})
-</script></template>"""
+# A scene script that registers its timeline and then fails.
+EARLY = 'window.__timelines.shot = window.gsapLike(() => {}); absent()'
+
+
+def film(folder, scenes):
+    """Write a 3 s film whose scenes each start at 1 s and draw with `g` on `frame`, their own frame number."""
+    (folder / 'compositions').mkdir()
+    (folder / 'assets').mkdir()
+    (folder / 'assets/shared.js').write_text('const SHARED = 5')
+    hosts = ''
+    for name, (load, draw) in scenes.items():
+        hosts += (f'<div id="{name}" class="clip" data-composition-id="{name}" data-start="1" data-duration="1"'
+                  f' data-composition-src="compositions/{name}.html" data-track-index="0"></div>')
+        (folder / f'compositions/{name}.html').write_text(
+            f'<template><style>#root {{ position: absolute; inset: 0 }}</style>'
+            f'<div id="root" data-composition-id="{name}"><canvas id="{name}-c"></canvas></div>'
+            f'<script src="../assets/shared.js"></script><script>'
+            f'const g = document.getElementById("{name}-c").getContext("2d"); {load};'
+            f'const tl = window.gsapLike(t => {{ const frame = Math.round(t * 30); {draw} }});'
+            f'{"" if name == "unregistered" else f"window.__timelines.{name} = tl"}</script></template>')
+    (folder / 'index.html').write_text(
+        f'<!doctype html><html><head><script>{STAND_IN}</script></head><body><div data-composition-id="main"'
+        f' data-start="0" data-duration="3" data-width="1080" data-height="1920">{hosts}</div>'
+        '<script>window.__timelines.main = window.gsapLike(() => {})</script></body></html>')
 
 
 @unittest.skipUnless(shutil.which('node'), 'Node is required by the frame check')
@@ -65,90 +80,129 @@ class FrameCheckTests(unittest.TestCase):
         self.assertEqual(answer.returncode, 0, answer.stderr)
 
     def test_reports_what_the_canvas_refuses_or_drops(self):
-        """A negative radius, a NaN argument and a NaN property are each reported on their frame."""
+        """A negative radius, a NaN argument, an Infinity inside a list and a NaN property are each reported."""
         self.run_js(r"""
-const rows = walk(t => {
-  if (t === .1) g.arc(0, 0, -1, 0, 7)
-  if (t === .2) g.lineTo(NaN, 1)
-  if (t === .3) g.setLineDash([Infinity, 2])
-  if (t === .4) g.lineWidth = NaN
+walk(t => {
+  if (t === 1) g.arc(0, 0, -1, 0, 7)
+  if (t === 2) g.lineTo(NaN, 1)
+  if (t === 3) g.setLineDash([Infinity, 2])
+  if (t === 4) g.lineWidth = NaN
   g.arc(0, 0, 3, 0, 7)
-}, [.05, .1, .2, .3, .4, .5])
-assert.deepEqual(rows.map(row => [row.frame, row.problems.map(p => p.call)]),
-  [[1, ['arc']], [2, ['lineTo']], [3, ['setLineDash']], [4, ['lineWidth']]])
-g.lineWidth = 7
-assert.equal(g.lineWidth, 7)
+}, [0, 1, 2, 3, 4, 5]).then(rows => {
+  assert.deepEqual(found(rows).map(row => row.slice(0, 3)),
+    [[1, 'shot', 'arc'], [2, 'shot', 'lineTo'], [3, 'shot', 'setLineDash'], [4, 'shot', 'lineWidth']])
+  g.lineWidth = 7
+  assert.equal(g.lineWidth, 7)
+})
 """)
 
     def test_an_error_the_film_catches_is_still_reported(self):
         """A scene that swallows the refusal still leaves its frame unfinished."""
         self.run_js(r"""
-const rows = walk(() => { try { g.arc(0, 0, -1, 0, 7) } catch {} }, [.1])
-assert.equal(rows.length, 1)
+walk(() => { try { g.arc(0, 0, -1, 0, 7) } catch {} }, [2])
+  .then(rows => assert.deepEqual(found(rows), [[2, 'shot', 'arc', 'negative radius']]))
 """)
 
-    def test_a_script_error_is_reported_once(self):
-        """An error of the film's own code is one problem, and a canvas refusal is not counted again as one."""
+    def test_an_error_the_engine_swallows_is_reported_once(self):
+        """An error of the scene's own code names its scene, and a canvas refusal is not counted again as one."""
         self.run_js(r"""
-assert.deepEqual(walk(() => { throw Error('boom') }, [.1])[0].problems, [{call: 'script', reason: 'boom'}])
-assert.deepEqual(walk(() => g.arc(0, 0, -1, 0, 7), [.1])[0].problems, [{call: 'arc', reason: 'negative radius'}])
+walk(() => { throw Error('boom') }, [2]).then(async rows => {
+  assert.deepEqual(found(rows), [[2, 'shot', 'script', 'boom']])
+  assert.deepEqual(found(await walk(() => g.arc(0, 0, -1, 0, 7), [2])), [[2, 'shot', 'arc', 'negative radius']])
+})
 """)
 
-    def test_the_first_frame_is_drawn(self):
-        """A timeline standing at 0 ignores a seek to 0, so the walk starts from its end."""
+    def test_an_error_raised_after_the_seek_belongs_to_its_frame(self):
+        """An error reported in a microtask, or a rejection reported in a later task, is on the frame it comes from."""
         self.run_js(r"""
-assert.equal(walk(t => { if (t === 0) g.arc(0, 0, -1, 0, 7) }, [0, .1]).length, 1)
+const later = run => {
+  const channel = new MessageChannel()
+  channel.port1.onmessage = () => { channel.port1.close(); run() }
+  channel.port2.postMessage(0)
+}
+walk(t => {
+  if (t === 2) queueMicrotask(() => heard.error({error: Error('late'), message: 'Uncaught late'}))
+  if (t === 3) later(() => heard.unhandledrejection({reason: Error('refused')}))
+}).then(rows => assert.deepEqual(found(rows), [[2, 'film', 'script', 'late'], [3, 'film', 'script', 'refused']]))
 """)
 
-    def test_frames_follow_the_film_grid(self):
-        """A scene is checked at the film's frames while it is on screen, in its own time, with no frame shared."""
+    def test_a_layer_drawn_while_loading_is_kept(self):
+        """What a scene draws once, before any frame, is there to be read before the walk."""
         self.run_js(r"""
-const grid = (start, end) => frames.framesOf({start, end}, 30)
-assert.deepEqual(grid(2, 2.1).map(row => row.frame), [60, 61, 62])
-assert.equal(grid(2, 2.1)[0].at, 0)
-assert.deepEqual(grid(.1, .2).map(row => row.frame), [3, 4, 5])
-assert.deepEqual(grid(.2, .3).map(row => row.frame), [6, 7, 8])
-assert.ok(Math.abs(grid(.05, .2)[0].at - (2 / 30 - .05)) < 1e-9)
+g.lineTo(NaN, 1)
+assert.deepEqual(scope.bymaxFrames.take().map(row => row.call), ['lineTo'])
+assert.deepEqual(scope.bymaxFrames.take(), [])
+""")
+
+    def test_frames_run_to_the_end_and_back(self):
+        """Every frame of the film is walked both ways, and a length that falls on a frame gains none."""
+        self.run_js(r"""
+assert.deepEqual(frames.framesOf(.1, 30), {count: 3, order: [0, 1, 2, 2, 1, 0]})
+assert.equal(frames.framesOf(.11, 30).count, 4)
+assert.equal(frames.framesOf(.001, 30).count, 1)
 """)
 
     def test_neighbouring_frames_share_a_row(self):
-        """The same problem on frames in a row is one line, and a gap starts another."""
+        """The same problem on frames in a row is one line, met both ways it counts once, and a gap starts another."""
         self.run_js(r"""
-const problems = [{call: 'arc', reason: 'negative radius'}]
-const rows = frames.group([4, 5, 9].map(frame => ({scene: 'main', frame, problems})))
-assert.deepEqual(rows.map(row => [row.first, row.last]), [[4, 5], [9, 9]])
+const row = frame => ({scene: 'shot', frame, call: 'arc', reason: 'negative radius'})
+const rows = frames.group([null, 4, 5, 9, 9, 5, 4, 0].map(row))
+assert.deepEqual(rows.map(({first, last}) => [first, last]), [[null, null], [0, 0], [4, 5], [9, 9]])
 """)
 
     def test_a_film_that_cannot_be_checked_never_passes(self):
-        """A missing engine, a missing film and a wrong option leave with 2, not with a pass."""
+        """A missing engine, one without the parts used, a missing film and a wrong option leave with 2, not a pass."""
         with tempfile.TemporaryDirectory() as folder:
-            engine = Path(folder) / 'engine'
-            (engine / 'node_modules/hyperframes').mkdir(parents=True)
-            film = Path(folder) / 'film/project'
-            film.mkdir(parents=True)
-            for args, reason in ((['--engine', str(film)], 'no engine in'), ([], 'no index.html'),
-                                 (['--fps', '0'], '--fps must be'), (['--fast'], 'unknown argument')):
-                with self.subTest(args=args):
-                    answer = subprocess.run(['node', SCRIPT, film, *args], text=True, capture_output=True)
+            (Path(folder) / 'engine/node_modules/hyperframes/dist').mkdir(parents=True)
+            empty, ready = Path(folder) / 'empty', Path(folder) / 'ready'
+            empty.mkdir()
+            ready.mkdir()
+            (ready / 'index.html').write_text('')
+            for args, reason in (([empty, '--engine', empty], 'no engine in'), ([empty], 'no index.html'),
+                                 ([ready], 'has no bundleWithLocalizedFonts'), ([ready, '--fps', '0'], '--fps must be'),
+                                 ([ready, '--fast'], 'unknown argument')):
+                with self.subTest(reason=reason):
+                    answer = subprocess.run(['node', SCRIPT, *args], text=True, capture_output=True)
                     self.assertEqual(answer.returncode, 2)
                     self.assertIn(reason, answer.stderr)
                     self.assertEqual(answer.stdout, '')
 
     @unittest.skipUnless(ENGINE, 'set BYMAX_VIDEO_ENGINE to an installed engine to use its browser')
-    def test_a_scene_file_in_the_browser(self):
-        """In the engine's browser, a scene file's broken frames are reported at the film's own frame numbers."""
-        with tempfile.TemporaryDirectory() as folder:
-            film = Path(folder)
-            (film / 'compositions').mkdir()
-            (film / 'index.html').write_text(PAGE)
-            for broken, expected in (((0, 12), [('arc', 60), ('lineTo', 72)]), ((-1, -1), [])):
-                (film / 'compositions/shot.html').write_text(SHOT % broken)
-                answer = subprocess.run(['node', SCRIPT, film, '--engine', ENGINE, '--json'], text=True,
+    def test_a_film_opens_as_the_engine_opens_it(self):
+        """In the engine's page, each broken scene is named at the film's frames and a sound film passes."""
+        tall = 'g.arc(5, 5, 1000 - document.getElementById("root").clientHeight, 0, 7)'
+        cases = (
+            ('two scenes share a script by a path of their own', {'one': ('', 'g.arc(5, 5, SHARED, 0, 7)'),
+                                                                  'two': ('', 'g.arc(5, 5, SHARED, 0, 7)')}, []),
+            ("a scene's first frame and one inside it", {'shot': ('', """if (frame === 0) g.arc(5, 5, -1, 0, 7)
+                if (frame === 12) g.lineTo(NaN, 5)""")}, [('arc', 30), ('lineTo', 42)]),
+            ('a radius negative only at the film size', {'shot': ('', f'if (frame === 3) {tall}')}, [('arc', 33)]),
+            ('a layer drawn once while loading', {'shot': ('g.lineTo(NaN, 5)', '')}, [('lineTo', None)]),
+            ('an error of the scene itself', {'shot': ('', 'if (frame === 6) throw Error("boom")')}, [('script', 36)]),
+        )
+        for name, scenes, expected in cases:
+            with self.subTest(name), tempfile.TemporaryDirectory() as folder:
+                film(Path(folder), scenes)
+                answer = subprocess.run(['node', SCRIPT, folder, '--engine', ENGINE, '--json'], text=True,
                                         capture_output=True)
+                self.assertEqual(answer.returncode, 1 if expected else 0, answer.stderr)
                 report = json.loads(answer.stdout)
                 self.assertEqual([(row['call'], row['first']) for row in report['broken']], expected)
-                self.assertEqual(answer.returncode, 1 if expected else 0)
-                self.assertEqual(report['frames'], 150)
+                self.assertEqual(report['frames'], 90)
+
+    @unittest.skipUnless(ENGINE, 'set BYMAX_VIDEO_ENGINE to an installed engine to use its browser')
+    def test_a_film_the_engine_would_not_animate_is_not_a_pass(self):
+        """No timeline, a script that fails while loading and a start that is no number leave with 2 and say why."""
+        for scenes, start, reason in (({'unregistered': ('', '')}, '1', 'no timeline is registered for "unregistered"'),
+                                      ({'shot': (EARLY, '')}, '1', 'absent is not defined'),
+                                      ({'shot': ('', '')}, 'later', 'shot: data-start must be a number')):
+            with self.subTest(reason=reason), tempfile.TemporaryDirectory() as folder:
+                film(Path(folder), scenes)
+                index = Path(folder, 'index.html')
+                index.write_text(index.read_text().replace('data-start="1"', f'data-start="{start}"'))
+                answer = subprocess.run(['node', SCRIPT, folder, '--engine', ENGINE], text=True, capture_output=True)
+                self.assertEqual((answer.returncode, answer.stdout), (2, ''))
+                self.assertIn(reason, answer.stderr)
 
 
 if __name__ == '__main__':
