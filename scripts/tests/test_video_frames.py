@@ -11,7 +11,8 @@ SCRIPT = Path(__file__).resolve().parents[2] / 'plugins/bymax-video/scripts/vide
 ENGINE = os.environ.get('BYMAX_VIDEO_ENGINE', '')
 
 # A page that answers as a browser does: its canvas refuses a negative radius and stays silent on NaN.
-# `film` swallows what a scene raises, as the engine does.
+# `film` swallows what a scene raises, as the engine does. The screen stamps a frame with a time already past, and lets
+# promises settle between two callbacks of it.
 CANVAS = r"""
 const assert = require('node:assert/strict')
 const frames = require(%s)
@@ -24,9 +25,19 @@ class Context {
   set lineWidth(value) { this.width = value }
 }
 const heard = {}
+let due = new Map(), last = 0
+const show = async () => {
+  const runs = due, stamp = performance.now() - 40
+  due = new Map()
+  for (const run of runs.values()) {
+    run(stamp)
+    for (let settled = 0; settled < 20; settled++) await null
+  }
+}
 const scope = {CanvasRenderingContext2D: Context, addEventListener: (name, listen) => { heard[name] = listen },
-  performance, requestAnimationFrame: run => setTimeout(() => run(performance.now() - 40), 16),
-  cancelAnimationFrame: clearTimeout}
+  performance: {now: () => Math.floor(performance.now() * 10) / 10},
+  requestAnimationFrame: run => { if (!due.size) setTimeout(show, 16); due.set(++last, run); return last },
+  cancelAnimationFrame: id => due.delete(id)}
 frames.installGuard(scope)
 const scene = {dataset: {compositionId: 'shot'}}
 const g = new Context({closest: () => scene})
@@ -158,14 +169,36 @@ walk(t => { if (t === 4) ask(() => ask(() => ask(() => g.lineTo(NaN, 1)))) })
 """)
 
     def test_the_time_a_film_is_given_moves_on_at_every_frame(self):
-        """The browser stamps a frame with its start, so a loop run early and by the browser in turn needs one clock."""
+        """Run early or by the browser, a loop gets a later time each turn, never past the present."""
         self.run_js(r"""
 const ask = scope.requestAnimationFrame, given = []
-const loop = time => { given.push(time); if (given.length < 40) ask(loop) }
+const loop = time => {
+  assert.ok(time <= performance.now())
+  given.push(time)
+  if (given.length < 40) ask(loop)
+}
+scope.performance.now = () => performance.now() + 1e6
 ask(loop)
 const pause = () => new Promise(done => setTimeout(done, 25))
 scope.bymaxFrames.walk(pause, [1, 2, 3, 4], 30)
-  .then(() => assert.ok(given.length > 8 && given.every((time, at) => at === 0 || time >= given[at - 1] + 1)))
+  .then(() => assert.ok(given.length > 8 && given.every((time, at) => at === 0 || time > given[at - 1])))
+""")
+
+    def test_the_callbacks_of_one_frame_are_given_the_same_time(self):
+        """Two drawings asked for the same frame agree on its time, whether the browser runs them or they run early."""
+        self.run_js(r"""
+const ask = scope.requestAnimationFrame, given = []
+const seek = at => new Promise(done => {
+  ask(time => { given.push(time); done() })
+  ask(time => given.push(time))
+  if (at > .05) done()
+})
+scope.bymaxFrames.walk(seek, [1, 2], 30).then(() => {
+  assert.equal(given.length, 4)
+  assert.equal(given[0], given[1])
+  assert.equal(given[2], given[3])
+  assert.ok(given[2] > given[1])
+})
 """)
 
     def test_a_seek_that_waits_for_an_animation_frame_ends(self):

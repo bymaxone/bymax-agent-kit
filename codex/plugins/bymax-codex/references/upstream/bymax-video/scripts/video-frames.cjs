@@ -76,14 +76,26 @@ function installGuard(scope) {
   // film. After each seek what is waiting for a frame is run at once, with what that asks in turn, as two frames would
   // run it. The browser keeps the request too: a seek that waits for a frame gets it, and whichever comes first runs.
   const askFrame = scope.requestAnimationFrame, asked = new Map()
-  // One clock for both runs, which moves on at every frame: a film may draw from the time between two, or divide by it.
-  let clock = 0
-  const nextTime = () => { clock = Math.max(scope.performance.now(), clock + 1); return clock }
+  // Both runs read the browser's clock, taken before a film can replace it, and wait for it to move on. A film may
+  // divide by the time between two frames, or take a frame's time from the present one: neither may be negative.
+  const now = scope.performance.now.bind(scope.performance)
+  let clock = 0, shown = null
+  const nextTime = () => {
+    const last = clock
+    while (clock <= last) clock = now()
+    return clock
+  }
+  // The callbacks of one frame are given the same time.
+  const frameTime = stamp => {
+    if (stamp === shown) return clock
+    shown = stamp
+    return nextTime()
+  }
   // A request already run or cancelled is not run.
-  const fire = (id, run, time) => { if (asked.delete(id)) run(time ?? nextTime()) }
+  const fire = (id, run, time) => { if (asked.delete(id)) run(time) }
   if (askFrame) {
     scope.requestAnimationFrame = run => {
-      const id = askFrame.call(scope, () => fire(id, run))
+      const id = askFrame.call(scope, stamp => fire(id, run, frameTime(stamp)))
       asked.set(id, run)
       return id
     }
@@ -120,6 +132,8 @@ function installGuard(scope) {
       const broken = []
       for (const frame of frames) {
         try { await seek(frame / fps) } catch (error) { noteError('film', 'script', error) }
+        // A seek may end inside a frame of the browser's, which first runs the rest of that frame.
+        await nextTask()
         runAsked()
         await nextTask()
         broken.push(...take().map(row => ({frame, ...row})))
