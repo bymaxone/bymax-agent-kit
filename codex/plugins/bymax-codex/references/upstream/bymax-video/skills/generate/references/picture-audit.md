@@ -29,6 +29,24 @@ Crop the hands, the feet, the face and any text, one file each.
 
 A cut-out has its own command (`references/cutout.md`, "The audit").
 
+## An object the film draws
+
+A prop drawn in code gets no audit from a generator's side, and a snapshot of
+the whole frame makes it small. For each object the viewer is meant to look at,
+render the frame where it is largest, the frames where it opens, breaks or
+changes hands, and the cover, and magnify it with the command above, whole and
+then by its joints. Read every crop for:
+
+- an outline that is open, doubled or changes weight where two shapes meet;
+- a sharp corner or a flat side on a curve that should be round;
+- a sliver of another colour along an edge or in a fold;
+- a part that ends in the air, or shows through the part in front of it;
+- a line of another weight than the character's beside it.
+
+Fix the drawing and look at the same crops again. Measured: a giant fruit had a
+hard corner and a stray line in its fold through every check of its film, and
+both were found on the enlarged cover.
+
 ## A brand character against its own drawing
 
 A character the brand already has is not redesigned by a film. A generator

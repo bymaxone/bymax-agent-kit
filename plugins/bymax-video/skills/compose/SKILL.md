@@ -167,7 +167,10 @@ beats you looked at:
   headline);
 - a third of the frame left to the bare backdrop;
 - a mascot or a person with anything over it: a panel on the ears, a
-  caption on the feet, a card on a hand;
+  caption on the feet, a card on a hand, a piece of confetti across the eyes;
+- a small ornament of the backdrop (a star, a flake, a petal) between the
+  letters of a title or a caption, where it reads as dirt on the type
+  (`references/house-style.md`, "Backdrop");
 - a panel, a title or a tilted box touching the brand mark or the progress
   bar;
 - the brand mark missing from a film whose brand kit turns it on;
@@ -178,6 +181,12 @@ beats you looked at:
 A snapshot in the middle of a beat misses what happens while something
 enters: take one more inside every entrance that tilts or slides past
 another element.
+
+An object the scene draws in code (the prop that carries the idea, a machine,
+a vehicle, a fruit) is also looked at enlarged, on the film and on the cover:
+`/bymax-video:generate`, `references/picture-audit.md`, "An object the film
+draws". A sheet hides an open outline or a sharp corner that a viewer sees on
+a phone held close.
 
 ## Render and deliver
 

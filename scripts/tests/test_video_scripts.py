@@ -329,6 +329,133 @@ class AudioMixTests(unittest.TestCase):
         self.assertAlmostEqual(measured['lufs'], -14.0, delta=2.0)
 
 
+class EffectsOverVoiceTests(unittest.TestCase):
+    """The effects of a plan are measured against the voice a word at a time, and the ones too close are named."""
+
+    WINDOW = int(audio.RATE * audio.WINDOW)
+
+    def tone(self, seconds, level):
+        """A square wave of one level, whose energy in every window is known."""
+        return array.array('f', [level, -level] * int(audio.RATE * seconds / 2))
+
+    def speech(self, *spans, level=0.5):
+        """Window energies of a voice that speaks only inside the given spans, in seconds."""
+        found = {}
+        for start, end in spans:
+            found.update(audio.energies(self.tone(end - start, level), start))
+        return found
+
+    def run_plan(self, sounds, effects, voices=1):
+        """Run the command on a plan whose files decode to `sounds`, the voice first; return status, output and errors."""
+        queue = list(sounds)
+
+        def runner(command, **kwargs):
+            sound = queue.pop(0)
+            return subprocess.CompletedProcess(command, 1 if sound is None else 0, stdout=sound.tobytes() if sound else b'')
+
+        with tempfile.TemporaryDirectory() as folder:
+            plan = Path(folder) / 'plan.json'
+            plan.write_text(json.dumps({'duration': 3, 'voices': [{'file': 'v.wav', 'start': 0}] * voices, 'effects': effects}))
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                status = audio.main(['effects', str(plan)], runner=runner)
+        return status, out.getvalue(), err.getvalue()
+
+    def test_a_sound_falls_in_the_windows_of_the_film_it_is_heard_in(self):
+        """Scenario: a sound starts half way through a window. Rule: its energy is split where it plays, at the plan's volume."""
+        found = audio.energies(self.tone(0.05, 1.0), start=1.025, volume=0.5)
+        self.assertEqual(sorted(found), [20, 21])
+        self.assertAlmostEqual(found[20], self.WINDOW / 2 * 0.25)
+        self.assertAlmostEqual(found[21], self.WINDOW / 2 * 0.25)
+
+    def test_a_loud_effect_is_caught_on_the_word_it_covers_however_long_the_voice_is(self):
+        """Scenario: a quarter of a second of noise in ten seconds of speech. Rule: the measure is the word, not the film."""
+        effect = audio.energies(self.tone(0.25, 0.5), start=4.0)
+        (margin, moment), = audio.closest(self.speech((0, 10)), [effect])
+        self.assertAlmostEqual(margin, 0.0, delta=0.1)
+        self.assertAlmostEqual(moment, 4.0, delta=0.05)
+
+    def test_an_effect_in_a_pause_is_clear_of_the_voice(self):
+        """Scenario: a hit at full level between two sentences. Rule: only spoken windows count against an effect."""
+        effect = audio.energies(self.tone(0.4, 1.0), start=1.3)
+        self.assertEqual(audio.closest(self.speech((0, 1), (2, 3)), [effect]), [None])
+
+    def test_the_room_between_words_is_not_speech(self):
+        """Scenario: a hit over the noise of the room. Rule: a window far under the voice is a pause, not a word."""
+        voice = {**self.speech((0, 3), level=0.005), **self.speech((0, 1), (2, 3))}
+        effect = audio.energies(self.tone(0.4, 1.0), start=1.3)
+        self.assertEqual(audio.closest(voice, [effect]), [None])
+
+    def test_quiet_effects_that_overlap_are_added_up(self):
+        """Scenario: four effects each 8 dB under the voice, at once. Rule: together they hide the word, so one is named."""
+        level = 0.5 * 10 ** (-8 / 20)
+        effects = [audio.energies(self.tone(0.5, level), start=1.0) for _ in range(4)]
+        alone = audio.closest(self.speech((0, 3)), effects[:1])
+        together = [found for found in audio.closest(self.speech((0, 3)), effects) if found]
+        self.assertGreater(alone[0][0], audio.CLEAR_OF_VOICE)
+        self.assertLess(min(together)[0], audio.CLEAR_OF_VOICE)
+
+    def test_a_silent_voice_or_no_effect_gives_nothing_to_compare(self):
+        """Rule: silence is not speech, and an empty list of effects is an empty answer, not an error."""
+        self.assertEqual(audio.closest({0: 0.0, 1: 0.0}, [{0: 1.0}]), [None])
+        self.assertEqual(audio.closest(self.speech((0, 1)), []), [])
+
+    def test_the_command_names_the_loud_effect_and_says_how_much_to_take_off(self):
+        """Scenario: one effect level with the voice, one 12 dB under it. Rule: exit 1, and only the first is LOUD."""
+        effects = [{'file': 'lamp.wav', 'start': 0.5}, {'file': 'tick.wav', 'start': 2.0, 'volume': 0.25}]
+        status, out, _ = self.run_plan([self.tone(3, 0.5), self.tone(0.5, 0.5), self.tone(0.5, 0.5)], effects)
+        self.assertEqual(status, 1)
+        loud, clear = out.splitlines()
+        self.assertTrue(loud.startswith('LOUD  lamp.wav at 0.50 s'), loud)
+        self.assertIn('take 3.0 dB off', loud)
+        self.assertTrue(clear.startswith('OK    tick.wav at 2.00 s'), clear)
+
+    def test_taking_off_what_the_line_says_clears_the_effect(self):
+        """Scenario: the same lamp, 3.1 dB lower. Rule: the advice, followed, ends in exit 0."""
+        effects = [{'file': 'lamp.wav', 'start': 0.5, 'volume': 10 ** (-3.1 / 20)}]
+        status, out, _ = self.run_plan([self.tone(3, 0.5), self.tone(0.5, 0.5)], effects)
+        self.assertEqual((status, out[:4]), (0, 'OK  '))
+
+    def test_a_file_that_cannot_be_read_is_not_a_pass(self):
+        """Scenario: the voice, then an effect, gives no audio. Rule: exit 2 and no verdict on any effect."""
+        effects = [{'file': 'lamp.wav', 'start': 0.5}]
+        for sounds in ([None, self.tone(0.5, 0.5)], [self.tone(3, 0.5), None]):
+            status, out, err = self.run_plan(sounds, effects)
+            self.assertEqual((status, out), (2, ''))
+            self.assertIn('could not be read', err)
+
+    def test_the_voice_is_decoded_through_a_graph_that_cannot_stall(self):
+        """A split drained by a null sink with an endless pad behind it stalled ffmpeg now and then."""
+        plan = {'duration': 3.0, 'voices': [{'file': 'a.wav', 'start': 0}]}
+        command = audio.voice_command(plan, 'film')
+        graph = command[command.index('-filter_complex') + 1]
+        self.assertIn(audio.VOICE_CHAIN, graph)
+        self.assertTrue(graph.endswith('atrim=0:3.0[out]'), graph)
+        for part in ('asplit', 'anullsink', 'apad'):
+            self.assertNotIn(part, graph)
+
+    def test_a_plan_without_effects_says_so(self):
+        """Rule: nothing to measure is said in words, never printed as an empty pass."""
+        self.assertEqual(self.run_plan([self.tone(3, 0.5)], [])[:2], (0, 'the plan has no effects\n'))
+
+    @unittest.skipUnless(HAS_FFMPEG, 'ffmpeg is not installed')
+    def test_ffmpeg_decodes_the_voice_bus_and_the_effects_of_a_real_plan(self):
+        """Generated tones: an effect over the second clip is named, and the same effect in the pause is not."""
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            for name, frequency, seconds in (('a.wav', 300, 1), ('b.wav', 400, 1), ('hit.wav', 900, 0.3)):
+                subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i',
+                                f'sine=frequency={frequency}:duration={seconds}', str(base / name)], check=True)
+            found = {}
+            for start in (1.3, 2.4):
+                (base / 'plan.json').write_text(json.dumps({
+                    'duration': 3.0, 'voices': [{'file': 'a.wav', 'start': 0}, {'file': 'b.wav', 'start': 2}],
+                    'effects': [{'file': 'hit.wav', 'start': start, 'volume': 4}]}))
+                with contextlib.redirect_stdout(io.StringIO()):
+                    found[start] = audio.main(['effects', str(base / 'plan.json')])
+        self.assertEqual(found, {1.3: 0, 2.4: 1})
+
+
 class DeliveryCheckTests(unittest.TestCase):
     """The delivery check reads ffmpeg's reports and fails on what misses the target."""
 
