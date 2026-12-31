@@ -1,0 +1,327 @@
+#!/usr/bin/env node
+/**
+ * Draw every frame of a film and refuse one that stops half way or is asked to draw a value that is not a number.
+ *
+ * Layer: plugin helper script of /bymax-video:compose (checking the scenes before the render).
+ * A canvas scene that passes a negative radius stops drawing there: the rest of that frame is missing, the engine goes
+ * on, and its check looks at a few moments only. A value that is not a number is dropped with no error at all. Both
+ * last a frame or two, so neither shows on a sheet of spaced frames.
+ *
+ * The film is opened by the engine's own parts, the ones its check uses: they join the scene files into one page, serve
+ * it, open it at the film's size and seek it. A page assembled here instead would load scripts, resolve paths and
+ * measure elements in ways the render does not. What it sees: an error raised while a frame is drawn, and a canvas
+ * call or property given a value that is not finite. It does not judge the picture, nor what WebGL draws.
+ *
+ * Usage: video-frames.cjs <film>/project [--engine <folder>] [--fps 30] [--json]
+ *        The engine folder is `.claude/video/engine`, found above the project when it is not named.
+ * Exit:  0 every frame drew to its end, 1 broken frames, 2 the film could not be checked, or the engine refuses to
+ *        start it.
+ */
+'use strict'
+const fs = require('node:fs')
+const path = require('node:path')
+const {pathToFileURL} = require('node:url')
+
+const CHUNK = 120
+const SHOWN = 20
+const LOAD_MS = 60000
+const READY_MS = 20000
+const REGISTER_MS = 5000
+
+/** Runs in the page before any script: records each canvas call the browser refuses or drops, and each error. */
+function installGuard(scope) {
+  const seen = new Map(), known = new WeakSet()
+  const note = (scene, call, reason) => seen.set(JSON.stringify([scene, call, reason]), {scene, call, reason})
+  const sceneOf = target => target.canvas?.closest?.('[data-composition-id]')?.dataset.compositionId ?? 'film'
+  const loose = value => typeof value === 'number' && !Number.isFinite(value)
+  // One error passes through the canvas call, the timeline and the page: the first to see it names it.
+  const noteError = (scene, call, error) => {
+    if (error !== null && typeof error === 'object') {
+      if (known.has(error)) return
+      known.add(error)
+    }
+    note(scene, call, error?.message ?? String(error))
+  }
+  const watch = (type, name, found) => {
+    if (typeof found.value === 'function' && name !== 'constructor') {
+      const real = found.value
+      found.value = function (...args) {
+        if (args.flat().some(loose)) note(sceneOf(this), name, 'a value is not a finite number')
+        try { return real.apply(this, args) } catch (error) { noteError(sceneOf(this), name, error); throw error }
+      }
+    } else if (found.set) {
+      const real = found.set
+      found.set = function (value) {
+        if (loose(value)) note(sceneOf(this), name, 'the value is not a finite number')
+        real.call(this, value)
+      }
+    } else return
+    Object.defineProperty(type.prototype, name, found)
+  }
+  for (const type of ['CanvasRenderingContext2D', 'OffscreenCanvasRenderingContext2D', 'Path2D']) {
+    if (!scope[type]) continue
+    for (const [name, found] of Object.entries(Object.getOwnPropertyDescriptors(scope[type].prototype))) {
+      watch(scope[type], name, found)
+    }
+  }
+  scope.addEventListener('error', event => noteError('film', 'script', event.error ?? event.message))
+  scope.addEventListener('unhandledrejection', event => noteError('film', 'script', event.reason))
+  // The browser reports a rejected promise in a later task.
+  const nextTask = () => new Promise(done => {
+    const channel = new MessageChannel()
+    channel.port1.onmessage = () => { channel.port1.close(); done() }
+    channel.port2.postMessage(0)
+  })
+  // The engine's own clock asks for an animation frame at every seek, so waiting for the screen would take a minute a
+  // film. After each seek what is waiting for a frame is run at once, with what that asks in turn, as two frames would
+  // run it. The browser keeps the request too: a seek that waits for a frame gets it, and whichever comes first runs.
+  const askFrame = scope.requestAnimationFrame, asked = new Map()
+  // Both runs read the browser's clock, taken before a film can replace it, and wait for it to move on. A film may
+  // divide by the time between two frames, or take a frame's time from the present one: neither may be negative.
+  const now = scope.performance.now.bind(scope.performance)
+  let clock = 0, shown = null
+  const nextTime = () => {
+    const last = clock
+    while (clock <= last) clock = now()
+    return clock
+  }
+  // The callbacks of one frame are given the same time.
+  const frameTime = stamp => {
+    if (stamp === shown) return clock
+    shown = stamp
+    return nextTime()
+  }
+  // A request already run or cancelled is not run.
+  const fire = (id, run, time) => { if (asked.delete(id)) run(time) }
+  if (askFrame) {
+    scope.requestAnimationFrame = run => {
+      const id = askFrame.call(scope, stamp => fire(id, run, frameTime(stamp)))
+      asked.set(id, run)
+      return id
+    }
+    scope.cancelAnimationFrame = id => { asked.delete(id) }
+  }
+  const runAsked = () => {
+    for (let turn = 0; turn < 2; turn++) {
+      const time = nextTime()
+      for (const [id, run] of [...asked]) {
+        try { fire(id, run, time) } catch (error) { noteError('film', 'script', error) }
+      }
+    }
+  }
+  const twoFrames = async () => {
+    for (let turn = 0; askFrame && turn < 2; turn++) await new Promise(done => askFrame.call(scope, done))
+  }
+  const take = () => { const rows = [...seen.values()]; seen.clear(); return rows }
+  scope.bymaxFrames = {
+    take,
+    /** The engine swallows an error a scene's timeline raises, so each timeline reports its own on the way. */
+    watchTimelines(timelines) {
+      for (const [scene, timeline] of Object.entries(timelines)) {
+        for (const name of ['totalTime', 'time', 'seek', 'render']) {
+          const real = timeline?.[name]
+          if (typeof real !== 'function') continue
+          timeline[name] = function (...args) {
+            try { return real.apply(this, args) } catch (error) { noteError(scene, 'script', error); throw error }
+          }
+        }
+      }
+    },
+    /** Seek the film to each frame and return the problems of every frame that had one. */
+    async walk(seek, frames, fps) {
+      const broken = []
+      for (const frame of frames) {
+        try { await seek(frame / fps) } catch (error) { noteError('film', 'script', error) }
+        // A seek may end inside a frame of the browser's, which first runs the rest of that frame.
+        await nextTask()
+        runAsked()
+        await nextTask()
+        broken.push(...take().map(row => ({frame, ...row})))
+      }
+      // What the last frame left for later than that is still reported.
+      await twoFrames()
+      broken.push(...take().map(row => ({frame: frames.at(-1), ...row})))
+      return broken
+    },
+  }
+}
+
+/** The frames in the order they are checked: to the end, then back to the first one. */
+function framesOf(duration, fps) {
+  // The tolerance keeps a length that falls on a frame from gaining one through a rounding error.
+  const count = Math.max(1, Math.ceil(duration * fps - 1e-6))
+  const there = Array.from({length: count}, (_, frame) => frame)
+  // A timeline standing at its start answers a seek to it without drawing: only the way back draws a scene's first
+  // frame.
+  return {count, order: [...there, ...there.toReversed()]}
+}
+
+/** Neighbouring frames with the same problem, as one row each. What failed before the first frame has none. */
+function group(broken) {
+  const rows = [], open = new Map(), met = new Set()
+  for (const {scene, frame, call, reason} of [...broken].sort((a, b) => a.frame - b.frame)) {
+    const key = JSON.stringify([scene, call, reason]), exact = `${frame} ${key}`
+    if (met.has(exact)) continue
+    met.add(exact)
+    const row = open.get(key)
+    if (row && row.last !== null && row.last === frame - 1) row.last = frame
+    else {
+      const fresh = {scene, call, reason, first: frame, last: frame}
+      rows.push(fresh)
+      open.set(key, fresh)
+    }
+  }
+  return rows
+}
+
+/** Runs in the page: the scenes with no timeline, but for those that say so, which is the rule the render waits by. */
+function unregistered() {
+  return [...document.querySelectorAll('[data-composition-id]:not([data-no-timeline])')]
+    .map(scene => scene.dataset.compositionId).filter(id => id && !window.__timelines?.[id])
+}
+
+/** Runs in the page: the film's length, and the scene times that are not numbers. */
+function readFilm() {
+  const faults = []
+  for (const {dataset} of document.querySelectorAll('[data-composition-id]')) {
+    for (const name of ['start', 'duration']) {
+      const text = dataset[name]
+      if (text !== undefined && (text.trim() === '' || !Number.isFinite(Number(text)))) {
+        faults.push(`${dataset.compositionId}: data-${name} must be a number of seconds`)
+      }
+    }
+  }
+  return {duration: window.__player?.getDuration?.(), faults}
+}
+
+/** Runs in the page: one seek as the engine's check does it, waited for where the film asks for a wait. */
+async function seekFrame(seekInPage, at) {
+  seekInPage(at, true, true, false)
+  await window.__hfWaitForSeekCompletion?.({videoFrames: false, timeoutMs: 5000})
+}
+
+/** Check every frame of the film open in the page. `caught` holds the scene script errors the engine printed. */
+async function inspect(page, seekInPage, fps, caught) {
+  const loading = []
+  const load = async () => {
+    loading.push(...await page.evaluate(() => window.bymaxFrames.take()))
+    const failed = caught[0] ?? loading.find(row => row.call === 'script')?.reason
+    if (failed) throw Error(`the film raised an error while loading: ${failed}`)
+  }
+  await load()
+  // A scene may register its timeline once its data has arrived.
+  await page.waitForFunction(`!(${unregistered})().length`, {timeout: REGISTER_MS}).catch(() => {})
+  await load()
+  const waiting = await page.evaluate(unregistered)
+  if (waiting.length) {
+    throw Error(`no timeline is registered for ${waiting.map(id => `"${id}"`).join(', ')}; ` +
+      'a scene meant to have none says so with data-no-timeline')
+  }
+  const {duration, faults} = await page.evaluate(readFilm)
+  if (!Number.isFinite(duration) || duration <= 0) throw Error('the film has no duration')
+  if (faults.length) throw Error(faults.join('; '))
+  await page.evaluate(`window.bymaxFrames.watchTimelines(window.__timelines)
+    window.bymaxFrames.seek = at => (${seekFrame})(${seekInPage}, at)`)
+  const {count, order} = framesOf(duration, fps), broken = loading.map(row => ({frame: null, ...row}))
+  for (let from = 0; from < order.length; from += CHUNK) {
+    broken.push(...await page.evaluate((frames, rate) =>
+      window.bymaxFrames.walk(window.bymaxFrames.seek, frames, rate), order.slice(from, from + CHUNK), fps))
+  }
+  return {frames: count, broken: group(broken)}
+}
+
+/** The engine's folder: the one named, or the nearest `engine` above the project. */
+function findEngine(project, named) {
+  const has = folder => fs.existsSync(path.join(folder, 'node_modules', 'hyperframes'))
+  if (named) {
+    if (!has(named)) throw Error(`no engine in ${named}`)
+    return path.resolve(named)
+  }
+  for (let folder = path.resolve(project); ; folder = path.dirname(folder)) {
+    if (has(path.join(folder, 'engine'))) return path.join(folder, 'engine')
+    if (folder === path.dirname(folder)) throw Error('no engine above the project: pass --engine <folder>')
+  }
+}
+
+/** One of the engine's own modules, found by its name: the rest of the file name changes with each release. */
+async function enginePart(home, name, ...wanted) {
+  const folder = path.join(home, 'node_modules', 'hyperframes', 'dist')
+  const files = fs.readdirSync(folder).filter(file => file.startsWith(`${name}-`) && file.endsWith('.js'))
+  const part = files.length === 1 ? await import(pathToFileURL(path.join(folder, files[0])).href) : {}
+  const missing = wanted.find(each => typeof part[each] !== 'function')
+  if (missing) {
+    throw Error(`the engine in ${home} has no ${missing}: install the release named in references/hyperframes.md`)
+  }
+  return part
+}
+
+/** Open the film as the engine's check opens it, and check it. */
+async function check(project, {engine, fps}) {
+  const home = findEngine(project, engine), folder = path.resolve(project)
+  if (!fs.existsSync(path.join(folder, 'index.html'))) throw Error(`no index.html in ${project}`)
+  process.env.HYPERFRAMES_NO_TELEMETRY = '1'
+  const {bundleWithLocalizedFonts} = await enginePart(home, 'bundleWithLocalizedFonts', 'bundleWithLocalizedFonts')
+  const {serveStaticProjectHtml} = await enginePart(home, 'staticProjectServer', 'serveStaticProjectHtml')
+  const {openSettledCompositionPage, seekInPage} =
+    await enginePart(home, 'captureCompositionFrame', 'openSettledCompositionPage', 'seekInPage')
+  const html = await bundleWithLocalizedFonts(folder), caught = []
+  const server = await serveStaticProjectHtml(folder, html)
+  try {
+    const {browser, page, renderReadyTimedOut} = await openSettledCompositionPage(html, server.url, {
+      navigationTimeoutMs: LOAD_MS,
+      renderReadyTimeoutMs: READY_MS,
+      renderReadyWarningSuffix: 'the film is not checked',
+      beforeNavigate: tab => {
+        // The engine catches what a scene file's script raises and only prints it.
+        tab.on('console', line => {
+          const [, reason] = line.text().match(/composition script error: (.*)/) ?? []
+          if (reason) caught.push(reason)
+        })
+        return tab.evaluateOnNewDocument(`(${installGuard})(window)`)
+      },
+    })
+    try {
+      if (renderReadyTimedOut) throw Error('the film did not become ready to render')
+      return await inspect(page, seekInPage, fps, caught)
+    } finally { await browser.close() }
+  } finally { await server.close() }
+}
+
+/** The command line, refused when a part of it is not understood. */
+function options(args) {
+  const found = {fps: 30, json: false}
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--json') found.json = true
+    else if (args[i] === '--engine' || args[i] === '--fps') {
+      const name = args[i].slice(2), value = args[++i]
+      if (value === undefined) throw Error(`--${name} needs a value`)
+      found[name] = name === 'fps' ? Number(value) : value
+    } else if (args[i].startsWith('--') || found.project) throw Error(`unknown argument ${args[i]}`)
+    else found.project = args[i]
+  }
+  if (!found.project) throw Error('usage: video-frames.cjs <film>/project [--engine <folder>] [--fps 30] [--json]')
+  if (!Number.isFinite(found.fps) || found.fps <= 0 || found.fps > 240) throw Error('--fps must be between 1 and 240')
+  return found
+}
+
+/** Print the result, for a person or as JSON, and set the exit code. */
+async function run() {
+  const asked = options(process.argv.slice(2))
+  const {frames, broken} = await check(asked.project, asked)
+  if (asked.json) console.log(JSON.stringify({ok: !broken.length, frames, fps: asked.fps, broken}))
+  else if (!broken.length) console.log(`PASS: all ${frames} frames drew to their end`)
+  else {
+    const at = frame => (frame / asked.fps).toFixed(2)
+    for (const row of broken.slice(0, SHOWN)) {
+      const span = row.first === null ? 'while the film loads'
+        : `${row.first === row.last ? 'frame' : `frames ${row.first} to`} ${row.last} (${at(row.first)} s)`
+      console.log(`FAIL: ${row.scene}, ${span}: ${row.call}: ${row.reason}`)
+    }
+    if (broken.length > SHOWN) console.log(`and ${broken.length - SHOWN} more, listed whole by --json`)
+  }
+  process.exitCode = broken.length ? 1 : 0
+}
+
+if (require.main === module) {
+  run().catch(error => { console.error(error.message.split('\n')[0]); process.exitCode = 2 })
+} else module.exports = {findEngine, framesOf, group, installGuard, options}

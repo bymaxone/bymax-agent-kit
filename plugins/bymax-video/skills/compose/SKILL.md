@@ -139,6 +139,24 @@ safe area of the brand kit's platform, and read every finding:
 | `line_unread` | a line leaves before it can be read | hold it longer, or cut words |
 | `timeline_track_too_dense` on the captions scene | one timed element per caption group | expected for captions; report it as accepted |
 
+The engine's check looks at a few moments of the film. A film with a scene
+drawn in a `<canvas>` is also drawn whole, frame by frame, before it is
+rendered:
+
+```text
+node "${CLAUDE_PLUGIN_ROOT}/scripts/video-frames.cjs" <film>/project
+```
+
+It opens the film in the engine's browser and exits 1 naming each frame whose
+drawing stopped at an error (a negative radius, for example) or was given a
+value that is not a number, which the canvas drops in silence. Measured: a
+31 s film had nine such frames, each missing part of its picture, and passed
+the engine's check and the delivery check. Fix the
+scene's arithmetic, never by catching the error: a caught error leaves the
+frame just as unfinished, and is reported too. Exit 2 means the film was not
+checked; the reason is printed, and it is not a pass. A film is not rendered
+until this exits 0, and it is run again after every change to a canvas scene.
+
 Then take snapshots at the middle of every beat and **look at them**: the
 check measures boxes, not whether a card covers the face or a caption sits on
 the app's button. A problem you can see and the check did not report is still
@@ -153,6 +171,8 @@ beats you looked at:
 - a panel, a title or a tilted box touching the brand mark or the progress
   bar;
 - the brand mark missing from a film whose brand kit turns it on;
+- a character whose pose or expression contradicts the word being said at
+  that moment (a blink on the word "awake");
 - a box that rests tilted when the brief did not ask for a tilt.
 
 A snapshot in the middle of a beat misses what happens while something

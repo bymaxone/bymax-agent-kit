@@ -243,6 +243,14 @@ subject stay inside the middle 1080×1080 so a grid crop keeps them. Read it
 at the size of a grid tile before delivering: a headline that cannot be read
 at 270 px wide is too small.
 
+**The logo on the cover.** Every cover carries the brand's logo, whatever its
+source and whatever `top_mark` says, unless the brief says the cover has
+none. It goes where that cover has free, even background, clear of the face,
+the mascot and the headline and between y 240 and 1680, the part a 3:4 grid
+tile shows; 280 to 350 px wide suits a cover of 1080. Use the version drawn
+for that background, light or dark. Look at it at full size: over hair,
+foliage or a pattern the name stops reading, and the logo moves.
+
 ## Pacing
 
 - Frame 0 is the thumbnail: the face or the headline is already there.

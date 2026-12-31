@@ -52,7 +52,9 @@ what the viewer will see and for how long:
   still is offered as a change, never chosen silently.
 - **The cover** is a still of 1080×1920 delivered beside the film. A profile
   grid crops it: keep the headline and the subject inside the middle
-  1080×1080, and say that the platform's crop may differ. Each suggestion
+  1080×1080, and say that the platform's crop may differ. It carries the
+  brand's logo (`/bymax-video:compose`,
+  `references/house-style.md`, "The logo on the cover"). Each suggestion
   names its source: which frame, which kit assets, or which tool and what it
   would be asked to draw.
 

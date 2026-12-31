@@ -499,7 +499,7 @@ frame-by-frame review of the mascot left undecided or made for another cut.
 | Skill | What it does |
 |---|---|
 | `/bymax-video:video [init \| status] [request]` | The director: intake, tool access, interview, permission, brief, then routes to the skills below and delivers a measured file. `init` writes the brand kit. |
-| `/bymax-video:compose` | HTML scenes on a timeline rendered by a pinned local engine ([HyperFrames](https://github.com/heygen-com/hyperframes), not bundled), the mix joined afterwards, the layout checks and the delivery check, with a numbered frame-by-frame review of every mascot and enlarged shot; holds the house-style starter. |
+| `/bymax-video:compose` | HTML scenes on a timeline rendered by a pinned local engine ([HyperFrames](https://github.com/heygen-com/hyperframes), not bundled), the mix joined afterwards, the layout checks, a check that every frame of a canvas scene draws to its end and the delivery check, with a numbered frame-by-frame review of every mascot and enlarged shot; holds the house-style starter. |
 | `/bymax-video:edit` | Cuts a recording of someone talking from an approved cut list: word-boundary cuts, punch-ins, 9:16 reframe. Never modifies the source. |
 | `/bymax-video:voice` | Narration in the brand voice (paid, asked first), local word timings, and one mix with ducked music, normalised to −14 LUFS and measured. |
 | `/bymax-video:generate` | Paid generation behind a gate (Runway, ElevenLabs, Buzzy): images, clips, a mascot keyed off green, sounds, music, cut-outs; every call approved and recorded in a ledger. |
