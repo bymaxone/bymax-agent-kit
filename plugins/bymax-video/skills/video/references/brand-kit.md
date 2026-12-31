@@ -73,6 +73,8 @@ the animation, which is never repeated. Compare the film's characters with
 the originals first: a film can set the scene's style and still carry a
 character defect that must not become the standard. Later films start from
 the guide, and their brief names the new idea and what of the guide it uses.
+What `fixed` lists wins over the rule that each film takes a new wash, accent
+and backdrop; that rule still governs everything `fixed` leaves out.
 
 ## Changing it
 

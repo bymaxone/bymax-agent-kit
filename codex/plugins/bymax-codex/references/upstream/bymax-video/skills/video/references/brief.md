@@ -82,7 +82,7 @@ downstream builds what the brief says and nothing else.
 
 A storyboard row describes a known effect well enough to be approved. It does
 not describe an idea the user has never seen: a device invented for this film,
-a `recipe` of the catalogue, a camera move that carries several beats. Build
+or a camera move that carries several beats. Build
 that idea alone before the brief and show it moving with the brief:
 
 - made only from what is free and already here: the engine, the brand's own

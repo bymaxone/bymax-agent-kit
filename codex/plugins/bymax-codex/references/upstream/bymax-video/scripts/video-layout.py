@@ -17,7 +17,7 @@ title), `subject` (a mascot, a person, as the visible box `fit` printed) or `cap
 `rotate` is the widest tilt the element reaches while it moves, measured from upright:
 the check covers every angle on the way there. A subject may carry `stands_on`, the name of
 the one panel that is its ground (the top edge of a phone, a dial): that contact is allowed
-while its feet meet the ground's top edge and nothing else of it covers the panel.
+while the middle of the subject is over the panel and its feet meet the panel's top edge.
 
 Usage: video-layout.py box <clip-or-image>
        video-layout.py fit --size WxH --box x1,y1,x2,y2 --lane top,bottom --centre-x X [--max-width W]
@@ -122,7 +122,9 @@ def on_its_ground(one, other):
     """Whether one of the two is a subject standing on the top edge of the other, the ground it names."""
     for subject, ground in ((one, other), (other, one)):
         if subject['kind'] == 'subject' and ground['kind'] == 'panel' and subject.get('stands_on') == ground['name']:
-            return abs(bounds(subject)[3] - bounds(ground)[1]) <= FOOT_REACH
+            left, top, right, _ = bounds(ground)
+            feet = bounds(subject)
+            return left <= (feet[0] + feet[2]) / 2 <= right and abs(feet[3] - top) <= FOOT_REACH
     return False
 
 

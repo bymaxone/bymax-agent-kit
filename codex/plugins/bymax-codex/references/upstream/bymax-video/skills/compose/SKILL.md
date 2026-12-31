@@ -125,7 +125,7 @@ safe area of the brand kit's platform, and read every finding:
 | Finding | Meaning | Do |
 | --- | --- | --- |
 | an error | the film is broken | fix it |
-| a failure of `video-layout.py check` | two elements of different kinds overlap, something crowds a mark or a subject, or a mark is above the clear band | move the element to its lane; never edit the layout file to pass |
+| a failure of `video-layout.py check` | two elements overlap, something crowds a mark or a subject, or a mark is above the clear band | move the element to its lane; a subject the brief stands on a panel names it in `stands_on`; never edit the layout file to pass |
 | `outside_safe_zone` | text or the product sits where the platform draws its interface | move it inside; text that is decoration on purpose is marked `data-layout-allow-safe-zone` and named in the report |
 | `content_overlap`, `container_overflow` | two things collide, or text runs out of its box | fix the geometry or the timing |
 | `first_frame_empty` | frame 0 is the thumbnail and it shows nothing | put the hook's picture or headline on screen at 0 s |

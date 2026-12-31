@@ -39,7 +39,7 @@ brand kit) twice: the still, before a clip is made from it, and the clip,
 before it enters the film.
 
 1. Put the original and the candidate side by side at the same height, on
-   the film's background, large enough to see the line work. For a clip use
+   the same background, large enough to see the line work. For a clip use
    the first, the middle and the last frame, and any frame where it turns.
 2. Go through what identifies it, one item at a time: the outline (present
    or not, its colour and weight, closed all the way round), the colours of
