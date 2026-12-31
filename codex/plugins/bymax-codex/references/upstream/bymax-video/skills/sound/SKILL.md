@@ -90,7 +90,7 @@ in the plan, measure the effects against it, then run the mix:
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-audio.py" effects <film>/audio/plan.json
 ```
 
-Each `LOUD` line is an effect that comes within 3 dB of a spoken word: lower it
+Each `LOUD` line names an effect to act on: lower it
 by what the line says, move it into a pause, or keep it and say why in the
 report (`/bymax-video:voice`, "Mix"). A generated or library sound needs this
 most: its level is whatever its maker gave it. Measured: four lamps lighting up

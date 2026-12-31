@@ -147,7 +147,7 @@ as the mix treats it, about a word at a time, and prints one line per effect. It
 the loudest effect there as `LOUD`, with the moment and how much to take off.
 Lower its `volume` in the plan (6 dB is half), or move it into the pause beside
 the word, and run it again. An effect kept that close on purpose is named in the
-report with its reason. Exit 2 means a file could not be read: nothing was
+report with its reason. Exit 2 means nothing was
 measured, and it is not a pass.
 
 Then measure the mix:

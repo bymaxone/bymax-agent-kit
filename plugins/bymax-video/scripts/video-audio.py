@@ -14,7 +14,7 @@ where the noise sits. `noise` measures how far the speech stands above
 the room between words: the agent does not hear, so the number is what says
 whether a recording needs cleaning and whether cleaning helped. `effects` measures the
 sound effects of a plan against the voice, at the levels the mix gives both, and names
-each one that comes too close to a spoken word.
+those that come too close to a spoken word.
 
 Plan: {"duration": 35.4,
        "voices": [{"file": "v0.wav", "start": 0.35}],
@@ -27,7 +27,7 @@ Usage: video-audio.py mix <plan.json> --out <mix.m4a> [--lufs -14] [--peak -1.5]
        video-audio.py clean <recording> --out <voice.wav> [--strength light|medium|strong] [--model <file.rnnn>]
        video-audio.py noise <audio> [--json]
        video-audio.py effects <plan.json>
-`effects` exits 1 when an effect comes too close to a word, 2 when the plan cannot be measured.
+`effects` exits 1 when the effects come too close to a word, 2 when nothing was measured.
 """
 import argparse
 import array
@@ -60,7 +60,7 @@ DEFAULT_FLOOR = -45
 CLEAR_OF_VOICE = 3.0
 # A window is speech when it is within this many decibels of the loudest window of the voice.
 SPEECH_RANGE = 25
-# Five windows of 0.05 s, about one short word; three of them spoken make it a word.
+# About one short word, and how much of it must be spoken to count as one.
 WORD_WINDOWS, SPOKEN_WINDOWS = 5, 3
 
 
@@ -253,7 +253,7 @@ def closest(voice, effects):
 
 
 def measure_effects(plan, base, runner=subprocess.run):
-    """What `closest` finds for the plan's effects; None when a file gives no audio."""
+    """What `closest` finds for the plan's effects; None when a file gives no audio or the voice is silent."""
     effects = plan.get('effects', [])
     commands = [voice_command(plan, base)]
     commands += [decode_command(['-i', str(pathlib.Path(base) / e['file'])]) for e in effects]
@@ -266,7 +266,8 @@ def measure_effects(plan, base, runner=subprocess.run):
         samples.frombytes(done.stdout[:len(done.stdout) - len(done.stdout) % 4])
         decoded.append(samples)
     placed = [energies(s, e['start'], e.get('volume', 1)) for s, e in zip(decoded[1:], effects)]
-    return closest(energies(decoded[0]), placed)
+    voice = energies(decoded[0])
+    return closest(voice, placed) if any(voice.values()) else None
 
 
 def effects_report(effects, worst):
@@ -282,6 +283,25 @@ def effects_report(effects, worst):
         else:
             lines.append(f'OK    {name}: the voice stays {found[0]:.1f} dB over it')
     return lines
+
+
+def check_effects(plan_path, runner=subprocess.run):
+    """Print the report of a plan's effects; 0 when all are clear, 1 when one is too close, 2 when nothing was measured."""
+    try:
+        plan = json.loads(plan_path.read_text())
+        effects = plan.get('effects', [])
+        if not plan.get('voices'):
+            print('the plan names no voice clip', file=sys.stderr)
+            return 2
+        worst = measure_effects(plan, plan_path.parent, runner)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        print(f'the plan cannot be measured: {type(error).__name__}: {error}', file=sys.stderr)
+        return 2
+    if worst is None:
+        print('the voice or an effect of the plan gives no sound', file=sys.stderr)
+        return 2
+    print('\n'.join(effects_report(effects, worst)) or 'the plan has no effects')
+    return int(any(found and found[0] < CLEAR_OF_VOICE for found in worst))
 
 
 def main(argv=None, runner=subprocess.run):
@@ -320,18 +340,13 @@ def main(argv=None, runner=subprocess.run):
         return 0
     if args.command == 'mux':
         return runner(mux_command(args.video, args.audio, args.out), check=False).returncode
+    if args.command == 'effects':
+        return check_effects(pathlib.Path(args.plan), runner)
     plan_path = pathlib.Path(args.plan)
     plan = json.loads(plan_path.read_text())
     if not plan.get('voices'):
         print('the plan names no voice clip', file=sys.stderr)
         return 2
-    if args.command == 'effects':
-        worst = measure_effects(plan, plan_path.parent, runner)
-        if worst is None:
-            print('the voice or an effect of the plan could not be read', file=sys.stderr)
-            return 2
-        print('\n'.join(effects_report(plan.get('effects', []), worst)) or 'the plan has no effects')
-        return int(any(found and found[0] < CLEAR_OF_VOICE for found in worst))
     return runner(mix_command(plan, plan_path.parent, args.out, args.lufs, args.peak), check=False).returncode
 
 

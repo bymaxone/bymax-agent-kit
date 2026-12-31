@@ -369,7 +369,7 @@ class EffectsOverVoiceTests(unittest.TestCase):
         self.assertAlmostEqual(found[21], self.WINDOW / 2 * 0.25)
 
     def test_a_loud_effect_is_caught_on_the_word_it_covers_however_long_the_voice_is(self):
-        """Scenario: a quarter of a second of noise in ten seconds of speech. Rule: the measure is the word, not the film."""
+        """Scenario: a quarter of a second of tone in ten seconds of speech. Rule: the measure is the word, not the film."""
         effect = audio.energies(self.tone(0.25, 0.5), start=4.0)
         (margin, moment), = audio.closest(self.speech((0, 10)), [effect])
         self.assertAlmostEqual(margin, 0.0, delta=0.1)
@@ -422,7 +422,7 @@ class EffectsOverVoiceTests(unittest.TestCase):
         for sounds in ([None, self.tone(0.5, 0.5)], [self.tone(3, 0.5), None]):
             status, out, err = self.run_plan(sounds, effects)
             self.assertEqual((status, out), (2, ''))
-            self.assertIn('could not be read', err)
+            self.assertIn('no sound', err)
 
     def test_the_voice_is_decoded_through_a_graph_that_cannot_stall(self):
         """A split drained by a null sink with an endless pad behind it stalled ffmpeg now and then."""
@@ -433,6 +433,35 @@ class EffectsOverVoiceTests(unittest.TestCase):
         self.assertTrue(graph.endswith('atrim=0:3.0[out]'), graph)
         for part in ('asplit', 'anullsink', 'apad'):
             self.assertNotIn(part, graph)
+
+    def test_a_silent_voice_file_is_not_a_pass(self):
+        """Scenario: the plan names a take with no sound in it. Rule: with no speech to compare, exit 2."""
+        status, out, err = self.run_plan([self.tone(3, 0.0), self.tone(0.5, 0.5)], [{'file': 'lamp.wav', 'start': 0.5}])
+        self.assertEqual((status, out), (2, ''))
+        self.assertIn('no sound', err)
+
+    def test_a_plan_that_cannot_be_used_is_not_reported_as_a_loud_effect(self):
+        """Scenario: no plan, broken JSON, a list, a clip with no start. Rule: exit 2 with the reason, never 1."""
+        with tempfile.TemporaryDirectory() as folder:
+            plan = Path(folder) / 'plan.json'
+            for text in (None, '{', '[]', '{"duration": 3, "voices": [{"file": "v.wav"}]}'):
+                if text is not None:
+                    plan.write_text(text)
+                err = io.StringIO()
+                with self.subTest(text=text), contextlib.redirect_stderr(err):
+                    self.assertEqual(audio.main(['effects', str(plan)], runner=lambda *a, **k: self.fail('it ran')), 2)
+                    self.assertIn('cannot be measured', err.getvalue())
+
+    def test_a_missing_ffmpeg_is_not_reported_as_a_loud_effect(self):
+        """Scenario: the program is not installed. Rule: exit 2, because nothing was measured."""
+        def runner(command, **kwargs):
+            raise FileNotFoundError(command[0])
+
+        with tempfile.TemporaryDirectory() as folder:
+            plan = Path(folder) / 'plan.json'
+            plan.write_text('{"duration": 3, "voices": [{"file": "v.wav", "start": 0}]}')
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(audio.main(['effects', str(plan)], runner=runner), 2)
 
     def test_a_plan_without_effects_says_so(self):
         """Rule: nothing to measure is said in words, never printed as an empty pass."""
