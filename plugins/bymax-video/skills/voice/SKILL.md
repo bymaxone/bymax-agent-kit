@@ -55,7 +55,9 @@ confirm, and the report says so.
    units and abbreviations are written the way they are said.
 4. **The call.** Which connector and which tool: `/bymax-video:generate`
    holds the providers (`references/elevenlabs.md` there). Record the spend in
-   the ledger after each call, failed calls included.
+   the ledger after each call, failed calls included. `video-eleven.py`, the
+   route through the ElevenLabs API, records it itself and returns one
+   `voz.wav`, its sections already laid out and its words timed.
 5. **Trim and pace.** Each section loses its leading and trailing silence. A
    tempo change is a decision of the brief, not a default; when the brief asks
    for a brisker read, 1.05 to 1.10 keeps the voice natural.

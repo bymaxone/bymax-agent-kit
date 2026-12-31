@@ -29,7 +29,9 @@ prompt is part of the gate, not an obstacle to remove.
    read-only account call answers
    (`/bymax-video:video`, `references/tool-access.md`). An absent connector is
    reported with how the user adds it (the provider reference below); it is
-   never reached another way.
+   never reached another way. The one exception is narration with
+   `video-eleven.py`, when the user configured an ElevenLabs key for it:
+   its `status` call is the check (`references/elevenlabs.md`).
 2. **Approved.** The film's `ledger.json` has an approval line for this use.
    With none, ask: what will be made, on which tool and model, the estimate
    read from the tool, what is uploaded, and what the film does without it.

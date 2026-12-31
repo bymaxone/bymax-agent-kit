@@ -346,6 +346,13 @@ class DeliveryCheckTests(unittest.TestCase):
         """Names of the checks that fail for these facts."""
         return [row['check'] for row in check.verdicts(facts, self.want(**changes)) if not row['ok']]
 
+    def test_silent_reel_requires_explicit_opt_in_and_no_track(self):
+        silent = {**self.FACTS, 'audio_codec': None, 'lufs': None}
+        self.assertEqual(self.failed(silent, silent=True), [])
+        self.assertEqual(self.failed(self.FACTS, silent=True), ['audio stream'])
+        self.assertEqual(self.failed({**silent, 'width': 720}, silent=True), ['frame size'])
+        self.assertEqual(self.failed(silent), ['audio stream', 'loudness'])
+
     def test_a_film_on_target_passes_every_check(self):
         """The delivered reel's own numbers pass."""
         self.assertEqual(self.failed(self.FACTS), [])

@@ -97,7 +97,7 @@ a build recipe to test-render first (`recipe`).
 | **whisper.cpp** (`whisper-cli`) and a model | word timings | captions timed by hand, or none; you are asked |
 | **Node 22.19+** and **HyperFrames** (Apache-2.0) | scenes, glass, captions, the layout check | asked before install: a pinned release into `.claude/video/engine/`, and a headless browser of about 215 MB on first render |
 | **Runway** connector | generated clips and images, the mascot, narration, cut-outs | the effects that need it are listed with their options |
-| **ElevenLabs** connector or skills | narration, sound effects, music | Runway's speech tools, or your own recording |
+| **ElevenLabs** API, connector or skills | narration, sound effects, music | Runway's speech tools, or your own recording |
 | **Buzzy** connector | other video models | optional |
 
 The plugin bundles none of them. Connectors are added and signed in by you;
@@ -112,6 +112,7 @@ and cut-outs.
 | Script | Does |
 | --- | --- |
 | `video-tools.py` | reports which local tools are usable |
+| `video-eleven.py` | checks a voice, plans narration offline and exports approved speech with timings, a spend record and a reusable cache |
 | `video-words.py` | times every spoken word with `whisper-cli`; a prompt file gives it the punctuation and the spelling of names, and an alignment preset times each word by the model's attention |
 | `video-motion.cjs` | lists supported effects, makes a local comparison from sample art and compiles an approved scene for HyperFrames, with `motion-scenes.cjs`, `motion-stage.cjs` and `motion-preview.cjs` |
 | `video-captions.py` | writes the captions scene from the word timings, in the pop style or the frame style |
