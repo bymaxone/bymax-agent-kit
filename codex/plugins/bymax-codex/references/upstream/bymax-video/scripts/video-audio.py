@@ -12,7 +12,9 @@ hum, a fan, hiss) and tames sharp s sounds, without changing its length, so word
 times measured before still hold. It measures the room first and tells the denoiser
 where the noise sits. `noise` measures how far the speech stands above
 the room between words: the agent does not hear, so the number is what says
-whether a recording needs cleaning and whether cleaning helped.
+whether a recording needs cleaning and whether cleaning helped. `effects` measures the
+sound effects of a plan against the voice, at the levels the mix gives both, and names
+those that come too close to a spoken word.
 
 Plan: {"duration": 35.4,
        "voices": [{"file": "v0.wav", "start": 0.35}],
@@ -24,6 +26,8 @@ Usage: video-audio.py mix <plan.json> --out <mix.m4a> [--lufs -14] [--peak -1.5]
        video-audio.py mux <video> <audio> --out <final.mp4>
        video-audio.py clean <recording> --out <voice.wav> [--strength light|medium|strong] [--model <file.rnnn>]
        video-audio.py noise <audio> [--json]
+       video-audio.py effects <plan.json>
+`effects` exits 1 when the effects come too close to a word, 2 when nothing was measured.
 """
 import argparse
 import array
@@ -49,6 +53,15 @@ NOISY_BELOW = 25.0
 FLOOR_ABOVE_ROOM = 9
 FLOOR_RANGE = (-80, -20)
 DEFAULT_FLOOR = -45
+# Decibels the voice must keep over the effects while a word is spoken, or the effect is named.
+# Measured on one film: lamps that hid a word stood over the voice, and the effects kept in it
+# at least 3.6 dB under. Other films were approved with effects past this line, so a name here asks
+# for a decision; it does not prove that a word is lost.
+CLEAR_OF_VOICE = 3.0
+# A window is speech when it is within this many decibels of the loudest window of the voice.
+SPEECH_RANGE = 25
+# About one short word, and how much of it must be spoken to count as one.
+WORD_WINDOWS, SPOKEN_WINDOWS = 5, 3
 
 
 def inputs(plan):
@@ -59,12 +72,12 @@ def inputs(plan):
     return files + [e['file'] for e in plan.get('effects', [])]
 
 
-def voice_bus(plan):
-    """Graph lines that place each voice clip and return the bus split for the mix and the ducker."""
+def voice_bus(plan, end=',asplit=2[voice][key]'):
+    """Graph lines that place each voice clip and treat the bus, by default split for the mix and the ducker."""
     count = len(plan['voices'])
     lines = [f'[{i}:a]adelay={int(round(v["start"] * 1000))}:all=1[v{i}]' for i, v in enumerate(plan['voices'])]
     labels = ''.join(f'[v{i}]' for i in range(count))
-    lines.append(f'{labels}amix=inputs={count}:normalize=0,{VOICE_CHAIN},asplit=2[voice][key]')
+    lines.append(f'{labels}amix=inputs={count}:normalize=0,{VOICE_CHAIN}{end}')
     return lines
 
 
@@ -190,6 +203,146 @@ def noise_report(found):
             f"gap {found['gap_db']} dB: {verdict}")
 
 
+def decode_command(source, channels, *options):
+    """The ffmpeg command that decodes to raw float samples on stdout, so a loud bus does not clip."""
+    return ['ffmpeg', '-v', 'error', *source, *options, '-ac', str(channels), '-ar', str(RATE), '-f', 'f32le', '-']
+
+
+def voice_command(plan, base, channels):
+    """The ffmpeg command that decodes the voice bus alone, as the mix hears it: placed, equalised, compressed.
+
+    The bus is neither split nor padded: with the split drained by a null sink and an endless
+    pad behind it, ffmpeg 9.0.2 stalled for good in 1 run out of 40.
+    """
+    source = [part for v in plan['voices'] for part in ('-i', str(pathlib.Path(base) / v['file']))]
+    lines = voice_bus(plan, end=f',atrim=0:{plan["duration"]}[out]')
+    return decode_command(source, channels, '-filter_complex', ';'.join(lines), '-map', '[out]')
+
+
+def mix_channels(plan, base, runner=subprocess.run):
+    """How many channels the mix of this plan has; None when ffmpeg cannot mix it.
+
+    ffmpeg settles the layout from every input together, and folding a two-channel sound into
+    one moves the voice and an effect by different amounts, so the answer is read from the mix.
+    """
+    command = mix_command(plan, base, '-', -14.0, -1.5)
+    command = command[:command.index('-ar')] + ['-t', '0.1', '-f', 'wav', '-']
+    done = runner(command, capture_output=True, check=False)
+    header = done.stdout or b''
+    return int.from_bytes(header[22:24], 'little') or None if done.returncode == 0 and header[:4] == b'RIFF' else None
+
+
+def first_sample(start, channels):
+    """Where a sound placed at `start` seconds begins among the samples, on the millisecond the mix places it."""
+    return int(round(start * 1000)) * RATE // 1000 * channels
+
+
+def energies(samples, start=0.0, volume=1.0, channels=1):
+    """The energy of each window of the film the samples fall in, keyed by the window's number."""
+    size, first = int(RATE * WINDOW) * channels, first_sample(start, channels)
+    found = {}
+    at = -(first % size)
+    while at < len(samples):
+        found[(first + at) // size] = volume * volume * sum(s * s for s in samples[max(at, 0):at + size])
+        at += size
+    return found
+
+
+def mixed_effects(effects, sounds, duration, channels):
+    """The samples of the film with only its effects in it, added as the mix adds them."""
+    film = array.array('f', bytes(4 * channels * int(duration * RATE)))
+    for effect, samples in zip(effects, sounds):
+        first, volume = first_sample(effect['start'], channels), effect.get('volume', 1)
+        for i, sample in enumerate(samples[:max(len(film) - first, 0)], first):
+            film[i] += sample * volume
+    return film
+
+
+def closest(voice, effects, together):
+    """For each effect, the least the voice stands over the effects while it is the loudest of them.
+
+    All are window energies. `together` is measured on the effects mixed into one sound, because
+    several quiet ones can hide a word that each alone would leave clear. An effect that is
+    never the loudest one over speech gets None.
+    """
+    top = max(voice.values(), default=0)
+    spoken = {w for w, e in voice.items() if e > 0 and e >= top * 10 ** (-SPEECH_RANGE / 10)}
+    worst = [None] * len(effects)
+    for first in range(min(spoken, default=0) - WORD_WINDOWS + 1, max(spoken, default=-1) + 1):
+        word = [w for w in range(first, first + WORD_WINDOWS) if w in spoken]
+        shares = [sum(e.get(w, 0.0) for w in word) for e in effects]
+        heard = sum(together.get(w, 0.0) for w in word)
+        if len(word) < SPOKEN_WINDOWS or not any(shares) or not heard:
+            continue
+        margin = 10 * math.log10(sum(voice[w] for w in word) / heard)
+        loudest = shares.index(max(shares))
+        if worst[loudest] is None or margin < worst[loudest][0]:
+            worst[loudest] = (margin, word[0] * WINDOW)
+    return worst
+
+
+def measure_effects(plan, base, runner=subprocess.run):
+    """What `closest` finds for the plan's effects; None when a file gives no audio or the voice is silent."""
+    effects = plan.get('effects', [])
+    channels = mix_channels(plan, base, runner)
+    if not channels:
+        return None
+    commands = [voice_command(plan, base, channels)]
+    commands += [decode_command(['-i', str(pathlib.Path(base) / e['file'])], channels) for e in effects]
+    decoded = []
+    for command in commands:
+        done = runner(command, capture_output=True, check=False)
+        if done.returncode != 0 or not done.stdout:
+            return None
+        samples = array.array('f')
+        samples.frombytes(done.stdout[:len(done.stdout) - len(done.stdout) % 4])
+        decoded.append(samples)
+    voice = energies(decoded[0], channels=channels)
+    if not any(voice.values()):
+        return None
+    placed = [energies(s, e['start'], e.get('volume', 1), channels) for s, e in zip(decoded[1:], effects)]
+    together = energies(mixed_effects(effects, decoded[1:], plan['duration'], channels), channels=channels)
+    return closest(voice, placed, together)
+
+
+def effects_report(effects, worst):
+    """One line per effect, the ones too close to the voice marked LOUD with how much to take off.
+
+    Margins are rounded down and what to take off is rounded up, so that following a line clears it.
+    """
+    lines = []
+    for effect, found in zip(effects, worst):
+        name = f"{effect['file']} at {effect['start']:.2f} s"
+        if found is None:
+            lines.append(f'OK    {name}: never the loudest effect over a word')
+        elif found[0] < CLEAR_OF_VOICE:
+            lines.append(f'LOUD  {name}: the voice is {math.floor(found[0] * 10) / 10:.1f} dB over the effects at '
+                         f'{found[1]:.2f} s; take {math.ceil((CLEAR_OF_VOICE - found[0]) * 10) / 10:.1f} dB off it and '
+                         f'what plays with it, or move it off the word')
+        else:
+            lines.append(f'OK    {name}: the voice stays {math.floor(found[0] * 10) / 10:.1f} dB over it')
+    return lines
+
+
+def check_effects(plan_path, runner=subprocess.run):
+    """Print the report of a plan's effects; 0 when all are clear, 1 when one is too close, 2 when nothing was measured."""
+    try:
+        plan = json.loads(plan_path.read_text())
+        effects = plan.get('effects', [])
+        if not plan.get('voices'):
+            print('the plan names no voice clip', file=sys.stderr)
+            return 2
+        worst = measure_effects(plan, plan_path.parent, runner)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        print(f'the plan cannot be measured: {type(error).__name__}: {error}', file=sys.stderr)
+        return 2
+    if worst is None:
+        print('a file of the plan cannot be read, or gives no sound', file=sys.stderr)
+        return 2
+    print('\n'.join(effects_report(effects, worst)) or 'the plan has no effects')
+    return int(any(found and found[0] < CLEAR_OF_VOICE for found in worst))
+
+
 def main(argv=None, runner=subprocess.run):
     """Run the chosen subcommand; exit with ffmpeg's status."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -211,6 +364,8 @@ def main(argv=None, runner=subprocess.run):
     noise = commands.add_parser('noise')
     noise.add_argument('source')
     noise.add_argument('--json', action='store_true')
+    effects = commands.add_parser('effects')
+    effects.add_argument('plan')
     args = parser.parse_args(argv)
     if args.command == 'clean':
         floor = noise_floor(measure_noise(args.source, runner))
@@ -224,6 +379,8 @@ def main(argv=None, runner=subprocess.run):
         return 0
     if args.command == 'mux':
         return runner(mux_command(args.video, args.audio, args.out), check=False).returncode
+    if args.command == 'effects':
+        return check_effects(pathlib.Path(args.plan), runner)
     plan_path = pathlib.Path(args.plan)
     plan = json.loads(plan_path.read_text())
     if not plan.get('voices'):

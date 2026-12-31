@@ -80,14 +80,28 @@ beside the output reads it, `sfx` by default), so a sound made at another
 length or replaced by a library one still lands on its cue. It sorts the cues,
 drops the ones too close together or past the end, flags loud ones over speech, and writes the `effects` list of the voice
 mix plan (`/bymax-video:voice`, "Mix"). Copy that list into
-`<film>/audio/plan.json` beside the music from `/bymax-video:music`, then
-run the mix. Read what was dropped and flagged and fix the sheet rather than
-forcing it.
+`<film>/audio/plan.json` beside the music from `/bymax-video:music`. Read what
+was dropped and flagged and fix the sheet rather than forcing it.
+
+The flag goes by the kind of sound, not by how loud the file is. With the voice
+in the plan, measure the effects against it, then run the mix:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-audio.py" effects <film>/audio/plan.json
+```
+
+Each `LOUD` line names an effect to act on: lower it
+by what the line says, move it into a pause, or keep it and say why in the
+report (`/bymax-video:voice`, "Mix"). A generated or library sound needs this
+most: its level is whatever its maker gave it. Measured: four lamps lighting up
+one after another stood over the words beside them, each word was still timed
+correctly, and the finished mix passed its loudness check.
 
 ## Report
 
-How many cues were kept, which were dropped or flagged and why, where the
-sounds came from, and: "I did not listen to this; please play it once with
+How many cues were kept, which were dropped or flagged and why, the smallest
+margin the voice keeps over an effect and any effect kept closer than 3 dB,
+where the sounds came from, and: "I did not listen to this; please play it once with
 the picture before it is published."
 
 ## Taste

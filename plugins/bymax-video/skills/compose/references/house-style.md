@@ -180,6 +180,13 @@ card still shows the blur behind it, and the first thing the eye lands on is
 the subject, not the footage. A clip enlarged from a smaller file is soft
 already; blur it less, and never sharpen it to compensate.
 
+Small ornaments (stars, snow, petals, confetti, sparks) stay off what is read
+and off who is looked at. None is drawn inside the box of a title or a caption
+or within 40 px of it: at that size a dot between two letters looks like dirt
+or an accent. Those that fly around a mascot or a person are drawn behind them,
+so none crosses the face. Keep them out by the box, not by eye: they move, and
+the frame that was checked is not the one where they cross.
+
 **A new look per film.** Before the brief, read `.claude/video/films.json`:
 the films already delivered, each with its wash, its accent and its backdrop.
 The new film takes a wash and an accent the last two did not use, from the
