@@ -42,7 +42,7 @@ Three states, and what each means:
 | --- | --- | --- |
 | Reachable | a tool of the connector is in the list, and a read-only call answers (an account or credits tool such as `whoami` or `show_plans_and_credits`) | Read the balance. It goes into the permission question. |
 | Listed but not signed in | the tools exist and the read-only call answers with a sign-in or authorization error | Tell the user the connector needs authorizing in the app's connector settings. Never ask for a key, a token or a code in the chat. |
-| Absent | no tool of that name | Tell the user which effects depend on it, and how they add it (`/bymax-video:generate` holds the lines). Never reach the provider another way. |
+| Absent | no tool of that name | Tell the user which effects depend on it, and how they add it (`/bymax-video:generate` holds the lines). Never reach the provider another way, except narration through `video-eleven.py` with a key the user configured (`references/elevenlabs.md` there); its `status` call says whether it is reachable. |
 
 Run the read-only call only. A generation call is never a probe.
 

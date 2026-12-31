@@ -97,3 +97,9 @@ the action still works. Retime affected captions, cursor and zooms. Rebuild to a
 directory. Recheck the exercise on a clean copy. Include source, license, prompts, script,
 render plan, dependencies and media in backup. Exclude credentials, caches and temporary
 recordings. Test extraction and compare hashes before calling a backup verified.
+
+## Narrated lessons
+
+Narration generated for a lesson follows `/bymax-video:voice`, "Narrate".
+Reuse the takes already in the cache, keep the captions in the printed
+spelling, and check the word times against the final edit of the lesson.

@@ -42,6 +42,12 @@ Two rules hold everywhere in this skill:
 | checking and delivering | `references/delivery.md` |
 | an effect that is not in the house style | `/bymax-video:effects` |
 
+A film the brief declares silent is rendered without an audio track and
+checked with `video-check.py <file> --silent`, which keeps every picture check
+and refuses an audio stream. A film that should have sound and has none is a
+failed mix, never a silent film. Before installing the engine, read the
+`hyperframes` row of `.claude/video/tools.json`; never search the whole disk.
+
 ## Modes
 
 | Invocation | Does |

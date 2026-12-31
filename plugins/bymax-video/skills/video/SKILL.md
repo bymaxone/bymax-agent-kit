@@ -231,7 +231,7 @@ Announce each stage in one line as you enter it.
 | Situation | What you do |
 | --- | --- |
 | A local tool is missing (ffmpeg, the speech model, the render engine) | State which, what it blocks and the install line from the tool report. Ask before installing anything; a download is stated with its size when known. |
-| A connector the film needs is not in this session | State which effects depend on it and the options of law 3. Never reach the provider another way (a script, a key in a file, a browser). |
+| A connector the film needs is not in this session | State which effects depend on it and the options of law 3. Never reach the provider another way (a script, a key in a file, a browser). Narration through `video-eleven.py` with a key the user configured is the one exception (`/bymax-video:generate`, `references/elevenlabs.md`). |
 | A paid call failed | Record it in the ledger as failed. Most providers do not refund a failed generation, so do not retry blind: read the error, fix the input, and ask again when the retry would pass the approved estimate. |
 | The material contradicts the request (a 16:9 recording for a 9:16 film, speech in another language, a recording with a status-bar recording mark) | Say what you found and ask, with the fix you recommend. |
 | The user asked for a look the catalogue does not hold | Describe how you would build it and what it needs, as one more row of the brief. The catalogue is a starting set, not a limit. |

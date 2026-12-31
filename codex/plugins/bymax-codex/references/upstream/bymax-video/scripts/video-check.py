@@ -11,7 +11,7 @@ the frame sheet exists so a reader can look, and the report says which is which.
 Usage: video-check.py <video> [--width 1080] [--height 1920] [--fps 30]
                       [--lufs -14] [--tolerance 1.0] [--peak -1.0]
                       [--min-duration S] [--max-duration S]
-                      [--sheet <sheet.jpg>] [--every 2.0] [--json] [--audio-only]
+                      [--sheet <sheet.jpg>] [--every 2.0] [--json] [--audio-only | --silent]
                       [--closeups <folder>] [--closeup-every 3.0] [--allow-empty]
                       [--visual-plan PLAN --evidence DIR [--prepare-visual] [--visual-only]]
 Visual review uses the plan and decision format in generate/references/picture-audit.md.
@@ -20,6 +20,7 @@ Preparation writes a pending review only. Visual-only checks a source clip witho
 the same half one frame later, every `--closeup-every` seconds: what the sheet is too
 small to show (an outline, a hand, small text) and what flickers between two frames.
 `--allow-empty` accepts a film that leaves a third of the frame flat on purpose.
+`--silent` requires a video without an audio stream and retains all picture checks.
 `--audio-only` measures a mix that has no picture: only the audio rows are checked.
 Exit status: 0 when preparation works or every check and review passes, 1 when one does not or a
 picture asked for could not be written, 2 when the file to measure cannot be read.
@@ -122,17 +123,21 @@ def verdicts(facts, want):
         ('video codec', facts['video_codec'] == 'h264' and facts['pixel_format'] == 'yuv420p',
          f"{facts['video_codec']} {facts['pixel_format']}, wanted h264 yuv420p"),
     ]
-    rows.append(('audio stream', facts['audio_codec'] == 'aac', f"{facts['audio_codec']}, wanted aac"))
+    silent = getattr(want, 'silent', False)
+    if silent:
+        rows.append(('audio stream', facts['audio_codec'] is None, f"{facts['audio_codec']}, wanted none"))
+    else:
+        rows.append(('audio stream', facts['audio_codec'] == 'aac', f"{facts['audio_codec']}, wanted aac"))
     if want.min_duration is not None or want.max_duration is not None:
         low = want.min_duration or 0
         high = want.max_duration or math.inf
         rows.append(('duration', low <= facts['duration'] <= high, f"{facts['duration']} s, wanted {low} to {high}"))
-    if facts.get('lufs') is not None:
+    if not silent and facts.get('lufs') is not None:
         rows.append(('loudness', abs(facts['lufs'] - want.lufs) <= want.tolerance,
                      f"{facts['lufs']} LUFS, wanted {want.lufs} within {want.tolerance}"))
         rows.append(('true peak', facts['true_peak'] is not None and facts['true_peak'] <= want.peak,
                      f"{facts['true_peak']} dBTP, ceiling {want.peak}"))
-    else:
+    elif not silent:
         rows.append(('loudness', False, 'no loudness could be measured'))
     opening = [b for b in facts.get('black', []) if b[0] < 0.05]
     if not want.audio_only:
@@ -233,7 +238,9 @@ def arguments(argv):
     parser.add_argument('--closeups', help='folder for full-size halves of the frame, two neighbouring frames each')
     parser.add_argument('--closeup-every', type=float, default=3.0)
     parser.add_argument('--json', action='store_true')
-    parser.add_argument('--audio-only', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--audio-only', action='store_true')
+    mode.add_argument('--silent', action='store_true', help='require a picture and no audio track')
     parser.add_argument('--allow-empty', action='store_true')
     parser.add_argument('--visual-plan')
     parser.add_argument('--evidence')

@@ -25,7 +25,67 @@ word timing script.
 
 This plugin bundles neither. When the user has them, use them as their own
 instructions say. An API key is the user's to configure: never ask for one in
-the chat, never read one from a file to call the API yourself.
+the chat, never print one, and never read one from a file. The one direct
+route to the API is `video-eleven.py` below, which reads the key from where
+the user stored it.
+
+When the connector answers an estimate before spending, read it into the
+permission question. Ask for one take when one take was approved, never repeat
+a job that is still running, and read the price of the finished generation
+into the ledger.
+
+## Narration through the API
+
+`video-eleven.py` narrates reviewed sections and returns the time of each word
+in the same reply, so the words are not timed again. It needs Python 3.10+,
+ffmpeg and a key the user configured: on macOS the Keychain item
+`one.bymax.video.elevenlabs` of the current user, elsewhere the variable
+`ELEVENLABS_API_KEY`. The key needs only Voices (read) and Text to Speech.
+The connector and the API can be billed differently: compare the cost of the
+same text and model before choosing one, and never generate a section on both
+unless the user asked for the comparison.
+
+The job is a JSON file outside the product's source:
+
+| Field | Holds |
+| --- | --- |
+| `voice_id`, `model_id` | the approved voice and `eleven_v4` or `eleven_multilingual_v2` |
+| `sections` | one string per reviewed section, written as the captions show it |
+| `pronunciation` | optional: a printed phrase and the form that is sent to be spoken |
+| `dictionaries`, `dictionary_language` | optional, `eleven_v4` only: ElevenLabs pronunciation dictionaries, each with `pronunciation_dictionary_id`, `version_id` and the `terms` that call for it, and the text's language as an ISO 639-1 code |
+| `voice_settings`, `take` | optional: the provider's settings, and a number raised only when the user approved another performance of the same text |
+
+Captions come from `sections` as written, so an audio tag such as `[whispers]`
+would show in them.
+
+```text
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-eleven.py" <action> <job.json> --work <film>
+```
+
+`<film>` is the film's folder: approvals and spends go to its `ledger.json`
+and the paid replies to its `cache/`. Write nothing else to that
+ledger while a render runs.
+
+1. `status` says whether the voice can read on the model. When it cannot, ask
+   the user; never substitute a voice.
+2. `plan` runs offline. It prints the purpose, how many sections the cache
+   already holds, the ones with an unsettled earlier charge, and an estimate
+   of one credit per character, which is a spending limit and not a quote.
+3. After the user's yes, record it with `video-ledger.py approve
+   <film>/ledger.json --request <approval.json>`: tool `elevenlabs`, the
+   printed purpose, unit `credits`, the estimate and the words of the answer.
+   A change to the job changes the purpose and needs a new approval.
+4. `render`, with `--approval <line> --out <new folder>` added, buys
+   only what the cache lacks and saves each reply before processing it. A
+   call with no saved reply leaves a reserved spend, and the script refuses
+   to buy that section again under any approval. Read the account's history,
+   tell the user what it shows, and pass `--checked <key>` with the key the
+   refusal prints once they agree to buy it. The lost call counts against
+   its approval, so an estimate with no room for it needs a new one. Remove
+   a leftover `.eleven.lock` folder only when no render is running.
+5. Read `qa.json` and its warnings, compare long gaps with the script and
+   check the last word. `voz.wav` is the narration (decoded from MP3),
+   `words.json` its word times and `aula.srt` its subtitles.
 
 ## Choosing
 
@@ -33,7 +93,7 @@ the chat, never read one from a file to call the API yourself.
 | --- | --- |
 | narration in a voice already saved in the brand kit | the provider and model saved with it, so the voice stays the same between films |
 | a new voice | search by language and tone, offer three, the user listens and picks |
-| word timings | the local speech model first (free, private); ElevenLabs speech-to-text when the local model is missing and the user approves sending the audio |
+| word timings | those `video-eleven.py` returned with the narration; for any other audio, the local speech model first (free, private); ElevenLabs speech-to-text when the local model is missing and the user approves sending the audio |
 | a noisy recording | voice isolation, asked first: it uploads the recording |
 | a sound effect or a music bed | generate the shortest length the film needs; a bed is instrumental unless the brief says otherwise |
 

@@ -29,7 +29,7 @@ confirm, and the report says so.
 
 | Invocation | Does |
 | --- | --- |
-| `narrate` | Generates the narration of the brief, one file per section, with a paid connector. |
+| `narrate` | Generates the narration of the brief with a paid provider: one file per section, or one timed file on the API route. |
 | `words <file>` | Times every word of a recording or a narration file. Local and free. |
 | `clean <file>` | Measures a recorded voice against its room and cleans it. Local and free. |
 | `mix` | Builds the film's one audio track from a plan. Local and free. |
@@ -61,6 +61,14 @@ confirm, and the report says so.
    for a brisker read, 1.05 to 1.10 keeps the voice natural.
 6. Time the words of each section (below), then lay the sections on the
    timeline with the gaps the brief's beats ask for.
+
+**On the API route** (`video-eleven.py`, `references/elevenlabs.md` of
+`/bymax-video:generate`) some steps change. In step 3 the sections keep the
+printed spelling, because the captions come from them, and the spoken forms go
+in `pronunciation`. In step 4 the script records the spend. Steps 5 and 6 give
+way to one `voz.wav` with its sections laid out and `words.json` with every
+word timed; where the brief asks for another gap or pace, cut or retime at the
+section starts in `qa.json` and move the word times with the audio.
 
 ## The user's own cloned voice
 
