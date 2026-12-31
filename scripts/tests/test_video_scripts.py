@@ -392,7 +392,7 @@ class EffectsOverVoiceTests(unittest.TestCase):
         self.assertEqual(audio.closest(voice, [effect], effect), [None])
 
     def test_quiet_effects_that_overlap_are_added_up(self):
-        """Scenario: four different effects each 8 dB under the voice, at once. Rule: together they hide the word."""
+        """Scenario: four different effects each 8 dB under the voice, at once. Rule: together they are too close."""
         level = 0.5 * 10 ** (-8 / 20)
         one = audio.energies(self.tone(0.5, level), start=1.0)
         together = {window: 4 * energy for window, energy in one.items()}
@@ -478,7 +478,7 @@ class EffectsOverVoiceTests(unittest.TestCase):
         self.assertIn('the voice is 1.9 dB over the effects', out)
 
     def test_the_advice_clears_an_effect_just_past_the_line(self):
-        """Scenario: margins a hundredth of a decibel apart. Rule: what is asked for is never 0.0 and is always enough."""
+        """Scenario: margins that fall between tenths. Rule: what is asked for is never 0.0 and is always enough."""
         for margin in (2.999, 2.96, 1.86, -2.04):
             with self.subTest(margin=margin):
                 line, = audio.effects_report([{'file': 'x.wav', 'start': 0}], [(margin, 0.0)])
