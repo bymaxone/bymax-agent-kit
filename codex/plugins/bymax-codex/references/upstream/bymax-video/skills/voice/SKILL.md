@@ -145,8 +145,8 @@ It adds the effects up at the levels of the plan, compares them with the voice
 as the mix treats it, about a word at a time, and prints one line per effect. It exits
 1 when the voice stands less than 3 dB over the effects on some word, and names
 the loudest effect there as `LOUD`, with the moment and how much to take off.
-Lower its `volume` in the plan (6 dB is half), or move it into the pause beside
-the word, and run it again. An effect kept that close on purpose is named in the
+Lower the `volume` of that effect, and of any that plays with it, in the plan
+(6 dB is half), or move it into the pause beside the word, and run it again. An effect kept that close on purpose is named in the
 report with its reason. Exit 2 means nothing was
 measured, and it is not a pass.
 
