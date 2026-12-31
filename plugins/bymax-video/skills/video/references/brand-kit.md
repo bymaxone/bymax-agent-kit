@@ -34,7 +34,8 @@ asked or left empty, and an empty field is reported.
   "logo": "assets/brand/logo.png",
   "wordmark": "assets/brand/wordmark.png",
   "top_mark": {"show": true, "progress": true},
-  "mascot": {"description": "", "poses": []},
+  "mascot": {"description": "", "poses": [], "originals": "", "never_changes": ""},
+  "base_style": {"guide": "", "reference_film": "", "fixed": "", "varies": ""},
   "captions": {"max_words": 2, "size": 108, "centre_y": 1150},
   "voice": {"provider": "", "model": "", "voice_id": "", "name": "", "spellings": {}},
   "end_card": {"headline": "", "line": "", "link": "", "background": "", "mascot": {"pose": "", "motion": "still"}},
@@ -50,6 +51,9 @@ asked or left empty, and an empty field is reported.
 | `captions.centre_y` | 1150 sits inside every platform's safe area on 1080×1920. A film for Reels alone may go down to 1300. |
 | `wordmark` | The horizontal logo: the symbol beside the name, on a transparent background, in the version that reads over a dark picture. It is the brand mark at the top of a film whose `top_mark.show` is true. |
 | `top_mark` | `show`: the brand mark stays at the top of the clear band through the film. `progress`: a progress bar sits under it. Asked once in `init`; when the brand has films already, the answer is what those films do. |
+| `mascot.originals` | The folder or file with the brand's own drawing of each character. Every generated still and clip of it is compared with this file (`/bymax-video:generate`, `references/picture-audit.md`). |
+| `mascot.never_changes` | What identifies the character, in words: outline, colours, proportions, clothes, accessories. Read from the originals and confirmed by the user, then repeated in every prompt. |
+| `base_style` | The look every film shares so viewers recognise the brand. `guide`: a file with the exact palette, type, scene, shapes and closing. `reference_film`: the approved film it was taken from. `fixed` and `varies`: what each film keeps and what it must invent. Empty until the user names a film as the standard. |
 | `end_card.mascot` | The mascot of the end card: `pose` is the image, `motion` is `still` or `animated`. Decided once, so every film ends the same way. |
 | `type.file` | A font file the project may ship. The render engine needs the file, not the name. |
 | `voice` | The narration voice the user chose, with the provider and model it was chosen on. Empty until a film needs it. |
@@ -58,6 +62,19 @@ asked or left empty, and an empty field is reported.
 The font file, the logo and the mascot images are copied into a film's
 `project/assets/` when the film is composed; the kit stores their paths
 relative to the repository.
+
+## A base style
+
+When the user says an approved film is the look to keep, write the guide from
+that film's project, not from memory: the colour values, the type, the
+shapes, the line work, how the product is shown, how the film closes. List
+separately what changes from film to film, starting with the central idea of
+the animation, which is never repeated. Compare the film's characters with
+the originals first: a film can set the scene's style and still carry a
+character defect that must not become the standard. Later films start from
+the guide, and their brief names the new idea and what of the guide it uses.
+What `fixed` lists wins over the rule that each film takes a new wash, accent
+and backdrop; that rule still governs everything `fixed` leaves out.
 
 ## Changing it
 

@@ -78,6 +78,24 @@ downstream builds what the brief says and nothing else.
 - Keep it to what the user needs to say yes: the storyboard is a table, not
   prose.
 
+## A preview of a new idea
+
+A storyboard row describes a known effect well enough to be approved. It does
+not describe an idea the user has never seen: a device invented for this film,
+or a camera move that carries several beats. Build
+that idea alone before the brief and show it moving with the brief:
+
+- made only from what is free and already here: the engine, the brand's own
+  art, the app's screens, a still of the character where a clip will go;
+- silent and short, covering only the beats the idea carries, at the times the
+  script's check printed;
+- looked at first by you, one frame per beat, for overlaps, crowded text and
+  empty areas, and corrected;
+- sent as a preview, naming what in it is temporary.
+
+It spends nothing and uploads nothing. It is never the delivered film, and an
+idea that does not read in the preview is replaced before anything is paid.
+
 ## Approval
 
 Ask one question: approve the brief, or change something. Production starts

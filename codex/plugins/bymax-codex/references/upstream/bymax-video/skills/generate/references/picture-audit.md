@@ -29,6 +29,33 @@ Crop the hands, the feet, the face and any text, one file each.
 
 A cut-out has its own command (`references/cutout.md`, "The audit").
 
+## A brand character against its own drawing
+
+A character the brand already has is not redesigned by a film. A generator
+redraws it in every still and drifts again in every clip, and a clean
+picture passes the rest of this audit while it is no longer the brand's
+character. Compare it with the original artwork (`mascot.originals` in the
+brand kit) twice: the still, before a clip is made from it, and the clip,
+before it enters the film.
+
+1. Put the original and the candidate side by side at the same height, on
+   the same background, large enough to see the line work. For a clip use
+   the first, the middle and the last frame, and any frame where it turns.
+2. Go through what identifies it, one item at a time: the outline (present
+   or not, its colour and weight, closed all the way round), the colours of
+   each part, the proportions of head and body, the markings, the clothes
+   and accessories, the way shadow is drawn.
+3. Write one line per item: same, or what changed.
+
+Pose, expression and a prop the scene needs may change. Any other difference
+is a defect, however good the picture looks, and is described under "What a
+defect means". A style chosen for the film (a scene drawn without outlines,
+a softer palette) applies to the scene, not to the character, unless the
+user says in this film that the character changes too. Measured: a cat
+generated without the dark outline of the app's own drawing passed every
+other check and reached the delivered film, because nothing had put the two
+side by side.
+
 ## Numbered review for animated mascots and enlargements
 
 Use this before placing a source clip and again on the final export. Keep the
@@ -86,6 +113,20 @@ scenes. Missing images, a changed plan or changed video invalidate the review.
 After a repair, use a fresh folder and recheck all uses, then compare timing,
 audio and unaffected regions with the previous cut.
 
+## The frames between two poses
+
+A clip whose first and last frames match the drawing can leave it in
+between. Read every frame of three moments on their own: a blink (a
+half-closed eye the brand never drew), a hand that opens or lands (fingers
+on a character with round hands), and a fast change of pose (smears of a
+stronger colour). Leave those frames out and join the good ones: the lid
+snaps shut, and dust, a squash or a cut covers the change of pose. That is
+free; another take is a spend and can bring the same frames back.
+
+A clip also shifts the character's flat colours by a few points. Fit them
+back to the approved still on the first frame, where the two line up, and
+apply the same correction to the whole clip.
+
 ## What to look for
 
 | Where | Defect | Typical of |
@@ -98,6 +139,7 @@ audio and unaffected regions with the previous cut.
 | hair, fur | a solid helmet, or strands that boil | cut-outs, generated clips |
 | text and logos inside the picture | letters that are not letters, a brand's mark redrawn wrong | generated images and clips |
 | the product or the app's screen | a screen the generator invented instead of the real one | generated images and clips |
+| a character the brand already has | an outline, a colour, a proportion or an accessory that differs from the original drawing | generated images and clips |
 | the first and the last frames of a clip | a pose that jumps, a fade the generator added, a logo or watermark | generated clips |
 | the whole frame across the close-ups | flicker, a texture that crawls, an object that appears or vanishes | generated clips, upscaled footage |
 | the flat background of footage to be keyed | a gradient, a shadow of the subject, colour spilled on the subject's edge | footage made for a key |

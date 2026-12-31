@@ -15,7 +15,9 @@ The layout file: `{"band": [top, bottom], "scenes": [{"name", "boxes": [{"name",
 through the film: the brand mark, the progress bar), `panel` (a card, a phone frame, a
 title), `subject` (a mascot, a person, as the visible box `fit` printed) or `captions`.
 `rotate` is the widest tilt the element reaches while it moves, measured from upright:
-the check covers every angle on the way there.
+the check covers every angle on the way there. A subject may carry `stands_on`, the name of
+the one panel that is its ground (the top edge of a phone, a dial): that contact is allowed
+while the middle of the subject is over the panel and its feet meet the panel's top edge.
 
 Usage: video-layout.py box <clip-or-image>
        video-layout.py fit --size WxH --box x1,y1,x2,y2 --lane top,bottom --centre-x X [--max-width W]
@@ -33,6 +35,8 @@ KINDS = ('chrome', 'panel', 'subject', 'captions')
 LIMIT = 100000
 BBOX = re.compile(r'x1:(\d+) x2:(\d+) y1:(\d+) y2:(\d+)')
 ALPHA_FLOOR = 40
+# How far a foot may sit above or below the edge it stands on, in px: a drawn sole rests a little inside it.
+FOOT_REACH = 24
 
 
 def box_command(source):
@@ -114,8 +118,20 @@ def wanted_gap(kinds, chrome_gap, subject_gap):
     return subject_gap if 'subject' in kinds else 0
 
 
+def on_its_ground(one, other):
+    """Whether one of the two is a subject standing on the top edge of the other, the ground it names."""
+    for subject, ground in ((one, other), (other, one)):
+        if subject['kind'] == 'subject' and ground['kind'] == 'panel' and subject.get('stands_on') == ground['name']:
+            left, top, right, _ = bounds(ground)
+            feet = bounds(subject)
+            return left <= (feet[0] + feet[2]) / 2 <= right and abs(feet[3] - top) <= FOOT_REACH
+    return False
+
+
 def pair_failure(scene, one, other, chrome_gap, subject_gap):
     """What is wrong between two elements of a scene, or None."""
+    if on_its_ground(one, other):
+        return None
     gap = wanted_gap((one['kind'], other['kind']), chrome_gap, subject_gap)
     room = clearance(bounds(one), bounds(other))
     if room < 0:

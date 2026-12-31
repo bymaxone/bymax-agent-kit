@@ -51,6 +51,50 @@ def answers(size, report, code=0):
     return runner
 
 
+class GroundTests(unittest.TestCase):
+    """A subject may touch the one panel it names as its ground, and only with its feet."""
+
+    PHONE = {'name': 'phone', 'kind': 'panel', 'box': [164, 774, 752, 400]}
+
+    def standing(self, bottom, **extra):
+        """A mascot 300 px tall whose feet are at `bottom`."""
+        return {**item('turtle', 'subject', [690, bottom - 300, 245, 300]), **extra}
+
+    def test_a_subject_stands_on_the_panel_it_names(self):
+        """Scenario: a mascot on the top edge of a phone. Rule: the contact with its named ground is allowed."""
+        self.assertTrue(layout.check(film(self.PHONE, self.standing(780, stands_on='phone')))['ok'])
+
+    def test_the_contact_needs_to_be_named(self):
+        """Scenario: the same picture without `stands_on`. Rule: an unexplained contact is still refused."""
+        self.assertFalse(layout.check(film(self.PHONE, self.standing(780)))['ok'])
+
+    def test_a_named_ground_does_not_excuse_covering_it(self):
+        """Scenario: the mascot sunk 120 px into the phone. Rule: only the feet may meet the ground."""
+        self.assertFalse(layout.check(film(self.PHONE, self.standing(894, stands_on='phone')))['ok'])
+
+    def test_a_subject_beside_the_panel_does_not_stand_on_it(self):
+        """Scenario: the feet level with the edge, wholly beside the phone or with only a corner over it. Rule: the middle of the subject is over its ground."""
+        for left in (921, 906, -86, -71):
+            with self.subTest(left=left):
+                beside = {**self.standing(780, stands_on='phone'), 'box': [left, 480, 245, 300]}
+                self.assertFalse(layout.check(film(self.PHONE, beside))['ok'])
+
+    def test_only_a_panel_is_a_ground(self):
+        """Scenario: the mascot names the captions as its ground. Rule: captions keep their gap from every subject."""
+        captions = item('words', 'captions', [164, 774, 752, 200])
+        self.assertFalse(layout.check(film(captions, self.standing(780, stands_on='words')))['ok'])
+
+    def test_feet_on_a_panel_it_did_not_name_are_refused(self):
+        """Scenario: the mascot names a title and its feet meet the phone. Rule: the contact is allowed with the named panel only."""
+        title = item('title', 'panel', [76, 200, 900, 100])
+        self.assertFalse(layout.check(film(self.PHONE, title, self.standing(780, stands_on='title')))['ok'])
+
+    def test_another_panel_is_not_the_ground(self):
+        """Scenario: the mascot names the phone and crowds a title. Rule: every other element keeps its gap."""
+        title = item('title', 'panel', [76, 300, 900, 176])
+        self.assertFalse(layout.check(film(self.PHONE, title, self.standing(780, stands_on='phone')))['ok'])
+
+
 class VisibleBoxTests(unittest.TestCase):
     """`box` reports what a cut-out shows over all its frames, not the size of its file."""
 
