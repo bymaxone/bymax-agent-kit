@@ -76,9 +76,14 @@ function installGuard(scope) {
   // film. After each seek what is waiting for a frame is run at once, with what that asks in turn, as two frames would
   // run it. The browser keeps the request too: a seek that waits for a frame gets it, and whichever comes first runs.
   const askFrame = scope.requestAnimationFrame, asked = new Map()
+  // One clock for both runs, which moves on at every frame: a film may draw from the time between two, or divide by it.
+  let clock = 0
+  const nextTime = () => { clock = Math.max(scope.performance.now(), clock + 1); return clock }
+  // A request already run or cancelled is not run.
+  const fire = (id, run, time) => { if (asked.delete(id)) run(time ?? nextTime()) }
   if (askFrame) {
     scope.requestAnimationFrame = run => {
-      const id = askFrame.call(scope, time => { if (asked.delete(id)) run(time) })
+      const id = askFrame.call(scope, () => fire(id, run))
       asked.set(id, run)
       return id
     }
@@ -86,10 +91,9 @@ function installGuard(scope) {
   }
   const runAsked = () => {
     for (let turn = 0; turn < 2; turn++) {
+      const time = nextTime()
       for (const [id, run] of [...asked]) {
-        // One callback may cancel another of the same frame.
-        if (!asked.delete(id)) continue
-        try { run(scope.performance.now()) } catch (error) { noteError('film', 'script', error) }
+        try { fire(id, run, time) } catch (error) { noteError('film', 'script', error) }
       }
     }
   }

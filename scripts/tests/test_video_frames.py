@@ -25,7 +25,7 @@ class Context {
 }
 const heard = {}
 const scope = {CanvasRenderingContext2D: Context, addEventListener: (name, listen) => { heard[name] = listen },
-  performance, requestAnimationFrame: run => setTimeout(() => run(performance.now()), 16),
+  performance, requestAnimationFrame: run => setTimeout(() => run(performance.now() - 40), 16),
   cancelAnimationFrame: clearTimeout}
 frames.installGuard(scope)
 const scene = {dataset: {compositionId: 'shot'}}
@@ -150,11 +150,22 @@ walk(t => {
 """)
 
     def test_a_drawing_left_for_later_than_that_does_not_pass(self):
-        """A chain of frames one longer than the ones run at once, left by the last frame, is waited for and reported."""
+        """A chain of frames one longer than those run at once, left by the last frame, is waited for and reported."""
         self.run_js(r"""
 const ask = scope.requestAnimationFrame
 walk(t => { if (t === 4) ask(() => ask(() => ask(() => g.lineTo(NaN, 1)))) })
   .then(rows => assert.deepEqual(found(rows).map(row => row.slice(0, 3)), [[4, 'shot', 'lineTo']]))
+""")
+
+    def test_the_time_a_film_is_given_moves_on_at_every_frame(self):
+        """The browser stamps a frame with its start, so a loop run early and by the browser in turn needs one clock."""
+        self.run_js(r"""
+const ask = scope.requestAnimationFrame, given = []
+const loop = time => { given.push(time); if (given.length < 40) ask(loop) }
+ask(loop)
+const pause = () => new Promise(done => setTimeout(done, 25))
+scope.bymaxFrames.walk(pause, [1, 2, 3, 4], 30)
+  .then(() => assert.ok(given.length > 8 && given.every((time, at) => at === 0 || time >= given[at - 1] + 1)))
 """)
 
     def test_a_seek_that_waits_for_an_animation_frame_ends(self):
