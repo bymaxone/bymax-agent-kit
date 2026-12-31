@@ -80,8 +80,9 @@ ledger while a render runs.
    call with no saved reply leaves a reserved spend, and the script refuses
    to buy that section again under any approval. Read the account's history,
    tell the user what it shows, and pass `--checked <key>` with the key the
-   refusal prints once they agree to buy it. Remove a leftover `.eleven.lock`
-   folder only when no render is running.
+   refusal prints once they agree to buy it. The lost call counts against
+   its approval, so an estimate with no room for it needs a new one. Remove
+   a leftover `.eleven.lock` folder only when no render is running.
 5. Read `qa.json` and its warnings, compare long gaps with the script and
    check the last word. `voz.wav` is the narration (decoded from MP3),
    `words.json` its word times and `aula.srt` its subtitles.

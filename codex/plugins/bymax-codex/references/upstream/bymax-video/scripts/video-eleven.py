@@ -41,6 +41,8 @@ def sibling(name):
 ledger = sibling('video-ledger')
 timing = sibling('video-words')
 MODELS = ('eleven_v4', 'eleven_multilingual_v2')
+# A category outside this list may need a training check this script does not know.
+VOICES = ('generated', 'cloned', 'premade', 'professional', 'famous', 'high_quality')
 LINE = 38  # characters a subtitle line holds
 # Portuguese words a line should not end on; it weighs a break and never forbids one.
 WEAK = set('o a e as os pra um uma de da do das dos que com em pro no na ao se'.split())
@@ -100,11 +102,11 @@ def api(path, data=None):
 def status(job):
     """Whether the voice can read on the job's model; only a professional clone is trained per model."""
     voice, _, _ = api('voices/'+job['voice_id'])
-    if voice.get('voice_id') != job['voice_id']:
-        raise ValueError('Unexpected voice')
+    if voice.get('voice_id') != job['voice_id'] or voice.get('category') not in VOICES:
+        raise ValueError('Unexpected voice or category')
     model = job['model_id']
-    state = voice.get('fine_tuning',{}).get('state',{}).get(model)
-    ready = voice.get('category')!='professional' or state=='fine_tuned'
+    state = ((voice.get('fine_tuning') or {}).get('state') or {}).get(model)
+    ready = voice['category']!='professional' or state=='fine_tuned'
     print(json.dumps(dict(name=voice['name'], model=model, state=state, ready=ready),ensure_ascii=False))
     return ready
 
@@ -187,11 +189,11 @@ def fetch(job, folder, line_id, book, checked=()):
     line = next((l for l in lines if l['id']==line_id),None)
     if not line or (line['tool'],line['purpose'],line['unit']) != ('elevenlabs',purpose,'credits'):
         raise ValueError('Missing approval for this voice, script and settings')
-    if not line['answer'].strip() or not math.isfinite(line['estimate']) or ledger.spent(line)+estimate>line['estimate']:
-        raise ValueError('Insufficient approved credits')
     if doubtful:
         raise ValueError('Uncertain earlier charge. Read the account history, then pass --checked '
                          +' --checked '.join(doubtful))
+    if not line['answer'].strip() or not math.isfinite(line['estimate']) or ledger.spent(line)+estimate>line['estimate']:
+        raise ValueError('Insufficient approved credits')
     if not status(job):
         raise ValueError('Voice still unavailable on the requested model')
     for k,body in pending.items():

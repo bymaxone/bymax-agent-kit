@@ -88,13 +88,20 @@ class Eleven(unittest.TestCase):
 
     @patch.object(el,'api')
     def test_only_a_professional_clone_waits_for_training(self,api):
-        def ready(category,state=None):
-            api.return_value=(dict(name='Test',voice_id='a'*20,category=category,
-                                   fine_tuning={'state':{'eleven_v4':state}}),None,None)
+        def ready(**voice):
+            api.return_value=({'name':'Test','voice_id':'a'*20,**voice},None,None)
             return el.status(self.job)
-        self.assertTrue(all(ready(c) for c in ('premade','cloned','generated','famous','high_quality')))
-        self.assertFalse(ready('professional','queued'))
-        self.assertTrue(ready('professional','fine_tuned'))
+        for category in ('premade','cloned','generated','famous','high_quality'):
+            for training in ({},{'fine_tuning':None},{'fine_tuning':{'state':None}}):
+                with self.subTest(category,**training):
+                    self.assertTrue(ready(category=category,**training))
+        for state in (None,{},{'eleven_v4':'queued'},{'eleven_multilingual_v2':'fine_tuned'}):
+            with self.subTest('professional',state=state):
+                self.assertFalse(ready(category='professional',fine_tuning={'state':state}))
+        self.assertTrue(ready(category='professional',fine_tuning={'state':{'eleven_v4':'fine_tuned'}}))
+        for unread in ({},{'category':None},{'category':'unknown'},{'category':'premade','voice_id':'b'*20}):
+            with self.subTest(**unread), self.assertRaises(ValueError):
+                ready(**unread)
 
     @patch.object(el,'status',return_value=True)
     def test_an_uncertain_charge_is_not_repeated_under_another_approval(self,status):
@@ -113,6 +120,19 @@ class Eleven(unittest.TestCase):
             self.assertIn(next(iter(lost)),str(refusal.exception))
             el.fetch(self.job,self.root,2,self.book,list(lost))
             self.assertEqual(api.call_count,2)
+
+    @patch.object(el,'status',return_value=True)
+    def test_an_uncertain_charge_is_named_before_the_budget_it_used(self,status):
+        """The lost call uses its approval up, and only the missing credits were reported."""
+        lines=el.ledger.load(self.book)
+        el.ledger.approve(lines,'elevenlabs','tts:'+el.digest(self.job),9,'credits','approved')
+        el.write(self.book,lines)
+        with patch.object(el,'api',side_effect=TimeoutError()), self.assertRaises(TimeoutError):
+            self.fetch(2)
+        with self.assertRaisesRegex(ValueError,'--checked'):
+            self.fetch(2)
+        with self.assertRaisesRegex(ValueError,'Insufficient'):
+            el.fetch(self.job,self.root,2,self.book,list(el.prepare(self.job)[0]))
 
     @patch.object(el.sys,'platform','linux')
     def test_a_key_is_cleaned_and_never_shown(self):
