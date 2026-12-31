@@ -24,7 +24,8 @@ class Context {
   set lineWidth(value) { this.width = value }
 }
 const heard = {}
-const scope = {CanvasRenderingContext2D: Context, addEventListener: (name, listen) => { heard[name] = listen }}
+const scope = {CanvasRenderingContext2D: Context, addEventListener: (name, listen) => { heard[name] = listen },
+  performance, screen: [], requestAnimationFrame: run => scope.screen.push(run), cancelAnimationFrame() {}}
 frames.installGuard(scope)
 const scene = {dataset: {compositionId: 'shot'}}
 const g = new Context({closest: () => scene})
@@ -47,6 +48,10 @@ window.__timelines = window.__timelines || {}"""
 EARLY = 'window.__timelines.shot = window.gsapLike(() => {}); absent()'
 
 
+# How a scene's timeline reaches the engine; a scene of any other name registers it at once.
+REGISTER = {'unregistered': '', 'untimed': '', 'late': 'setTimeout(() => { window.__timelines.late = tl }, 1500)'}
+
+
 def film(folder, scenes):
     """Write a 3 s film whose scenes each start at 1 s and draw with `g` on `frame`, their own frame number."""
     (folder / 'compositions').mkdir()
@@ -58,11 +63,12 @@ def film(folder, scenes):
                   f' data-composition-src="compositions/{name}.html" data-track-index="0"></div>')
         (folder / f'compositions/{name}.html').write_text(
             f'<template><style>#root {{ position: absolute; inset: 0 }}</style>'
-            f'<div id="root" data-composition-id="{name}"><canvas id="{name}-c"></canvas></div>'
+            f'<div id="root" data-composition-id="{name}"{" data-no-timeline" if name == "untimed" else ""}>'
+            f'<canvas id="{name}-c"></canvas></div>'
             f'<script src="../assets/shared.js"></script><script>'
             f'const g = document.getElementById("{name}-c").getContext("2d"); {load};'
             f'const tl = window.gsapLike(t => {{ const frame = Math.round(t * 30); {draw} }});'
-            f'{"" if name == "unregistered" else f"window.__timelines.{name} = tl"}</script></template>')
+            f'{REGISTER.get(name, f"window.__timelines.{name} = tl")}</script></template>')
     (folder / 'index.html').write_text(
         f'<!doctype html><html><head><script>{STAND_IN}</script></head><body><div data-composition-id="main"'
         f' data-start="0" data-duration="3" data-width="1080" data-height="1920">{hosts}</div>'
@@ -126,6 +132,21 @@ walk(t => {
 }).then(rows => assert.deepEqual(found(rows), [[2, 'film', 'script', 'late'], [3, 'film', 'script', 'refused']]))
 """)
 
+    def test_a_drawing_left_for_an_animation_frame_is_on_its_frame(self):
+        """What a seek leaves for the next frame or the one after is run for that seek, unless the film cancels it."""
+        self.run_js(r"""
+const ask = scope.requestAnimationFrame, broken = () => g.arc(0, 0, -1, 0, 7), loop = () => ask(loop)
+walk(t => {
+  if (t === 1) ask(broken)
+  if (t === 2) ask(() => ask(() => g.lineTo(NaN, 1)))
+  if (t === 3) scope.cancelAnimationFrame(ask(broken))
+  if (t === 4) loop()
+}).then(rows => {
+  assert.deepEqual(found(rows).map(row => row.slice(0, 3)), [[1, 'shot', 'arc'], [2, 'shot', 'lineTo']])
+  assert.deepEqual(scope.screen, [loop])
+})
+""")
+
     def test_a_layer_drawn_while_loading_is_kept(self):
         """What a scene draws once, before any frame, is there to be read before the walk."""
         self.run_js(r"""
@@ -178,6 +199,11 @@ assert.deepEqual(rows.map(({first, last}) => [first, last]), [[null, null], [0, 
                 if (frame === 12) g.lineTo(NaN, 5)""")}, [('arc', 30), ('lineTo', 42)]),
             ('a radius negative only at the film size', {'shot': ('', f'if (frame === 3) {tall}')}, [('arc', 33)]),
             ('a layer drawn once while loading', {'shot': ('g.lineTo(NaN, 5)', '')}, [('lineTo', None)]),
+            ('a drawing left for the next frame', {'shot': ('', """if (frame === 3)
+                requestAnimationFrame(() => g.arc(5, 5, -1, 0, 7))""")}, [('arc', 33)]),
+            ('a still scene that says it has no timeline', {'untimed': ('', '')}, []),
+            ('a timeline registered once its data arrived', {'late': ('', 'if (frame === 3) g.lineTo(NaN, 5)')},
+             [('lineTo', 33)]),
             ('an error of the scene itself', {'shot': ('', 'if (frame === 6) throw Error("boom")')}, [('script', 36)]),
         )
         for name, scenes, expected in cases:
@@ -189,6 +215,18 @@ assert.deepEqual(rows.map(({first, last}) => [first, last]), [[null, null], [0, 
                 report = json.loads(answer.stdout)
                 self.assertEqual([(row['call'], row['first']) for row in report['broken']], expected)
                 self.assertEqual(report['frames'], 90)
+
+    @unittest.skipUnless(ENGINE, 'set BYMAX_VIDEO_ENGINE to an installed engine to use its browser')
+    def test_a_scene_on_frames_of_its_own_is_waited_for(self):
+        """A scene with no timeline that draws in a loop of animation frames gets two of them at every seek."""
+        loop = ('let turns = 0; const loop = () => { if (++turns === 300) g.lineTo(NaN, 5);'
+                ' requestAnimationFrame(loop) }; loop()')
+        with tempfile.TemporaryDirectory() as folder:
+            film(Path(folder), {'untimed': (loop, '')})
+            answer = subprocess.run(['node', SCRIPT, folder, '--engine', ENGINE, '--json'], text=True,
+                                    capture_output=True)
+            self.assertEqual(answer.returncode, 1, answer.stderr)
+            self.assertEqual([row['call'] for row in json.loads(answer.stdout)['broken']], ['lineTo'])
 
     @unittest.skipUnless(ENGINE, 'set BYMAX_VIDEO_ENGINE to an installed engine to use its browser')
     def test_a_film_the_engine_would_not_animate_is_not_a_pass(self):

@@ -26,6 +26,7 @@ const CHUNK = 120
 const SHOWN = 20
 const LOAD_MS = 60000
 const READY_MS = 20000
+const REGISTER_MS = 5000
 
 /** Runs in the page before any script: records each canvas call the browser refuses or drops, and each error. */
 function installGuard(scope) {
@@ -71,6 +72,32 @@ function installGuard(scope) {
     channel.port1.onmessage = () => { channel.port1.close(); done() }
     channel.port2.postMessage(0)
   })
+  // The engine's own clock asks for an animation frame at every seek, so waiting for the screen would take a minute a
+  // film. What is asked during a seek runs right after it, with what that asks in turn, as two frames would run it.
+  const askFrame = scope.requestAnimationFrame, dropFrame = scope.cancelAnimationFrame, asked = new Map()
+  let holding = false, last = 0
+  if (askFrame) {
+    scope.requestAnimationFrame = run => {
+      if (!holding) return askFrame.call(scope, run)
+      asked.set(--last, run)
+      return last
+    }
+    scope.cancelAnimationFrame = id => { if (!asked.delete(id)) dropFrame.call(scope, id) }
+  }
+  const runAsked = () => {
+    for (let turn = 0; turn < 2; turn++) {
+      const due = [...asked]
+      holding = turn === 0
+      for (const [id, run] of due) {
+        // One callback may cancel another of the same frame.
+        if (!asked.delete(id)) continue
+        try { run(scope.performance.now()) } catch (error) { noteError('film', 'script', error) }
+      }
+    }
+  }
+  const twoFrames = async () => {
+    for (let turn = 0; turn < 2; turn++) await new Promise(done => askFrame.call(scope, done))
+  }
   const take = () => { const rows = [...seen.values()]; seen.clear(); return rows }
   scope.bymaxFrames = {
     take,
@@ -88,9 +115,13 @@ function installGuard(scope) {
     },
     /** Seek the film to each frame and return the problems of every frame that had one. */
     async walk(seek, frames, fps) {
-      const broken = []
+      // A scene that runs without a timeline draws on frames of its own, which are waited for.
+      const broken = [], untimed = scope.document?.querySelector('[data-no-timeline]')
       for (const frame of frames) {
+        holding = true
         try { await seek(frame / fps) } catch (error) { noteError('film', 'script', error) }
+        runAsked()
+        if (untimed) await twoFrames()
         await nextTask()
         broken.push(...take().map(row => ({frame, ...row})))
       }
@@ -127,13 +158,16 @@ function group(broken) {
   return rows
 }
 
-/** Runs in the page: the film's length, and what keeps a scene from being checked, if anything does. */
+/** Runs in the page: the scenes with no timeline, but for those that say so, which is the rule the render waits by. */
+function unregistered() {
+  return [...document.querySelectorAll('[data-composition-id]:not([data-no-timeline])')]
+    .map(scene => scene.dataset.compositionId).filter(id => id && !window.__timelines?.[id])
+}
+
+/** Runs in the page: the film's length, and the scene times that are not numbers. */
 function readFilm() {
   const faults = []
   for (const {dataset} of document.querySelectorAll('[data-composition-id]')) {
-    if (!window.__timelines?.[dataset.compositionId]) {
-      faults.push(`no timeline is registered for "${dataset.compositionId}"`)
-    }
     for (const name of ['start', 'duration']) {
       const text = dataset[name]
       if (text !== undefined && (text.trim() === '' || !Number.isFinite(Number(text)))) {
@@ -152,9 +186,21 @@ async function seekFrame(seekInPage, at) {
 
 /** Check every frame of the film open in the page. `caught` holds the scene script errors the engine printed. */
 async function inspect(page, seekInPage, fps, caught) {
-  const loading = await page.evaluate(() => window.bymaxFrames.take())
-  const failed = caught[0] ?? loading.find(row => row.call === 'script')?.reason
-  if (failed) throw Error(`the film raised an error while loading: ${failed}`)
+  const loading = []
+  const load = async () => {
+    loading.push(...await page.evaluate(() => window.bymaxFrames.take()))
+    const failed = caught[0] ?? loading.find(row => row.call === 'script')?.reason
+    if (failed) throw Error(`the film raised an error while loading: ${failed}`)
+  }
+  await load()
+  // A scene may register its timeline once its data has arrived.
+  await page.waitForFunction(`!(${unregistered})().length`, {timeout: REGISTER_MS}).catch(() => {})
+  await load()
+  const waiting = await page.evaluate(unregistered)
+  if (waiting.length) {
+    throw Error(`no timeline is registered for ${waiting.map(id => `"${id}"`).join(', ')}; ` +
+      'a scene meant to have none says so with data-no-timeline')
+  }
   const {duration, faults} = await page.evaluate(readFilm)
   if (!Number.isFinite(duration) || duration <= 0) throw Error('the film has no duration')
   if (faults.length) throw Error(faults.join('; '))
