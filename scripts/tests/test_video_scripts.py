@@ -402,7 +402,8 @@ class EffectsOverVoiceTests(unittest.TestCase):
 
     def test_a_silent_voice_or_no_effect_gives_nothing_to_compare(self):
         """Rule: silence is not speech, and an empty list of effects is an empty answer, not an error."""
-        self.assertEqual(audio.closest({0: 0.0, 1: 0.0}, [{0: 1.0}], {0: 1.0}), [None])
+        silence, sound = dict.fromkeys(range(5), 0.0), dict.fromkeys(range(5), 1.0)
+        self.assertEqual(audio.closest(silence, [sound], sound), [None])
         self.assertEqual(audio.closest(self.speech((0, 1)), [], {}), [])
 
     def test_the_command_names_the_loud_effect_and_says_how_much_to_take_off(self):
