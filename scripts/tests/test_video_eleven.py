@@ -92,11 +92,46 @@ class Eleven(unittest.TestCase):
             api.return_value=(dict(name='Test',voice_id='a'*20,category=category,
                                    fine_tuning={'state':{'eleven_v4':state}}),None,None)
             return el.status(self.job)
-        self.assertTrue(all(ready(c) for c in ('premade','cloned','generated')))
+        self.assertTrue(all(ready(c) for c in ('premade','cloned','generated','famous','high_quality')))
         self.assertFalse(ready('professional','queued'))
         self.assertTrue(ready('professional','fine_tuned'))
-        with self.assertRaises(ValueError):
-            ready('unknown')
+
+    @patch.object(el,'status',return_value=True)
+    def test_an_uncertain_charge_is_not_repeated_under_another_approval(self,status):
+        """Editing one section bought the untouched one again after its first call timed out."""
+        with patch.object(el,'api',side_effect=TimeoutError()), self.assertRaises(TimeoutError):
+            self.fetch()
+        lost,_=el.prepare(self.job)
+        self.job['sections'][1]='Outra.'
+        lines=el.ledger.load(self.book)
+        el.ledger.approve(lines,'elevenlabs','tts:'+el.digest(self.job),40,'credits','approved')
+        el.write(self.book,lines)
+        with patch.object(el,'api',return_value=({'response':'fake'},'4','id')) as api:
+            with self.assertRaises(ValueError) as refusal:
+                self.fetch(2)
+            api.assert_not_called()
+            self.assertIn(next(iter(lost)),str(refusal.exception))
+            el.fetch(self.job,self.root,2,self.book,list(lost))
+            self.assertEqual(api.call_count,2)
+
+    @patch.object(el.sys,'platform','linux')
+    def test_a_key_is_cleaned_and_never_shown(self):
+        """A line ending after the key printed the whole key in the error."""
+        with patch.dict(el.os.environ,ELEVENLABS_API_KEY='fake-value\r\n'):
+            self.assertEqual(el.secret(),'fake-value')
+        for bad in ('fake\nvalue','fake value','fak\u00e9'):
+            with patch.dict(el.os.environ,ELEVENLABS_API_KEY=bad), self.assertRaises(ValueError) as refusal:
+                el.secret()
+            self.assertNotIn('fak',str(refusal.exception))
+
+    @patch('builtins.print')
+    def test_plan_counts_only_cached_sections_as_reused(self,show):
+        self.fetch(None)
+        self.assertEqual(json.loads(show.call_args[0][0])['reused'],0)
+        key=el.prepare(self.job)[1][0]
+        el.write(self.root/(key+'.json'),{})
+        self.fetch(None)
+        self.assertEqual(json.loads(show.call_args[0][0])['reused'],2)
 
     @unittest.skipUnless(shutil.which('ffmpeg'),'needs ffmpeg')
     def test_export_lays_sections_apart_and_never_writes_over_a_version(self):

@@ -69,17 +69,19 @@ ledger while a render runs.
 1. `status` says whether the voice can read on the model. When it cannot, ask
    the user; never substitute a voice.
 2. `plan` runs offline. It prints the purpose, how many sections the cache
-   already holds, and an estimate of one credit per character, which is a spending
-   limit and not a quote.
+   already holds, the ones with an unsettled earlier charge, and an estimate
+   of one credit per character, which is a spending limit and not a quote.
 3. After the user's yes, record it with `video-ledger.py approve
    <film>/ledger.json --request <approval.json>`: tool `elevenlabs`, the
    printed purpose, unit `credits`, the estimate and the words of the answer.
    A change to the job changes the purpose and needs a new approval.
 4. `render`, with `--approval <line> --out <new folder>` added, buys
-   only what the cache lacks and saves each reply before processing it. After
-   an interruption the ledger holds a reserved spend and the script refuses
-   to buy that section again under that approval: read the account's history first, and remove a
-   leftover `.eleven.lock` folder only when no render is running.
+   only what the cache lacks and saves each reply before processing it. A
+   call with no saved reply leaves a reserved spend, and the script refuses
+   to buy that section again under any approval. Read the account's history,
+   tell the user what it shows, and pass `--checked <key>` with the key the
+   refusal prints once they agree to buy it. Remove a leftover `.eleven.lock`
+   folder only when no render is running.
 5. Read `qa.json` and its warnings, compare long gaps with the script and
    check the last word. `voz.wav` is the narration (decoded from MP3),
    `words.json` its word times and `aula.srt` its subtitles.

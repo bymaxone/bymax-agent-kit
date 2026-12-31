@@ -10,6 +10,7 @@ the terms that call for it), dictionary_language and take. The reply cache is cr
 Usage: video-eleven.py plan <job.json> --work <folder>
        video-eleven.py status <job.json> --work <folder>
        video-eleven.py render <job.json> --work <folder> --approval <ledger line> --out <new folder>
+                               [--checked <section key>]
 Exit status: 0 on success, 1 on a failure or a voice not ready, 2 on wrong arguments.
 """
 import argparse
@@ -43,7 +44,6 @@ MODELS = ('eleven_v4', 'eleven_multilingual_v2')
 LINE = 38  # characters a subtitle line holds
 # Portuguese words a line should not end on; it weighs a break and never forbids one.
 WEAK = set('o a e as os pra um uma de da do das dos que com em pro no na ao se'.split())
-VOICES = ('premade', 'cloned', 'generated', 'professional')
 SERVICE = 'one.bymax.video.elevenlabs'
 
 
@@ -63,14 +63,18 @@ def digest(data):
 
 def secret():
     """The API key from the macOS Keychain, else from the environment; never printed."""
+    value = ''
     if sys.platform == 'darwin':
-        value = subprocess.run(['/usr/bin/security','find-generic-password','-s',SERVICE,
+        found = subprocess.run(['/usr/bin/security','find-generic-password','-s',SERVICE,
                                 '-a',getpass.getuser(),'-w'], capture_output=True, text=True)
-        if value.returncode == 0 and value.stdout.strip():
-            return value.stdout.strip()
-    if os.getenv('ELEVENLABS_API_KEY'):
-        return os.environ['ELEVENLABS_API_KEY']
-    raise ValueError('ElevenLabs credential unavailable')
+        value = found.stdout.strip() if found.returncode == 0 else ''
+    value = value or os.getenv('ELEVENLABS_API_KEY','').strip()
+    if not value:
+        raise ValueError('ElevenLabs credential unavailable')
+    if not re.fullmatch('[!-~]+',value):
+        # http.client quotes a header it refuses, which would print the key.
+        raise ValueError('The ElevenLabs credential holds a character no key has')
+    return value
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -96,11 +100,11 @@ def api(path, data=None):
 def status(job):
     """Whether the voice can read on the job's model; only a professional clone is trained per model."""
     voice, _, _ = api('voices/'+job['voice_id'])
-    if voice.get('voice_id') != job['voice_id'] or voice.get('category') not in VOICES:
-        raise ValueError('Unexpected voice or category')
+    if voice.get('voice_id') != job['voice_id']:
+        raise ValueError('Unexpected voice')
     model = job['model_id']
     state = voice.get('fine_tuning',{}).get('state',{}).get(model)
-    ready = voice['category']!='professional' or state=='fine_tuned'
+    ready = voice.get('category')!='professional' or state=='fine_tuned'
     print(json.dumps(dict(name=voice['name'], model=model, state=state, ready=ready),ensure_ascii=False))
     return ready
 
@@ -161,47 +165,59 @@ def prepare(job):
     return calls, sequence
 
 
-def fetch(job, folder, line_id, book):
-    """Print the plan; with an approval line, buy the missing sections and cache each reply first."""
+def unsettled(lines, pending):
+    """Missing sections with an earlier charge on any approval: paid or not."""
+    return sorted({item['task'] for line in lines for item in line['spends']} & set(pending))
+
+
+def fetch(job, folder, line_id, book, checked=()):
+    """Print the plan; with an approval line, buy the missing sections."""
     calls, seq = prepare(job)
     pending = {k:b for k,b in calls.items() if not (folder/(k+'.json')).exists()}
     estimate = sum(len(b['text']) for b in pending.values())
     purpose = 'tts:'+digest(job)
+    lines = ledger.load(book)
+    doubtful = [k for k in unsettled(lines,pending) if k not in checked]
     print(json.dumps(dict(purpose=purpose,estimated_credits=estimate,new_calls=len(pending),
-                          reused=len(seq)-len(pending))))
+                          reused=sum(k not in pending for k in seq),unsettled=doubtful)))
     if line_id is None:
         return
     if not pending:
         return seq
-    lines = ledger.load(book)
     line = next((l for l in lines if l['id']==line_id),None)
     if not line or (line['tool'],line['purpose'],line['unit']) != ('elevenlabs',purpose,'credits'):
         raise ValueError('Missing approval for this voice, script and settings')
     if not line['answer'].strip() or not math.isfinite(line['estimate']) or ledger.spent(line)+estimate>line['estimate']:
         raise ValueError('Insufficient approved credits')
-    if any(item['task'] in pending for item in line['spends']):
-        raise ValueError('Uncertain previous charge. Check history before approving another call.')
+    if doubtful:
+        raise ValueError('Uncertain earlier charge. Read the account history, then pass --checked '
+                         +' --checked '.join(doubtful))
     if not status(job):
         raise ValueError('Voice still unavailable on the requested model')
     for k,body in pending.items():
-        cap = len(body['text'])
-        ledger.spend(lines,line_id,cap,k,True)
-        spend = line['spends'][-1]
-        spend['billing']='reserved'
-        write(book,lines)
-        data,cost,rid = api('text-to-speech/'+job['voice_id']+
-                            '/with-timestamps?output_format=mp3_44100_128', body)
-        write(folder/(k+'.json'),dict(request_id=rid, cost=cost, response=data))
-        spend.update(failed=False,request_id=rid,billing='estimated')
-        if cost is not None:
-            actual=float(cost)
-            if not math.isfinite(actual) or actual<0:
-                raise ValueError('Invalid cost, check history')
-            spend.update(actual=actual,billing='reported')
-        write(book,lines)
-        if spend['actual']>cap:
-            raise ValueError('Provider charged above estimate. Stopping.')
+        buy(job,k,body,folder,lines,line,book)
     return seq
+
+
+def buy(job, key, body, folder, lines, line, book):
+    """Reserve the spend, make one call, and cache its reply before anything else can fail."""
+    cap = len(body['text'])
+    ledger.spend(lines,line['id'],cap,key,True)
+    spend = line['spends'][-1]
+    spend['billing']='reserved'
+    write(book,lines)
+    data,cost,rid = api('text-to-speech/'+job['voice_id']+
+                        '/with-timestamps?output_format=mp3_44100_128', body)
+    write(folder/(key+'.json'),dict(request_id=rid, cost=cost, response=data))
+    spend.update(failed=False,request_id=rid,billing='estimated')
+    if cost is not None:
+        actual=float(cost)
+        if not math.isfinite(actual) or actual<0:
+            raise ValueError('Invalid cost, check history')
+        spend.update(actual=actual,billing='reported')
+    write(book,lines)
+    if spend['actual']>cap:
+        raise ValueError('Provider charged above estimate. Stopping.')
 
 
 def stamp(t):
@@ -356,6 +372,7 @@ def main():
     p.add_argument('--work',type=Path,required=True)
     p.add_argument('--approval',type=int)
     p.add_argument('--out',type=Path)
+    p.add_argument('--checked',action='append',default=[],help='section whose earlier charge was looked up')
     args=p.parse_args()
     job=json.loads(args.job.read_text(encoding='utf-8'))
     prepare(job)
@@ -372,7 +389,7 @@ def main():
     lock=args.work/'.eleven.lock'
     lock.mkdir()
     try:
-        seq=fetch(job,cache,args.approval,book)
+        seq=fetch(job,cache,args.approval,book,args.checked)
         export(job,seq,cache,args.out)
     finally:
         lock.rmdir()
