@@ -44,9 +44,11 @@ is spent and nothing is dropped without the user knowing.
    estimate, and the approval is recorded in the film's ledger before the
    call. Material leaves this machine only when the user was told where it
    goes.
-5. **Brief before production.** No narration is generated, no clip is
-   rendered and no credit is spent before the user approved the brief
-   (`references/brief.md`). A change after approval updates the brief first.
+5. **Brief before production.** No narration is generated, no scene of the
+   film is rendered and no credit is spent before the user approved the brief
+   (`references/brief.md`). The free preview of a new idea may be rendered
+   earlier (`references/brief.md`, "A preview of a new idea").
+   A change after approval updates the brief first.
 6. **Measured and audited, or it is not delivered.** The final file passes
    the delivery check, every picture made for it was audited at full size
    before it went in (hands, feet, outlines, faces, text, flicker:
@@ -149,7 +151,8 @@ Announce each stage in one line as you enter it.
    goal, platform, length, language, script, who is on screen, layout,
    effects, voice, music, the call to action, the last screen, the cover.
    Read the brand kit; when there
-   is none, run `init` first. Then read the material (`references/intake.md`),
+   is none, run `init` first; when it names a `base_style`, read its guide.
+   Then read the material (`references/intake.md`),
    the brand's earlier films included: what they share (the mark at the
    top, the captions, the end card and its mascot) is the standard this
    film follows without being asked, and a beat that shows the app is
@@ -187,8 +190,10 @@ Announce each stage in one line as you enter it.
    list. Write `brief.md` and show it whole (`references/brief.md`).
    Ask: approve, or change. Loop until approved. **Stop here** when the user
    only asked for a plan.
-6. **Production.** Invoke the skills the brief names, in this order, passing
-   the film's folder:
+6. **Production.** Load each skill before its stage starts, in every film:
+   running its scripts, or remembering it from an earlier film, skips the
+   checks that live in its text. Invoke the skills the brief names, in this
+   order, passing the film's folder:
 
    | The brief has | Invoke |
    | --- | --- |

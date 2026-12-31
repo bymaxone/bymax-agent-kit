@@ -73,9 +73,18 @@ with the film's background baked in cannot be re-timed or re-placed.
 
 1. A still of the pose on a flat pure green background, full body, feet
    visible, nothing green on the character. A character that wears green
-   goes on flat pure blue instead, and nothing on it may be that blue.
-   Generated or supplied.
-2. A clip from that still (`references/runway.md`, "A clip from a still").
+   goes on flat pure blue instead, and nothing on it may be that blue. One
+   that carries both (a green animal in violet shoes) goes on flat magenta;
+   `video-cutout.py key` removes green and blue spill only, so key magenta
+   with a mask of your own and take the edge colour from the outline.
+   Generated or supplied. A character the brand already has is generated
+   from its original drawing, passed as the reference image, and the prompt
+   names what stays: outline, colours, proportions, clothes, accessories.
+   Compare the still with the original before paying for a clip
+   (`references/picture-audit.md`, "A brand character against its own
+   drawing"): a clip carries every difference of its still.
+2. A clip from that still (`references/runway.md`, "A clip from a still"),
+   compared with the original the same way before it is keyed.
 3. Key it:
 
    ```text
