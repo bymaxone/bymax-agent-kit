@@ -290,7 +290,12 @@ seenAfter([
 ]).then(frames => assert.deepEqual(frames, [9, 10, 11, 12, 13])).then(() => {
   const layer = Object.assign(new Layer(), {width: 1080, height: 1920})
   p.canvas = layer
-  return seenAfter([() => layer.transferToImageBitmap()])
+  const narrow = () => { p.path = ([x]) => x < 60; p.clip() }
+  return seenAfter([
+    () => layer.transferToImageBitmap(),
+    () => { p.save(); layer.transferToImageBitmap(); say('leve', 50, 100); narrow(); p.restore()
+      p.clearRect(0, 0, 500, 500) },
+  ])
 }).then(frames => assert.deepEqual(frames, []))
 """)
 
@@ -410,6 +415,23 @@ walk(at => {
   p.clearRect(0, 0, 500, 500)
   say('medir', 50, 100)
 }, [1, 2, 3, 3, 2, 1]).then(rows => assert.deepEqual(rows, []))
+""")
+
+    def test_a_text_drawn_again_keeps_what_is_left_of_the_first(self):
+        """Redrawn inside a clip, the part outside still stands; redrawn stronger or after half a wipe, it is whole."""
+        self.run_js(TEXT + r"""
+const wipe = (...box) => p.clearRect(...box)
+const veil = () => { p.fillStyle = 'rgba(0, 0, 0, 0.7)'; p.fillRect(0, 0, 500, 500); p.fillStyle = '#000000' }
+walk(at => {
+  p.reset()
+  say('Aqueça', 50, 100, at === 2 ? .2 : 1)
+  if (at === 1) { p.save(); p.path = ([x]) => x < 80; p.clip()
+    say('Aqueça', 50, 100); wipe(0, 0, 500, 500); p.restore() }
+  if (at === 2) { say('Aqueça', 50, 100); veil() }
+  if (at === 3) { wipe(0, 0, 90, 500); say('Aqueça', 50, 100); wipe(90, 0, 500, 500) }
+  if (at === 4) { say('Aqueça', 50, 100); wipe(0, 0, 500, 500) }
+  say('bola', at === 1 ? 80 : 50, 100)
+}, [1, 2, 3, 4]).then(rows => assert.deepEqual(rows.map(row => row.frame), [1, 2, 3]))
 """)
 
     def test_a_canvas_no_frame_wipes_does_not_slow_the_check(self):

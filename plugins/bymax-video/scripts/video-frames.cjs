@@ -185,13 +185,17 @@ function watchTexts(note, sceneOf, scope) {
         on.cells.set(key, cell)
       }
     }
-    // The same text drawn again in its place, as on a canvas no frame clears, is kept once.
-    for (const other of met) if (other.words === words && `${other.box}` === `${box}`) on.texts.delete(other)
-    on.texts.add(text)
+    // A text drawn again in its place, as on a canvas no frame clears, adds nothing while the first one stands whole.
+    // The first is the one kept: a clip set since then knows its points.
+    const stands = [...met].some(other => other.words === words && `${other.box}` === `${box}`
+      && other.points.length === other.whole && other.points.every(point => point.seen >= faded))
+    if (!stands) on.texts.add(text)
   }
   return {
-    /** A canvas given a size, or whose picture was taken away, starts again, empty. */
+    /** A canvas given a size starts again. */
     emptied(canvas) { canvases.delete(canvas) },
+    /** A canvas whose picture was taken away is empty, and keeps what it had saved. */
+    taken(canvas) { canvases.get(canvas)?.texts.clear() },
     /** Every canvas starts again: the film is taken to a moment before what its canvases show. */
     forget() { canvases = new WeakMap() },
     /** Reads a call the canvas has just carried out. */
@@ -296,7 +300,7 @@ function installGuard(scope) {
   }
   const handOver = scope.OffscreenCanvas?.prototype.transferToImageBitmap
   if (handOver) scope.OffscreenCanvas.prototype.transferToImageBitmap = function () {
-    texts.emptied(this)
+    texts.taken(this)
     return handOver.call(this)
   }
   scope.addEventListener('error', event => noteError('film', 'script', event.error ?? event.message))
