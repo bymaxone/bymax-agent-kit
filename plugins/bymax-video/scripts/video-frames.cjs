@@ -40,7 +40,8 @@ const REGISTER_MS = 5000
 function watchTexts(note, sceneOf, scope) {
   const SEEN = .15, DEEP = .2, CELL = 120, LAST_CELL = 40, SHEET = 96
   const SHAPES = ['fill', 'fillRect', 'drawImage'], LINES = ['stroke', 'strokeRect', 'fillText', 'strokeText']
-  // How a paint meets what stands on the canvas: it hides or erases it, or it leaves only what it reaches.
+  // How a paint meets what stands on the canvas: it hides or erases it, or it leaves only what it reaches. With
+  // source-out that is the shape of the text, cut out of the paint and still read.
   const HIDES = ['source-over', 'source-atop', 'destination-out']
   const MASKS = ['destination-in', 'destination-atop', 'source-in', 'source-out']
   // The browser's own calls, read before the guard replaces them: what the check draws for itself is not the film's.

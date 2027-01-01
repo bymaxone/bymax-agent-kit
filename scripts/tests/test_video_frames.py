@@ -381,7 +381,8 @@ seenAfter([
   mask('destination-in', over),
   mask('lighter', over),
   mask('destination-over', over),
-]).then(frames => assert.deepEqual(frames, [8, 9, 10]))
+  mask('source-out', over),
+]).then(frames => assert.deepEqual(frames, [8, 9, 10, 11]))
 """)
 
     def test_a_text_wiped_in_part_is_met_where_it_is_left(self):
