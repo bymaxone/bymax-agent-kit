@@ -66,6 +66,7 @@ class Writer extends Context {
   getTransform() { return this.m }
   isPointInPath(x, y, rule) { return this.path([x, y], rule) }
   fillText() {}
+  strokeText() {}
   clearRect() {}
   fillRect() {}
   fill() {}
@@ -421,7 +422,9 @@ walk(at => {
         """Inside a clip only that part is drawn again and adds its ink, and what was wiped is back."""
         self.run_js(TEXT + r"""
 const wipe = (...box) => p.clearRect(...box)
-const veil = (ink = .7) => { p.fillStyle = `rgba(0, 0, 0, ${ink})`; p.fillRect(0, 0, 500, 500); p.fillStyle = '#000000' }
+const veil = (ink = .7) => {
+  p.fillStyle = `rgba(0, 0, 0, ${ink})`; p.fillRect(0, 0, 500, 500); p.fillStyle = '#000000'
+}
 walk(at => {
   p.reset()
   say('Aqueça', 50, 100, at === 2 ? .2 : 1)
@@ -437,9 +440,13 @@ walk(at => {
     say('Aqueça', 50, 100, .1); p.restore() }
   if (at === 9) { wipe(0, 0, 500, 500); say('Aqueça', 50, 100, .25); veil(.5); say('Aqueça', 50, 100, .1) }
   if (at === 10) { say('longe', 50, 100, .1); wipe(0, 0, 500, 500) }
+  if (at === 11 || at === 12) { wipe(0, 0, 90, 500); p.save(); p.path = ([x]) => (x > 90) === (at === 11); p.clip()
+    say('Aqueça', 50, 100); p.restore(); wipe(90, 0, 500, 500) }
+  if (at === 13) { wipe(0, 0, 500, 500); say('Aqueça', 50, 100, .1)
+    p.globalAlpha = .1; p.strokeText('Aqueça', 50, 100); p.globalAlpha = 1 }
   say('bola', at === 1 ? 80 : 50, 100)
-}, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
-  .then(rows => assert.deepEqual(rows.map(row => row.frame), [1, 2, 3, 5, 6, 9]))
+}, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])
+  .then(rows => assert.deepEqual(rows.map(row => row.frame), [1, 2, 3, 5, 6, 9, 12]))
 """)
 
     def test_a_text_covered_in_part_on_every_turn_does_not_slow_the_check(self):
