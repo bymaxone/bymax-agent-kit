@@ -363,7 +363,7 @@ seenAfter([
 """)
 
     def test_a_mask_leaves_only_what_it_reaches(self):
-        """A mask ends a text beside it or under a faint paint, and leaves the one it holds."""
+        """A mask ends a text beside it or under a faint paint; one it holds, cuts out or recolours is still read."""
         self.run_js(TEXT + r"""
 const mask = (kind, draw, paint = '#ffffff') => () => {
   p.globalCompositeOperation = kind; p.fillStyle = paint; draw()
@@ -375,14 +375,14 @@ seenAfter([
   mask('source-in', over, 'rgba(0, 0, 0, 0.1)'),
   mask('destination-atop', beside),
   mask('destination-in', () => p.drawImage({alpha: () => 0, width: 500, height: 500}, 0, 0)),
-  mask('source-atop', over),
   mask('source-out', beside),
   mask('source-in', () => say('leve', 900, 900)),
   mask('destination-in', over),
   mask('lighter', over),
   mask('destination-over', over),
   mask('source-out', over),
-]).then(frames => assert.deepEqual(frames, [8, 9, 10, 11]))
+  mask('source-atop', over),
+]).then(frames => assert.deepEqual(frames, [7, 8, 9, 10, 11]))
 """)
 
     def test_a_text_wiped_in_part_is_met_where_it_is_left(self):
