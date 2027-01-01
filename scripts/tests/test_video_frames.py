@@ -90,14 +90,18 @@ class Sheet {
     return {data}
   }
 }
+class Layer {
+  getContext() { return new Sheet() }
+  transferToImageBitmap() {}
+}
 class Screen {
   get width() { return this.wide }
   set width(value) { this.wide = value }
 }
 Object.assign(scope, {CanvasRenderingContext2D: Writer, OffscreenCanvasRenderingContext2D: Sheet,
-  OffscreenCanvas: class { getContext() { return new Sheet() } }, HTMLCanvasElement: Screen})
+  OffscreenCanvas: Layer, HTMLCanvasElement: Screen})
 frames.installGuard(scope)
-const p = new Writer({closest: () => scene})
+const p = new Writer({closest: () => scene, width: 1080, height: 1920})
 const say = (words, x, y, alpha = 1) => { p.globalAlpha = alpha; p.fillText(words, x, y); p.globalAlpha = 1 }
 /** The covers after which a text is still seen: each is drawn over one text, and a second one follows. */
 const seenAfter = async covers => {
@@ -260,15 +264,23 @@ seenAfter([
         """A reset, a new size and pixels put in the place of the text each leave nothing to overlap."""
         self.run_js(TEXT + r"""
 const pixels = {width: 500, height: 500}
-p.canvas = Object.assign(new Screen(), {closest: () => scene})
+p.canvas = Object.assign(new Screen(), {closest: () => scene, height: 1920})
+p.canvas.width = 1080
 seenAfter([
   () => p.reset(),
   () => { p.canvas.width = 1080 },
   () => p.putImageData(pixels, 0, 0),
   () => { p.m = {...p.m, e: 900}; p.globalAlpha = .5; p.putImageData(pixels, 0, 0); p.m = {...p.m, e: 0} },
+  () => { p.globalCompositeOperation = 'copy'; p.fillRect(900, 900, 5, 5); p.globalCompositeOperation = 'source-over' },
+  () => { p.globalCompositeOperation = 'destination-out'; p.fillRect(0, 0, 500, 500)
+    p.globalCompositeOperation = 'source-over' },
   () => p.putImageData(pixels, 300, 0),
   () => p.putImageData(pixels, 0, 0, 0, 0, 60, 500),
-]).then(frames => assert.deepEqual(frames, [4, 5]))
+]).then(frames => assert.deepEqual(frames, [6, 7])).then(() => {
+  const layer = Object.assign(new Layer(), {width: 1080, height: 1920})
+  p.canvas = layer
+  return seenAfter([() => layer.transferToImageBitmap()])
+}).then(frames => assert.deepEqual(frames, []))
 """)
 
     def test_a_picture_made_of_letters_is_read_in_time(self):
@@ -288,25 +300,74 @@ walk(() => {
 """)
 
     def test_texts_far_apart_or_far_outside_are_told_apart(self):
-        """Long texts meet wherever they cross, and two texts that left the frame on one side are still two places."""
+        """Long texts meet wherever they cross, and what two texts do outside the canvas is not seen."""
         self.run_js(TEXT + r"""
 walk(at => {
   if (at === 1) { say('a'.repeat(90), 0, 500); p.m = {a: 0, b: 1, c: -1, d: 0, e: 700, f: 0}; say('b'.repeat(90), 0, 0) }
   p.m = {a: 1, b: 0, c: 0, d: 1, e: 0, f: 0}
   if (at === 2) { say('fora', 9000, 100); say('longe', 9100, 100); say('acima', -9000, -900); say('alto', -9000, -800) }
   if (at === 3) { say('fora', 9000, 100); say('longe', 9020, 100) }
-}, [1, 2, 3]).then(rows => assert.deepEqual(rows.map(row => row.frame), [1, 3]))
+  if (at === 4) { say('borda', 1060, 900); say('canto', 1060, 900) }
+}, [1, 2, 3, 4]).then(rows => assert.deepEqual(rows.map(row => row.frame), [1, 4]))
 """)
 
-    def test_a_frame_starts_without_the_texts_of_the_one_before(self):
-        """A film that repaints with a picture, or draws one frame twice after clearing it, has no text left over."""
+    def test_a_text_stays_from_one_frame_to_the_next(self):
+        """What no frame wiped is still on the canvas: a title drawn while loading, or the phrase of a frame before."""
         self.run_js(TEXT + r"""
+say('Aqueça', 50, 100)
+say('forte', 50, 500)
 walk(at => {
-  say(['Aqueça', 'medir', 'forte'][at], 50, 100)
-  if (at < 2) return
-  p.clearRect(0, 0, 1000, 1000)
-  say('leve', 50, 100)
-}, [0, 1, 2]).then(rows => assert.deepEqual(rows, []))
+  if (at === 1) say('leve', 50, 300)
+  if (at === 2) say('medir', 50, 100)
+  if (at === 3) p.clearRect(0, 0, 1000, 200)
+  if (at > 3) say('bola', 50, 100)
+  if (at === 5) say('longe', 50, 500)
+}, [1, 2, 3, 4, 5]).then(rows => assert.deepEqual(found(rows), [
+  [2, 'shot', 'fillText', '"medir" is drawn over "Aqueça"'],
+  [5, 'shot', 'fillText', '"longe" is drawn over "forte"'],
+]))
+""")
+
+    def test_a_text_leaves_a_canvas_wiped_in_any_way(self):
+        """A wipe in parts, a veil laid on every frame and one that stops at the edge of the canvas all end a text."""
+        self.run_js(TEXT + r"""
+const veil = (alpha, times) => { p.fillStyle = `rgba(0, 0, 0, ${alpha})`
+  for (let turn = 0; turn < times; turn++) p.fillRect(0, 0, 1080, 1920)
+  p.fillStyle = '#000000' }
+const half = {alpha: () => 128, width: 1080, height: 1920}, narrow = ([x]) => x < 80
+seenAfter([
+  () => { p.clearRect(0, 0, 80, 500); p.clearRect(80, 0, 500, 500) },
+  () => { p.save(); p.path = narrow; p.clip(); p.clearRect(0, 0, 500, 500); p.restore()
+    p.clearRect(80, 0, 500, 500) },
+  () => veil(.5, 3),
+  () => { for (let turn = 0; turn < 3; turn++) p.drawImage(half, 0, 0) },
+  () => { p.clearRect(0, 0, 500, 500); say('leve', 50, 100, .4); veil(.7, 1) },
+  () => { p.clearRect(0, 0, 80, 500); p.clearRect(0, 0, 80, 500) },
+  () => veil(.5, 2),
+]).then(async frames => {
+  assert.deepEqual(frames, [5, 6])
+  p.reset()
+  say('Aqueça', 1050, 10)
+  say('forte', -20, 1930)
+  say('longe', 1078, 500)
+  p.clearRect(0, 0, 1080, 1920)
+  assert.deepEqual(await walk(() => {
+    say('medir', 1050, 10); say('bola', -20, 1930); say('perto', 1060, 500)
+  }, [1]), [])
+})
+""")
+
+    def test_a_canvas_no_frame_wipes_does_not_slow_the_check(self):
+        """A text drawn again and again in one place is one text, and the ones that left are not read again."""
+        self.run_js(TEXT + r"""
+const started = performance.now()
+walk(at => {
+  for (let turn = 0; turn < 20000; turn++) say('Aqueça', 50, 100)
+  for (let turn = 0; turn < 20000; turn++) { say('medir', 50, 300); p.clearRect(0, 200, 500, 200) }
+}, [1]).then(rows => {
+  assert.deepEqual(rows, [])
+  assert.ok(performance.now() - started < 2500)
+})
 """)
 
     def test_a_text_squeezed_into_a_width_ends_there(self):
@@ -347,7 +408,7 @@ walk(at => {
     def test_an_overlap_the_film_asks_for_passes(self):
         """A canvas that says its texts overlap on purpose is not reported, and another canvas is a place of its own."""
         self.run_js(TEXT + r"""
-const other = new Writer({closest: () => scene})
+const other = new Writer({closest: () => scene, width: 1080, height: 1920})
 walk(at => {
   p.canvas.hasAttribute = name => at === 1 && name === 'data-allow-text-overlap'
   say('Aqueça', 50, 100)
@@ -536,6 +597,16 @@ assert.deepEqual(rows.map(({first, last}) => [first, last]), [[null, null], [0, 
                   ('a clip keeps clear of a card', 'g.save(); g.beginPath(); g.rect(0, 0, 150, 1920); g.clip();'
                    ' g.fillStyle = "#fff"; g.fillRect(0, 0, 1080, 1920); g.restore()', True),
                   ('a new size wiped', 'g.canvas.width = 1080; g.font = "60px sans-serif"', False))),
+            ('a title drawn once while loading', {'shot': ('g.canvas.width = 1080; g.canvas.height = 1920;'
+                ' g.font = "60px sans-serif"; g.fillText("medir", 100, 200)', """
+                g.clearRect(0, 400, 1080, 200); g.fillText('Aqueça', 100, 500)
+                if (frame === 4) g.fillText('leve', 120, 200)""")}, [('fillText', 34)]),
+            ('a trail that fades', {'shot': ('g.canvas.width = 1080; g.canvas.height = 1920;'
+                ' g.font = "60px sans-serif"', """
+                g.fillStyle = 'rgba(0, 0, 0, .5)'; g.fillRect(0, 0, 1080, 1920)
+                g.fillStyle = '#fff'; g.fillText('medir', 100, 1910)
+                if (frame % 20 === 10) g.fillText('Aqueça', 100, 300)
+                if (frame % 20 === 19) g.fillText('leve', 120, 300)""")}, []),
             ('a picture made of letters', {'shot': ('g.canvas.width = 1080; g.canvas.height = 1920', """
                 g.clearRect(0, 0, 1080, 1920); g.font = '12px monospace'
                 for (let at = 0; at < 10800; at++) {
