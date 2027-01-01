@@ -38,7 +38,7 @@ const REGISTER_MS = 5000
  * none of its points to be seen. The same words drawn again (an outline, the spoken word in its colour) are one text.
  */
 function watchTexts(note, sceneOf, scope) {
-  const SEEN = .15, DEEP = .2, CELL = 120, LAST_CELL = 40, SHEET = 96
+  const SEEN = .15, GONE = .02, DEEP = .2, CELL = 120, LAST_CELL = 40, SHEET = 96
   const SHAPES = ['fill', 'fillRect', 'drawImage'], LINES = ['stroke', 'strokeRect', 'fillText', 'strokeText']
   // How a paint meets what stands on the canvas: it hides or erases it, or it leaves only what it reaches. With
   // source-out that is the shape of the text, cut out of the paint and still read; source-atop may only recolour it.
@@ -83,7 +83,7 @@ function watchTexts(note, sceneOf, scope) {
         const a = (column + .5) / columns, b = (row + .5) / rows
         const left = x + a * across[0] + b * down[0], top = y + a * across[1] + b * down[1]
         if (left >= 0 && top >= 0 && left < text.room[0] && top < text.room[1]) {
-          text.points.push({at: [left, top], seen: text.ink})
+          text.points.push({at: [left, top], place: row * columns + column, seen: text.ink})
         }
       }
     }
@@ -145,15 +145,26 @@ function watchTexts(note, sceneOf, scope) {
       if (!reached.length) continue
       const hidden = hides(text)
       for (const point of reached) point.seen *= masks ? holds(point.at) && hidden(point) : 1 - hidden(point)
-      text.points = text.points.filter(point => point.seen >= SEEN)
+      text.points = text.points.filter(point => point.seen >= GONE)
       if (!text.points.length) on.texts.delete(text)
     }
     if (!on.texts.size) on.cells.clear()
   }
+  const shown = text => text.points.filter(point => point.seen >= SEEN)
+  /** Lays the same text over itself: its ink adds up where the clip lets it through, and what was wiped is back. */
+  const again = (on, old, points) => {
+    const left = new Map(old.points.map(point => [point.place, point]))
+    for (const point of points) {
+      const under = left.get(point.place)
+      if (!under) old.points.push(point)
+      else if (!on.beyond.has(under)) under.seen = 1 - (1 - under.seen) * (1 - point.seen)
+    }
+    return old
+  }
   const write = (g, on, call, [written, x, y, widest = Infinity]) => {
     const words = String(written).trim()
     const faded = opacity(g, call === 'fillText' ? g.fillStyle : g.strokeStyle)
-    if (!words || faded < SEEN) return
+    if (!words || faded < GONE) return
     if (g.canvas.hasAttribute?.('data-allow-text-overlap')) return
     const ink = g.measureText(written), squeeze = Math.max(0, Math.min(1, widest / ink.width))
     const left = x - ink.actualBoundingBoxLeft * squeeze, top = y - ink.actualBoundingBoxAscent
@@ -161,7 +172,7 @@ function watchTexts(note, sceneOf, scope) {
     const box = corners(g.getTransform(), left, top, right, bottom)
     const edges = sides(box), low = Math.abs(cross(...edges)) / Math.max(...edges.map(size)), span = spanOf(box)
     if (!(low > 0)) return
-    const text = {words, box, low, span, room: [g.canvas.width, g.canvas.height], ink: faded}, met = new Set()
+    let text = {words, box, low, span, room: [g.canvas.width, g.canvas.height], ink: faded}, met = new Set(), cells = []
     // What is off the canvas, or only touches its edge, is not seen, and no wipe would reach it.
     if (!pointsOf(text).length) return
     text.whole = text.points.length
@@ -170,26 +181,29 @@ function watchTexts(note, sceneOf, scope) {
     for (let row = high; row <= deep; row++) {
       for (let column = first; column <= last; column++) {
         const key = row * 100 + column, cell = (on.cells.get(key) ?? []).filter(other => on.texts.has(other))
-        for (const other of cell) {
-          if (met.has(other)) continue
-          met.add(other)
-          if (span[0] >= other.span[1] || span[1] <= other.span[0]) continue
-          if (span[2] >= other.span[3] || span[3] <= other.span[2]) continue
-          if (other.words.includes(words) || words.includes(other.words)) continue
-          if (depth(other.box, box) <= DEEP * Math.min(other.low, low)) continue
-          // Of a text wiped in part, only the rest can be drawn over.
-          if (other.points.length < other.whole && !other.points.some(point => inside(point.at))) continue
-          note(sceneOf(g), call, `"${words}" is drawn over "${other.words}"`)
-        }
-        cell.push(text)
+        for (const other of cell) met.add(other)
         on.cells.set(key, cell)
+        cells.push(cell)
       }
     }
-    // A text drawn again in its place, as on a canvas no frame clears, adds nothing while the first one stands whole.
-    // The first is the one kept: a clip set since then knows its points.
-    const stands = [...met].some(other => other.words === words && `${other.box}` === `${box}`
-      && other.points.length === other.whole && other.points.every(point => point.seen >= faded))
-    if (!stands) on.texts.add(text)
+    // The record of a text drawn again in its place is kept: a clip set since then knows its points.
+    const old = [...met].find(other => other.words === words && `${other.box}` === `${box}`)
+    if (old) text = again(on, old, text.points)
+    else {
+      on.texts.add(text)
+      for (const cell of cells) cell.push(text)
+    }
+    if (!shown(text).length) return
+    for (const other of met) {
+      if (span[0] >= other.span[1] || span[1] <= other.span[0]) continue
+      if (span[2] >= other.span[3] || span[3] <= other.span[2]) continue
+      if (other.words.includes(words) || words.includes(other.words)) continue
+      if (depth(other.box, box) <= DEEP * Math.min(other.low, low)) continue
+      // Of a text wiped or faded in part, only what is still seen can be drawn over.
+      const left = shown(other)
+      if (left.length < other.whole && !left.some(point => inside(point.at))) continue
+      note(sceneOf(g), call, `"${words}" is drawn over "${other.words}"`)
+    }
   }
   return {
     /** A canvas given a size starts again. */

@@ -418,10 +418,10 @@ walk(at => {
 """)
 
     def test_a_text_drawn_again_keeps_what_is_left_of_the_first(self):
-        """Redrawn inside a clip, the part outside still stands; redrawn stronger or after half a wipe, it is whole."""
+        """Inside a clip only that part is drawn again; elsewhere its ink adds up, and what was wiped is back."""
         self.run_js(TEXT + r"""
 const wipe = (...box) => p.clearRect(...box)
-const veil = () => { p.fillStyle = 'rgba(0, 0, 0, 0.7)'; p.fillRect(0, 0, 500, 500); p.fillStyle = '#000000' }
+const veil = (ink = .7) => { p.fillStyle = `rgba(0, 0, 0, ${ink})`; p.fillRect(0, 0, 500, 500); p.fillStyle = '#000000' }
 walk(at => {
   p.reset()
   say('Aqueça', 50, 100, at === 2 ? .2 : 1)
@@ -430,8 +430,24 @@ walk(at => {
   if (at === 2) { say('Aqueça', 50, 100); veil() }
   if (at === 3) { wipe(0, 0, 90, 500); say('Aqueça', 50, 100); wipe(90, 0, 500, 500) }
   if (at === 4) { say('Aqueça', 50, 100); wipe(0, 0, 500, 500) }
+  if (at === 5) { wipe(0, 0, 500, 500); say('Aqueça', 50, 100, .25); say('Aqueça', 50, 100, .25); veil(.5) }
+  if (at === 6) { wipe(0, 0, 500, 500); say('Aqueça', 50, 100, .1); say('Aqueça', 50, 100, .1) }
+  if (at === 7) { wipe(0, 0, 500, 500); say('Aqueça', 50, 100, .1) }
+  if (at === 8) { wipe(0, 0, 500, 500); say('Aqueça', 50, 100, .1); p.save(); p.path = ([x]) => x > 200; p.clip()
+    say('Aqueça', 50, 100, .1); p.restore() }
+  if (at === 9) { wipe(0, 0, 500, 500); say('Aqueça', 50, 100, .25); veil(.5); say('Aqueça', 50, 100, .1) }
+  if (at === 10) { say('longe', 50, 100, .1); wipe(0, 0, 500, 500) }
   say('bola', at === 1 ? 80 : 50, 100)
-}, [1, 2, 3, 4]).then(rows => assert.deepEqual(rows.map(row => row.frame), [1, 2, 3]))
+}, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+  .then(rows => assert.deepEqual(rows.map(row => row.frame), [1, 2, 3, 5, 6, 9]))
+""")
+
+    def test_a_text_covered_in_part_on_every_turn_does_not_slow_the_check(self):
+        """A text drawn again and covered in part, turn after turn, stays one text to compare and to cover."""
+        self.run_js(TEXT + r"""
+const started = performance.now()
+walk(() => { for (let turn = 0; turn < 900; turn++) { say('Aqueça', 50, 100); p.fillRect(80, 0, 500, 500) } }, [1])
+  .then(rows => { assert.deepEqual(rows, []); assert.ok(performance.now() - started < 600) })
 """)
 
     def test_a_canvas_no_frame_wipes_does_not_slow_the_check(self):
