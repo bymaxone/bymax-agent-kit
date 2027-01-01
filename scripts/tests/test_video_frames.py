@@ -94,7 +94,7 @@ class Layer {
   getContext() { return new Sheet() }
   transferToImageBitmap() {}
 }
-class Node { setAttribute() {} removeAttribute() {} }
+class Node { setAttribute() {} removeAttribute() {} hasAttribute(name) { return name === 'HEIGHT' } }
 class Screen extends Node {
   get width() { return this.wide }
   set width(value) { this.wide = value }
@@ -221,7 +221,9 @@ seenAfter([
   card('#ffffff', () => { p.globalCompositeOperation = 'multiply'; p.fillRect(0, 0, 500, 500)
     p.globalCompositeOperation = 'source-over' }),
   card('#ffffff', shape(([, y]) => y > 85)),
-]).then(frames => assert.deepEqual(frames, [2, 3, 4, 5, 6, 7, 8]))
+  card('color(srgb 1 1 1 / 0.5)', () => p.fillRect(0, 0, 500, 500)),
+  card('oklch(1 0 0 / 0.5)', () => p.fillRect(0, 0, 500, 500)),
+]).then(frames => assert.deepEqual(frames, [2, 3, 4, 5, 6, 7, 8, 9, 10]))
 """)
 
     def test_a_picture_or_a_gradient_covers_only_where_it_is_opaque(self):
@@ -258,7 +260,9 @@ seenAfter([
   () => { p.save(); clip(narrow); card(); p.restore() },
   () => { p.save(); clip(narrow); clip(wide); card(); p.restore() },
   () => { clip(narrow); p.save(); p.restore(); card() },
-]).then(frames => assert.deepEqual(frames, [4, 5, 6]))
+  () => { clip(narrow); p.restore(); card() },
+  () => { p.reset(); p.save(); say('leve', 50, 100); clip(narrow); p.restore(); card() },
+]).then(frames => assert.deepEqual(frames, [4, 5, 6, 7]))
 """)
 
     def test_a_canvas_emptied_another_way_has_no_text(self):
@@ -281,7 +285,9 @@ seenAfter([
   () => p.putImageData(pixels, 300, 0),
   () => p.putImageData(pixels, 0, 0, 0, 0, 60, 500),
   () => p.canvas.setAttribute('class', 'wide'),
-]).then(frames => assert.deepEqual(frames, [9, 10, 11])).then(() => {
+  () => p.putImageData({width: 10, height: 10}, 0, 0, 0, 0, 500, 500),
+  () => p.canvas.removeAttribute('width'),
+]).then(frames => assert.deepEqual(frames, [9, 10, 11, 12, 13])).then(() => {
   const layer = Object.assign(new Layer(), {width: 1080, height: 1920})
   p.canvas = layer
   return seenAfter([() => layer.transferToImageBitmap()])
@@ -425,6 +431,7 @@ walk(at => {
 walk(() => {
   p.fillText('moderado', 50, 100, 40)
   say('forte', 90, 100)
+  p.fillText('largada', 90, 100, -70)
 }, [1]).then(rows => assert.deepEqual(rows, []))
 """)
 

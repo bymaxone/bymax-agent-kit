@@ -49,7 +49,7 @@ function watchTexts(note, sceneOf, scope) {
   let canvases = new WeakMap()
   const fresh = () => ({texts: new Set(), cells: new Map(), beyond: new Set(), saved: []})
   const opacity = (g, paint) => {
-    const [, alpha] = typeof paint === 'string' ? paint.match(/^(?:rgba\(.*,|color\(.*\/)\s*([\d.e-]+)\)$/) ?? [] : []
+    const [, alpha] = typeof paint === 'string' ? paint.match(/(?:^rgba\(.*,|\/)\s*([\d.e-]+)\)$/) ?? [] : []
     return g.globalAlpha * (alpha === undefined ? 1 : Number(alpha))
   }
   const corners = (m, left, top, right, bottom) =>
@@ -155,7 +155,7 @@ function watchTexts(note, sceneOf, scope) {
     const faded = opacity(g, call === 'fillText' ? g.fillStyle : g.strokeStyle)
     if (!words || faded < SEEN) return
     if (g.canvas.hasAttribute?.('data-allow-text-overlap')) return
-    const ink = g.measureText(written), squeeze = Math.min(1, widest / ink.width)
+    const ink = g.measureText(written), squeeze = Math.max(0, Math.min(1, widest / ink.width))
     const left = x - ink.actualBoundingBoxLeft * squeeze, top = y - ink.actualBoundingBoxAscent
     const right = x + ink.actualBoundingBoxRight * squeeze, bottom = y + ink.actualBoundingBoxDescent
     const box = corners(g.getTransform(), left, top, right, bottom)
@@ -202,14 +202,12 @@ function watchTexts(note, sceneOf, scope) {
       if (on && (kind === 'copy' && SHAPES.includes(call) || (kind === 'copy' || masks) && LINES.includes(call))) {
         cover(on, () => true)
       }
-      if (call === 'fillText' || call === 'strokeText') {
-        if (!on) canvases.set(g.canvas, on = fresh())
-        return write(g, on, call, args)
-      }
+      if (!on && ['fillText', 'strokeText', 'save'].includes(call)) canvases.set(g.canvas, on = fresh())
       if (!on) return
+      if (call === 'fillText' || call === 'strokeText') return write(g, on, call, args)
       if (call === 'reset') canvases.delete(g.canvas)
       else if (call === 'save') on.saved.push(on.beyond)
-      else if (call === 'restore') on.beyond = on.saved.pop() ?? new Set()
+      else if (call === 'restore') on.beyond = on.saved.pop() ?? on.beyond
       else if (!on.texts.size) return
       else if (call === 'clip') {
         const holds = withinPath(g, args)
@@ -219,7 +217,9 @@ function watchTexts(note, sceneOf, scope) {
       else if (call === 'putImageData') {
         // It replaces what stands there, whatever the transform, the clip and the opacity are.
         const [image, x, y, left = 0, top = 0, width = image.width, height = image.height] = args
-        cover(on, within({a: 1, b: 0, c: 0, d: 1, e: x, f: y}, [left, top, width, height]), {clipped: false})
+        const part = within({a: 1, b: 0, c: 0, d: 1, e: x, f: y}, [left, top, width, height])
+        const whole = within({a: 1, b: 0, c: 0, d: 1, e: x, f: y}, [0, 0, image.width, image.height])
+        cover(on, at => part(at) && whole(at), {clipped: false})
         return
       }
       if (!masks && !HIDES.includes(kind)) return
@@ -287,8 +287,11 @@ function installGuard(scope) {
   for (const name of ['setAttribute', 'removeAttribute']) {
     const real = scope.Element?.prototype[name]
     if (real) scope.Element.prototype[name] = function (...args) {
+      // Taking away an attribute that is not there changes nothing.
+      const sizes = this instanceof scope.HTMLCanvasElement && /^(width|height)$/i.test(args[0])
+        && (name === 'setAttribute' || this.hasAttribute(args[0]))
       real.apply(this, args)
-      if (this instanceof scope.HTMLCanvasElement && /^(width|height)$/i.test(args[0])) texts.emptied(this)
+      if (sizes) texts.emptied(this)
     }
   }
   const handOver = scope.OffscreenCanvas?.prototype.transferToImageBitmap
