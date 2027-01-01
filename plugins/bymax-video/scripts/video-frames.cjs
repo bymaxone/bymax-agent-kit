@@ -39,10 +39,10 @@ const REGISTER_MS = 5000
  */
 function watchTexts(note, sceneOf, scope) {
   const SEEN = .15, DEEP = .2, CELL = 120, LAST_CELL = 40, SHEET = 96
-  const PAINTS = ['fill', 'fillRect', 'drawImage', 'stroke', 'strokeRect', 'fillText', 'strokeText']
+  const SHAPES = ['fill', 'fillRect', 'drawImage'], LINES = ['stroke', 'strokeRect', 'fillText', 'strokeText']
   // How a paint meets what stands on the canvas: it hides or erases it, or it leaves only what it reaches.
   const HIDES = ['source-over', 'source-atop', 'destination-out']
-  const MASKS = ['destination-in', 'source-in', 'destination-atop']
+  const MASKS = ['destination-in', 'destination-atop', 'source-in', 'source-out']
   // The browser's own calls, read before the guard replaces them: what the check draws for itself is not the film's.
   const own = Object.getOwnPropertyDescriptors(scope.OffscreenCanvasRenderingContext2D?.prototype ?? {})
   let canvases = new WeakMap()
@@ -195,9 +195,12 @@ function watchTexts(note, sceneOf, scope) {
     forget() { canvases = new WeakMap() },
     /** Reads a call the canvas has just carried out. */
     seen(g, call, args) {
+      const kind = g.globalCompositeOperation, masks = MASKS.includes(kind)
       let on = canvases.get(g.canvas)
-      // This way of painting wipes the canvas around what it paints.
-      if (on && g.globalCompositeOperation === 'copy' && PAINTS.includes(call)) cover(on, () => true)
+      // A copy wipes the canvas around what it paints, and a mask of lines leaves no text that can be read.
+      if (on && (kind === 'copy' && SHAPES.includes(call) || (kind === 'copy' || masks) && LINES.includes(call))) {
+        cover(on, () => true)
+      }
       if (call === 'fillText' || call === 'strokeText') {
         if (!on) canvases.set(g.canvas, on = fresh())
         return write(g, on, call, args)
@@ -218,8 +221,7 @@ function watchTexts(note, sceneOf, scope) {
         cover(on, within({a: 1, b: 0, c: 0, d: 1, e: x, f: y}, [left, top, width, height]), {clipped: false})
         return
       }
-      const masks = MASKS.includes(g.globalCompositeOperation)
-      if (!masks && !HIDES.includes(g.globalCompositeOperation)) return
+      if (!masks && !HIDES.includes(kind)) return
       if (call === 'drawImage') {
         const {holds, hides} = picture(g, args)
         cover(on, holds, {hides, masks})

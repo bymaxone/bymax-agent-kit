@@ -376,9 +376,12 @@ seenAfter([
   mask('destination-atop', beside),
   mask('destination-in', () => p.drawImage({alpha: () => 0, width: 500, height: 500}, 0, 0)),
   mask('source-atop', over),
+  mask('source-out', beside),
+  mask('source-in', () => say('leve', 900, 900)),
   mask('destination-in', over),
   mask('lighter', over),
-]).then(frames => assert.deepEqual(frames, [6, 7]))
+  mask('destination-over', over),
+]).then(frames => assert.deepEqual(frames, [8, 9, 10]))
 """)
 
     def test_a_text_wiped_in_part_is_met_where_it_is_left(self):
