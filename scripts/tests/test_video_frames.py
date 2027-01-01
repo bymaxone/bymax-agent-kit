@@ -300,7 +300,7 @@ walk(() => {
 """)
 
     def test_texts_far_apart_or_far_outside_are_told_apart(self):
-        """Long texts meet wherever they cross, and what two texts do outside the canvas is not seen."""
+        """Long texts meet wherever they cross, and two texts wholly outside the canvas are not seen."""
         self.run_js(TEXT + r"""
 walk(at => {
   if (at === 1) { say('a'.repeat(90), 0, 500); p.m = {a: 0, b: 1, c: -1, d: 0, e: 700, f: 0}; say('b'.repeat(90), 0, 0) }
