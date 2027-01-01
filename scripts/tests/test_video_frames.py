@@ -349,7 +349,7 @@ seenAfter([
   p.reset()
   say('Aqueça', 1050, 10)
   say('forte', -20, 1930)
-  say('longe', 1078, 500)
+  say('longe', 1079, 500)
   p.clearRect(0, 0, 1080, 1920)
   assert.deepEqual(await walk(() => {
     say('medir', 1050, 10); say('bola', -20, 1930); say('perto', 1060, 500)
