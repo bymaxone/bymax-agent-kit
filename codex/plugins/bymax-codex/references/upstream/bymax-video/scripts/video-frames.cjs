@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Draw every frame of a film and refuse one that stops half way or is asked to draw a value that is not a number.
+ * Draw every frame of a film and refuse one that stops half way, is given a value that is not a number, or has one text
+ * over another.
  *
  * Layer: plugin helper script of /bymax-video:compose (checking the scenes before the render).
  * A canvas scene that passes a negative radius stops drawing there: the rest of that frame is missing, the engine goes
@@ -9,13 +10,16 @@
  *
  * The film is opened by the engine's own parts, the ones its check uses: they join the scene files into one page, serve
  * it, open it at the film's size and seek it. A page assembled here instead would load scripts, resolve paths and
- * measure elements in ways the render does not. What it sees: an error raised while a frame is drawn, and a canvas
- * call or property given a value that is not finite. It does not judge the picture, nor what WebGL draws.
+ * measure elements in ways the render does not. What it sees: an error raised while a frame is drawn; a canvas call or
+ * property given a value that is not finite; and a text drawn over another on the same canvas, which happens when
+ * one phrase enters before the other has left. It does not judge the picture, nor what WebGL draws, nor a text over one
+ * of another canvas or of the page, and a text a clip hides counts as seen. A canvas whose texts overlap on purpose says
+ * so with `data-allow-text-overlap`.
  *
  * Usage: video-frames.cjs <film>/project [--engine <folder>] [--fps 30] [--json]
  *        The engine folder is `.claude/video/engine`, found above the project when it is not named.
- * Exit:  0 every frame drew to its end, 1 broken frames, 2 the film could not be checked, or the engine refuses to
- *        start it.
+ * Exit:  0 every frame drew to its end, 1 broken frames or a text over another, 2 the film could not be checked, or the
+ *        engine refuses to start it.
  */
 'use strict'
 const fs = require('node:fs')
@@ -27,6 +31,77 @@ const SHOWN = 20
 const LOAD_MS = 60000
 const READY_MS = 20000
 const REGISTER_MS = 5000
+
+/**
+ * Runs in the page: the texts standing on each canvas, and a note for each one drawn over another.
+ * A text counts by the box of its ink, until something opaque is drawn over the whole of it. The same words drawn
+ * again (an outline, the spoken word in its colour) are one text.
+ */
+function watchTexts(note, sceneOf) {
+  const SEEN = .15, DEEP = .2
+  let standing = new WeakMap()
+  const opacity = (g, paint) => {
+    const [, alpha] = typeof paint === 'string' ? paint.match(/^(?:rgba\(.*,|color\(.*\/)\s*([\d.e-]+)\)$/) ?? [] : []
+    return g.globalAlpha * (alpha === undefined ? 1 : Number(alpha))
+  }
+  const corners = (g, left, top, right, bottom) => {
+    const m = g.getTransform()
+    return [[left, top], [right, top], [right, bottom], [left, bottom]]
+      .map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f])
+  }
+  const sides = box => [0, 1].map(at => [box[at + 1][0] - box[at][0], box[at + 1][1] - box[at][1]])
+  const size = ([x, y]) => Math.hypot(x, y)
+  /** How far two boxes go into each other, along the direction in which they do so least. */
+  const depth = (one, other) => Math.min(...[...sides(one), ...sides(other)].map(([x, y]) => {
+    const length = size([x, y]), along = box => box.map(([a, b]) => (a * x + b * y) / length)
+    const a = along(one), b = along(other)
+    return Math.min(Math.max(...a), Math.max(...b)) - Math.max(Math.min(...a), Math.min(...b))
+  }))
+  const within = (g, [x, y, width, height]) => {
+    const box = corners(g, x, y, x + width, y + height)
+    return ([left, top]) => sides(box).every(([a, b]) => {
+      const at = (left - box[0][0]) * a + (top - box[0][1]) * b, whole = a * a + b * b
+      return whole > 0 && at >= 0 && at <= whole
+    })
+  }
+  const withinPath = (g, args) => {
+    const path = args.filter(each => typeof each === 'object'), rule = args.filter(each => typeof each === 'string')
+    return at => g.isPointInPath(...path, ...at, ...rule)
+  }
+  const cover = (g, holds) => {
+    const left = standing.get(g.canvas)?.filter(text => !text.box.every(holds))
+    if (left) standing.set(g.canvas, left)
+  }
+  const write = (g, call, [written, x, y, widest = Infinity]) => {
+    const words = String(written).trim()
+    if (!words || opacity(g, call === 'fillText' ? g.fillStyle : g.strokeStyle) < SEEN) return
+    if (g.canvas.hasAttribute?.('data-allow-text-overlap')) return
+    const ink = g.measureText(written), squeeze = Math.min(1, widest / ink.width)
+    const box = corners(g, x - ink.actualBoundingBoxLeft * squeeze, y - ink.actualBoundingBoxAscent,
+      x + ink.actualBoundingBoxRight * squeeze, y + ink.actualBoundingBoxDescent)
+    const low = Math.min(...sides(box).map(size))
+    if (!(low > 0)) return
+    const before = standing.get(g.canvas) ?? []
+    for (const text of before) {
+      if (text.words.includes(words) || words.includes(text.words)) continue
+      if (depth(text.box, box) > DEEP * Math.min(text.low, low)) {
+        note(sceneOf(g), call, `"${words}" is drawn over "${text.words}"`)
+      }
+    }
+    standing.set(g.canvas, [...before, {words, box, low}])
+  }
+  return {
+    clear() { standing = new WeakMap() },
+    seen(g, call, args) {
+      if (call === 'fillText' || call === 'strokeText') write(g, call, args)
+      else if (!standing.get(g.canvas)?.length) return
+      else if (call === 'clearRect') cover(g, within(g, args))
+      else if (g.globalCompositeOperation !== 'source-over' || opacity(g, g.fillStyle) < 1) return
+      else if (call === 'fillRect') cover(g, within(g, args))
+      else if (call === 'fill') cover(g, withinPath(g, args))
+    },
+  }
+}
 
 /** Runs in the page before any script: records each canvas call the browser refuses or drops, and each error. */
 function installGuard(scope) {
@@ -42,11 +117,13 @@ function installGuard(scope) {
     }
     note(scene, call, error?.message ?? String(error))
   }
+  const texts = watchTexts(note, sceneOf)
   const watch = (type, name, found) => {
     if (typeof found.value === 'function' && name !== 'constructor') {
       const real = found.value
       found.value = function (...args) {
         if (args.flat().some(loose)) note(sceneOf(this), name, 'a value is not a finite number')
+        else texts.seen(this, name, args)
         try { return real.apply(this, args) } catch (error) { noteError(sceneOf(this), name, error); throw error }
       }
     } else if (found.set) {
@@ -131,6 +208,7 @@ function installGuard(scope) {
     async walk(seek, frames, fps) {
       const broken = []
       for (const frame of frames) {
+        texts.clear()
         try { await seek(frame / fps) } catch (error) { noteError('film', 'script', error) }
         // A seek may end inside a frame of the browser's, which first runs the rest of that frame.
         await nextTask()
@@ -277,7 +355,7 @@ async function check(project, {engine, fps}) {
           const [, reason] = line.text().match(/composition script error: (.*)/) ?? []
           if (reason) caught.push(reason)
         })
-        return tab.evaluateOnNewDocument(`(${installGuard})(window)`)
+        return tab.evaluateOnNewDocument(`(() => { ${watchTexts}\n(${installGuard})(window) })()`)
       },
     })
     try {

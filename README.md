@@ -499,7 +499,7 @@ frame-by-frame review of the mascot left undecided or made for another cut.
 | Skill | What it does |
 |---|---|
 | `/bymax-video:video [init \| status] [request]` | The director: intake, tool access, interview, permission, brief, then routes to the skills below and delivers a measured file. `init` writes the brand kit. |
-| `/bymax-video:compose` | HTML scenes on a timeline rendered by a pinned local engine ([HyperFrames](https://github.com/heygen-com/hyperframes), not bundled), the mix joined afterwards, the layout checks, a check that every frame of a canvas scene draws to its end and the delivery check, with a numbered frame-by-frame review of every mascot and enlarged shot; holds the house-style starter. |
+| `/bymax-video:compose` | HTML scenes on a timeline rendered by a pinned local engine ([HyperFrames](https://github.com/heygen-com/hyperframes), not bundled), the mix joined afterwards, the layout checks, a check that every frame of a canvas scene draws to its end with no text over another and the delivery check, with a numbered frame-by-frame review of every mascot and enlarged shot; holds the house-style starter. |
 | `/bymax-video:edit` | Cuts a recording of someone talking from an approved cut list: word-boundary cuts, punch-ins, 9:16 reframe. Never modifies the source. |
 | `/bymax-video:voice` | Narration in the brand voice (paid, asked first), local word timings, and one mix with ducked music, normalised to −14 LUFS and measured, with effects that come too close to a word named. |
 | `/bymax-video:generate` | Paid generation behind a gate (Runway, ElevenLabs, Buzzy): images, clips, a mascot keyed off green, sounds, music, cut-outs; every call approved and recorded in a ledger. |
@@ -511,7 +511,7 @@ frame-by-frame review of the mascot left undecided or made for another cut.
 | `/bymax-video:doctor` | Diagnoses a failed project, source or caption file and prepares a redacted support summary. |
 | `/bymax-video:course` | Plans and revises a course, checks Canvas text and panels on every frame, then validates the encoded lesson. |
 | `/bymax-video:lesson` | Edits a screen-recorded lesson: still dead air cut, moving dead air sped up, zooms on what the voice names, chapters for the video page and the file, subtitles checked for readability, secrets on screen reported. Also says how to record a lesson so it needs little editing. |
-| `/bymax-video:music` | Fits a track you may use to the film: tempo, beats and bar starts measured locally, the track trimmed to end on a bar or repeated bar-exact, and the cuts outside speech moved onto the beat. |
+| `/bymax-video:music` | Fits a track you may use to the film: tempo, beats and bar starts measured locally, a flat track named so it gets its stops and quiet stretches, the track trimmed to end on a bar or repeated bar-exact, and the cuts outside speech moved onto the beat. |
 | `/bymax-video:sound` | Sound effects from a cue sheet: six basic sounds made locally (pop, click, whoosh, riser, hit, ding), cues too close together thinned, loud ones over speech flagged, the rest handed to the mix. |
 | `/bymax-video:transitions` | Transitions in the footage: nine measured joins, J and L cuts with lip sync kept, eased speed ramps and a settling camera shake; every value bounded before it renders. |
 | `/bymax-video:color` | Grades from measurements: exposure, contrast, cast and saturation read against a phone's range, levels and cast corrected, a LUT you own mixed at a strength, one shot matched to another, handheld footage steadied. |

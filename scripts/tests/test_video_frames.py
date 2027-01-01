@@ -50,6 +50,32 @@ const walk = (draw, order = [1, 2, 3, 4]) => {
 const found = rows => rows.map(row => [row.frame, row.scene, row.call, row.reason])
 """
 
+# A canvas that can be written on: each letter is 10 wide and 20 tall, on its baseline, and the path is a test of points.
+TEXT = r"""
+class Writer extends Context {
+  constructor(canvas) {
+    super(canvas)
+    Object.assign(this, {globalAlpha: 1, fillStyle: '#000000', strokeStyle: '#000000',
+      globalCompositeOperation: 'source-over', m: {a: 1, b: 0, c: 0, d: 1, e: 0, f: 0}})
+  }
+  measureText(words) {
+    const width = 10 * words.length
+    return {width, actualBoundingBoxLeft: 0, actualBoundingBoxRight: width, actualBoundingBoxAscent: 20,
+      actualBoundingBoxDescent: 0}
+  }
+  getTransform() { return this.m }
+  isPointInPath(x, y, rule) { return this.path([x, y], rule) }
+  fillText() {}
+  clearRect() {}
+  fillRect() {}
+  fill() {}
+}
+scope.CanvasRenderingContext2D = Writer
+frames.installGuard(scope)
+const p = new Writer({closest: () => scene})
+const say = (words, x, y, alpha = 1) => { p.globalAlpha = alpha; p.fillText(words, x, y); p.globalAlpha = 1 }
+"""
+
 # The part of a GSAP timeline the engine and the check rely on, so the test needs no network. The engine nudges a
 # timeline by a millisecond to make it draw again: like a tween on its first frame, this one does not answer that.
 STAND_IN = """window.gsapLike = draw => { let at = 0; return { pause() {}, totalDuration: () => 1,
@@ -112,6 +138,95 @@ walk(t => {
   g.lineWidth = 7
   assert.equal(g.lineWidth, 7)
 })
+""")
+
+    def test_a_phrase_over_another_is_reported_on_its_frames(self):
+        """Two phrases on one place are named while both are seen, and only then."""
+        self.run_js(TEXT + r"""
+walk(t => {
+  p.clearRect(0, 0, 1000, 1000)
+  if (t < 4) say('Dá pra medir', 50, 100, [1, 1, .5, .05][t])
+  if (t > 1) say('Aqueça', 50, 110)
+}, [0, 1, 2, 3, 4]).then(rows => assert.deepEqual(found(rows),
+  [[2, 'shot', 'fillText', '"Aqueça" is drawn over "Dá pra medir"']]))
+""")
+
+    def test_words_that_only_sit_close_are_not_reported(self):
+        """Neighbours, the same words twice, a spoken word in its colour and ink that only brushes another all pass."""
+        self.run_js(TEXT + r"""
+walk(() => {
+  p.clearRect(0, 0, 1000, 1000)
+  say('Não chuta', 50, 100)
+  say('Não chuta', 52, 101)
+  say('chuta', 90, 100)
+  say('agora', 145, 100)
+  say('bola', 50, 119)
+  say('longe', 50, 160)
+}).then(rows => assert.deepEqual(rows, []))
+""")
+
+    def test_a_text_covered_whole_no_longer_counts(self):
+        """An opaque card over a text clears its place; a veil, a card with a hole or one over half of it does not."""
+        self.run_js(TEXT + r"""
+const card = (style, fill) => { p.fillStyle = style; fill(); p.fillStyle = '#000000' }
+const covers = [
+  () => card('#ffffff', () => p.fillRect(0, 0, 500, 500)),
+  () => { p.path = ([x]) => x < 500; card({}, () => p.fill()) },
+  () => card('rgba(255, 255, 255, 0.5)', () => p.fillRect(0, 0, 500, 500)),
+  () => { p.path = ([x]) => x < 60; card('#ffffff', () => p.fill()) },
+  () => { p.path = (at, rule) => rule !== 'evenodd'; card('#ffffff', () => p.fill('evenodd')) },
+  () => card('#ffffff', () => p.fillRect(0, 0, 0, 500)),
+]
+walk(at => {
+  p.clearRect(0, 0, 1000, 1000)
+  say('Aqueça', 50, 100)
+  covers[at]()
+  say('medir', 50, 100)
+}, [0, 1, 2, 3, 4, 5]).then(rows => assert.deepEqual(rows.map(row => row.frame), [2, 3, 4, 5]))
+""")
+
+    def test_a_frame_starts_without_the_texts_of_the_one_before(self):
+        """A film that repaints with a picture, or draws one frame twice after clearing it, has no text left over."""
+        self.run_js(TEXT + r"""
+walk(at => {
+  say(['Aqueça', 'medir', 'forte'][at], 50, 100)
+  if (at < 2) return
+  p.clearRect(0, 0, 1000, 1000)
+  say('leve', 50, 100)
+}, [0, 1, 2]).then(rows => assert.deepEqual(rows, []))
+""")
+
+    def test_a_text_squeezed_into_a_width_ends_there(self):
+        """The widest a text may be is the fourth value it is drawn with: what starts after that does not meet it."""
+        self.run_js(TEXT + r"""
+walk(() => {
+  p.fillText('moderado', 50, 100, 40)
+  say('forte', 90, 100)
+}, [1]).then(rows => assert.deepEqual(rows, []))
+""")
+
+    def test_turned_and_scaled_texts_are_compared_where_they_land(self):
+        """The box follows the transform: two lines apart before it may meet after it, and the other way round."""
+        self.run_js(TEXT + r"""
+walk(at => {
+  p.clearRect(0, 0, 1000, 1000)
+  say('Aqueça', 50, 100)
+  p.m = at === 1 ? {a: 1, b: 0, c: 0, d: 1, e: 0, f: -300} : {a: 0, b: 1, c: -1, d: 0, e: 400, f: 0}
+  say('medir', 50, at === 1 ? 400 : 100)
+  p.m = {a: 1, b: 0, c: 0, d: 1, e: 0, f: 0}
+}, [1, 2]).then(rows => assert.deepEqual(rows.map(row => row.frame), [1]))
+""")
+
+    def test_an_overlap_the_film_asks_for_passes(self):
+        """A canvas that says its texts overlap on purpose is not reported, and another canvas is a place of its own."""
+        self.run_js(TEXT + r"""
+const other = new Writer({closest: () => scene})
+walk(at => {
+  p.canvas.hasAttribute = name => at === 1 && name === 'data-allow-text-overlap'
+  say('Aqueça', 50, 100)
+  if (at === 1) say('medir', 50, 100)
+  else other.fillText('medir', 50, 100)
+}, [1, 2]).then(rows => assert.deepEqual(rows, []))
 """)
 
     def test_an_error_the_film_catches_is_still_reported(self):
@@ -274,6 +389,9 @@ assert.deepEqual(rows.map(({first, last}) => [first, last]), [[null, null], [0, 
             ('a still scene that says it has no timeline', {'untimed': ('', '')}, []),
             ('a timeline registered once its data arrived', {'late': ('', 'if (frame === 3) g.lineTo(NaN, 5)')},
              [('lineTo', 33)]),
+            ('a phrase that enters before the last one has left', {'shot': ('g.font = "40px sans-serif"', """
+                g.clearRect(0, 0, 300, 150); if (frame < 6) g.fillText('medir', 10, 60)
+                if (frame > 3) g.fillText('Aqueça', 10, 70)""")}, [('fillText', 34)]),
             ('an error of the scene itself', {'shot': ('', 'if (frame === 6) throw Error("boom")')}, [('script', 36)]),
         )
         for name, scenes, expected in cases:

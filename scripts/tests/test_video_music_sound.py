@@ -109,6 +109,30 @@ class MusicBeatTests(unittest.TestCase):
         self.assertEqual(found['beats'], [])
 
     @unittest.skipUnless(HAS_FFMPEG, 'ffmpeg is not installed')
+    def test_a_track_as_loud_from_start_to_end_is_called_flat(self):
+        """A quiet stretch or a stop of two seconds is heard; silence before the track and the last fade are not one."""
+        def tone(*levels):
+            return [level * math.sin(i * 0.3) for level in levels for i in range(music.RATE)]
+
+        cases = (
+            ('even', tone(*[20000] * 12), 0, True),
+            ('silence before and a fade after', tone(0, 0, *[20000] * 12, 9000, 3000, 500), 0, True),
+            ('one quieter second', tone(*[20000] * 6, 9000, *[20000] * 6), 1, True),
+            ('a calm stretch', tone(*[20000] * 5, 9000, 9000, 9000, *[20000] * 5), 3, False),
+            ('a stop', tone(*[20000] * 5, 0, 0, 0, *[20000] * 5), 3, False),
+        )
+        for name, samples, seconds, flat in cases:
+            with self.subTest(name):
+                found = music.analyse(samples)
+                self.assertAlmostEqual(found['quiet_seconds'], seconds, delta=1 if seconds > 1 else 0)
+                self.assertEqual(found['flat'], flat)
+
+    def test_a_silent_file_is_not_called_flat(self):
+        """Nothing sounds in it, so there is no loud part to compare with."""
+        found = music.analyse([0.0] * (music.RATE * 4))
+        self.assertIsNone(found['quiet_seconds'])
+        self.assertFalse(found['flat'])
+
     def test_a_track_without_a_beat_can_still_be_fitted_by_length(self):
         """Scenario: a 10 s tone, then a 5 s film. Rule: beats exits 1 yet writes the track's length with no grid,
         so fit trims the track from its opening and writes a 5 s copy."""
