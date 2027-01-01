@@ -39,9 +39,13 @@ const REGISTER_MS = 5000
  */
 function watchTexts(note, sceneOf, scope) {
   const SEEN = .15, DEEP = .2, CELL = 120, LAST_CELL = 40, SHEET = 96
+  const PAINTS = ['fill', 'fillRect', 'drawImage', 'stroke', 'strokeRect', 'fillText', 'strokeText']
+  // How a paint meets what stands on the canvas: it hides or erases it, or it leaves only what it reaches.
+  const HIDES = ['source-over', 'source-atop', 'destination-out']
+  const MASKS = ['destination-in', 'source-in', 'destination-atop']
   // The browser's own calls, read before the guard replaces them: what the check draws for itself is not the film's.
   const own = Object.getOwnPropertyDescriptors(scope.OffscreenCanvasRenderingContext2D?.prototype ?? {})
-  const canvases = new WeakMap()
+  let canvases = new WeakMap()
   const fresh = () => ({texts: new Set(), cells: new Map(), beyond: new Set(), saved: []})
   const opacity = (g, paint) => {
     const [, alpha] = typeof paint === 'string' ? paint.match(/^(?:rgba\(.*,|color\(.*\/)\s*([\d.e-]+)\)$/) ?? [] : []
@@ -130,13 +134,16 @@ function watchTexts(note, sceneOf, scope) {
     const holds = within(g.getTransform(), place.length === 2 ? [...place, wide, tall] : place.slice(-4))
     return {holds, hides: text => sheetOf(g, text, (sheet, aim) => { aim(); own.drawImage.value.call(sheet, ...args) })}
   }
-  /** Takes from each text what a call hides of the points it reaches; a clip keeps the call off those beyond it. */
-  const cover = (on, holds, {hides = () => () => 1, clipped = true} = {}) => {
+  /**
+   * Takes from each text what a call hides of the points it reaches, or, for a mask, what it does not let stay of any
+   * point. A clip keeps the call off the points beyond it.
+   */
+  const cover = (on, holds, {hides = () => () => 1, clipped = true, masks = false} = {}) => {
     for (const text of on.texts) {
-      const reached = pointsOf(text).filter(point => !(clipped && on.beyond.has(point)) && holds(point.at))
+      const reached = pointsOf(text).filter(point => !(clipped && on.beyond.has(point)) && (masks || holds(point.at)))
       if (!reached.length) continue
       const hidden = hides(text)
-      for (const point of reached) point.seen *= 1 - hidden(point)
+      for (const point of reached) point.seen *= masks ? holds(point.at) && hidden(point) : 1 - hidden(point)
       text.points = text.points.filter(point => point.seen >= SEEN)
       if (!text.points.length) on.texts.delete(text)
     }
@@ -148,16 +155,19 @@ function watchTexts(note, sceneOf, scope) {
     if (!words || faded < SEEN) return
     if (g.canvas.hasAttribute?.('data-allow-text-overlap')) return
     const ink = g.measureText(written), squeeze = Math.min(1, widest / ink.width)
-    const box = corners(g.getTransform(), x - ink.actualBoundingBoxLeft * squeeze, y - ink.actualBoundingBoxAscent,
-      x + ink.actualBoundingBoxRight * squeeze, y + ink.actualBoundingBoxDescent)
+    const left = x - ink.actualBoundingBoxLeft * squeeze, top = y - ink.actualBoundingBoxAscent
+    const right = x + ink.actualBoundingBoxRight * squeeze, bottom = y + ink.actualBoundingBoxDescent
+    const box = corners(g.getTransform(), left, top, right, bottom)
     const edges = sides(box), low = Math.abs(cross(...edges)) / Math.max(...edges.map(size)), span = spanOf(box)
     if (!(low > 0)) return
     const text = {words, box, low, span, room: [g.canvas.width, g.canvas.height], ink: faded}, met = new Set()
     // What is off the canvas, or only touches its edge, is not seen, and no wipe would reach it.
     if (!pointsOf(text).length) return
-    const [left, right, top, bottom] = span.map(at => Math.min(LAST_CELL, Math.max(-1, Math.floor(at / CELL))))
-    for (let row = top; row <= bottom; row++) {
-      for (let column = left; column <= right; column++) {
+    text.whole = text.points.length
+    const inside = within(g.getTransform(), [left, top, right - left, bottom - top])
+    const [first, last, high, deep] = span.map(at => Math.min(LAST_CELL, Math.max(-1, Math.floor(at / CELL))))
+    for (let row = high; row <= deep; row++) {
+      for (let column = first; column <= last; column++) {
         const key = row * 100 + column, cell = (on.cells.get(key) ?? []).filter(other => on.texts.has(other))
         for (const other of cell) {
           if (met.has(other)) continue
@@ -166,6 +176,8 @@ function watchTexts(note, sceneOf, scope) {
           if (span[2] >= other.span[3] || span[3] <= other.span[2]) continue
           if (other.words.includes(words) || words.includes(other.words)) continue
           if (depth(other.box, box) <= DEEP * Math.min(other.low, low)) continue
+          // Of a text wiped in part, only the rest can be drawn over.
+          if (other.points.length < other.whole && !other.points.some(point => inside(point.at))) continue
           note(sceneOf(g), call, `"${words}" is drawn over "${other.words}"`)
         }
         cell.push(text)
@@ -179,9 +191,13 @@ function watchTexts(note, sceneOf, scope) {
   return {
     /** A canvas given a size, or whose picture was taken away, starts again, empty. */
     emptied(canvas) { canvases.delete(canvas) },
+    /** Every canvas starts again: the film is taken to a moment before what its canvases show. */
+    forget() { canvases = new WeakMap() },
     /** Reads a call the canvas has just carried out. */
     seen(g, call, args) {
       let on = canvases.get(g.canvas)
+      // This way of painting wipes the canvas around what it paints.
+      if (on && g.globalCompositeOperation === 'copy' && PAINTS.includes(call)) cover(on, () => true)
       if (call === 'fillText' || call === 'strokeText') {
         if (!on) canvases.set(g.canvas, on = fresh())
         return write(g, on, call, args)
@@ -200,17 +216,16 @@ function watchTexts(note, sceneOf, scope) {
         // It replaces what stands there, whatever the transform, the clip and the opacity are.
         const [image, x, y, left = 0, top = 0, width = image.width, height = image.height] = args
         cover(on, within({a: 1, b: 0, c: 0, d: 1, e: x, f: y}, [left, top, width, height]), {clipped: false})
-      } else if (!['fill', 'fillRect', 'drawImage'].includes(call)) return
-      // This way of painting wipes the canvas around what it paints.
-      else if (g.globalCompositeOperation === 'copy') cover(on, () => true)
-      // The others mix with what stands there, or are masks; this pair hides or erases it.
-      else if (!['source-over', 'destination-out'].includes(g.globalCompositeOperation)) return
-      else if (call === 'drawImage') {
+        return
+      }
+      const masks = MASKS.includes(g.globalCompositeOperation)
+      if (!masks && !HIDES.includes(g.globalCompositeOperation)) return
+      if (call === 'drawImage') {
         const {holds, hides} = picture(g, args)
-        cover(on, holds, {hides})
-      } else {
+        cover(on, holds, {hides, masks})
+      } else if (call === 'fill' || call === 'fillRect') {
         const holds = call === 'fill' ? withinPath(g, args) : within(g.getTransform(), args)
-        cover(on, holds, {hides: text => paintOf(g, text)})
+        cover(on, holds, {hides: text => paintOf(g, text), masks})
       }
     },
   }
@@ -264,6 +279,13 @@ function installGuard(scope) {
       const real = found.set
       found.set = function (value) { real.call(this, value); texts.emptied(this) }
       Object.defineProperty(scope[type].prototype, side, found)
+    }
+  }
+  for (const name of ['setAttribute', 'removeAttribute']) {
+    const real = scope.Element?.prototype[name]
+    if (real) scope.Element.prototype[name] = function (...args) {
+      real.apply(this, args)
+      if (this instanceof scope.HTMLCanvasElement && /^(width|height)$/i.test(args[0])) texts.emptied(this)
     }
   }
   const handOver = scope.OffscreenCanvas?.prototype.transferToImageBitmap
@@ -320,6 +342,7 @@ function installGuard(scope) {
     for (let turn = 0; askFrame && turn < 2; turn++) await new Promise(done => askFrame.call(scope, done))
   }
   const take = () => { const rows = [...seen.values()]; seen.clear(); return rows }
+  let last = -1
   scope.bymaxFrames = {
     take,
     /** The engine swallows an error a scene's timeline raises, so each timeline reports its own on the way. */
@@ -338,6 +361,9 @@ function installGuard(scope) {
     async walk(seek, frames, fps) {
       const broken = []
       for (const frame of frames) {
+        // Going back, a canvas still shows what a later frame drew: a render, which only goes forward, never does.
+        if (frame < last) texts.forget()
+        last = frame
         try { await seek(frame / fps) } catch (error) { noteError('film', 'script', error) }
         // A seek may end inside a frame of the browser's, which first runs the rest of that frame.
         await nextTask()

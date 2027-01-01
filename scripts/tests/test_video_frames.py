@@ -94,11 +94,12 @@ class Layer {
   getContext() { return new Sheet() }
   transferToImageBitmap() {}
 }
-class Screen {
+class Node { setAttribute() {} removeAttribute() {} }
+class Screen extends Node {
   get width() { return this.wide }
   set width(value) { this.wide = value }
 }
-Object.assign(scope, {CanvasRenderingContext2D: Writer, OffscreenCanvasRenderingContext2D: Sheet,
+Object.assign(scope, {Element: Node, CanvasRenderingContext2D: Writer, OffscreenCanvasRenderingContext2D: Sheet,
   OffscreenCanvas: Layer, HTMLCanvasElement: Screen})
 frames.installGuard(scope)
 const p = new Writer({closest: () => scene, width: 1080, height: 1920})
@@ -272,11 +273,15 @@ seenAfter([
   () => p.putImageData(pixels, 0, 0),
   () => { p.m = {...p.m, e: 900}; p.globalAlpha = .5; p.putImageData(pixels, 0, 0); p.m = {...p.m, e: 0} },
   () => { p.globalCompositeOperation = 'copy'; p.fillRect(900, 900, 5, 5); p.globalCompositeOperation = 'source-over' },
+  () => { p.globalCompositeOperation = 'copy'; say('leve', 900, 900); p.globalCompositeOperation = 'source-over' },
+  () => p.canvas.setAttribute('width', 1080),
+  () => p.canvas.removeAttribute('HEIGHT'),
   () => { p.globalCompositeOperation = 'destination-out'; p.fillRect(0, 0, 500, 500)
     p.globalCompositeOperation = 'source-over' },
   () => p.putImageData(pixels, 300, 0),
   () => p.putImageData(pixels, 0, 0, 0, 0, 60, 500),
-]).then(frames => assert.deepEqual(frames, [6, 7])).then(() => {
+  () => p.canvas.setAttribute('class', 'wide'),
+]).then(frames => assert.deepEqual(frames, [9, 10, 11])).then(() => {
   const layer = Object.assign(new Layer(), {width: 1080, height: 1920})
   p.canvas = layer
   return seenAfter([() => layer.transferToImageBitmap()])
@@ -353,8 +358,48 @@ seenAfter([
   p.clearRect(0, 0, 1080, 1920)
   assert.deepEqual(await walk(() => {
     say('medir', 1050, 10); say('bola', -20, 1930); say('perto', 1060, 500)
-  }, [1]), [])
+  }, [99]), [])
 })
+""")
+
+    def test_a_mask_leaves_only_what_it_reaches(self):
+        """A mask ends a text beside it or under a faint paint, and leaves the one it holds."""
+        self.run_js(TEXT + r"""
+const mask = (kind, draw, paint = '#ffffff') => () => {
+  p.globalCompositeOperation = kind; p.fillStyle = paint; draw()
+  p.globalCompositeOperation = 'source-over'; p.fillStyle = '#000000' }
+const over = () => p.fillRect(0, 0, 500, 500), beside = () => p.fillRect(500, 0, 500, 500)
+seenAfter([
+  mask('destination-in', beside),
+  mask('destination-in', () => { over(); over(); over() }, 'rgba(0, 0, 0, 0.5)'),
+  mask('source-in', over, 'rgba(0, 0, 0, 0.1)'),
+  mask('destination-atop', beside),
+  mask('destination-in', () => p.drawImage({alpha: () => 0, width: 500, height: 500}, 0, 0)),
+  mask('source-atop', over),
+  mask('destination-in', over),
+  mask('lighter', over),
+]).then(frames => assert.deepEqual(frames, [6, 7]))
+""")
+
+    def test_a_text_wiped_in_part_is_met_where_it_is_left(self):
+        """A phrase over the wiped part of another meets nothing, and one over the rest does."""
+        self.run_js(TEXT + r"""
+walk(at => {
+  p.reset()
+  say('a'.repeat(40), 0, 100)
+  p.clearRect(0, 0, 200, 500)
+  say('bola', at === 1 ? 50 : 250, 100)
+}, [1, 2]).then(rows => assert.deepEqual(rows.map(row => row.frame), [2]))
+""")
+
+    def test_going_back_a_later_frame_has_left_nothing(self):
+        """The frames are also drawn from the last to the first, where a canvas shows what is not drawn yet."""
+        self.run_js(TEXT + r"""
+walk(at => {
+  if (at < 3) return say('Aqueça', 50, 100)
+  p.clearRect(0, 0, 500, 500)
+  say('medir', 50, 100)
+}, [1, 2, 3, 3, 2, 1]).then(rows => assert.deepEqual(rows, []))
 """)
 
     def test_a_canvas_no_frame_wipes_does_not_slow_the_check(self):
@@ -363,7 +408,7 @@ seenAfter([
 const started = performance.now()
 walk(at => {
   for (let turn = 0; turn < 2500; turn++) say('Aqueça', 50, 100)
-  for (let turn = 0; turn < 2500; turn++) { say('medir', 50, 300); p.clearRect(0, 200, 500, 200) }
+  for (let turn = 0; turn < 2500; turn++) { say('medir' + turn, 50, 300); p.clearRect(0, 200, 500, 200) }
 }, [1]).then(rows => {
   assert.deepEqual(rows, [])
   assert.ok(performance.now() - started < 800)
@@ -601,6 +646,15 @@ assert.deepEqual(rows.map(({first, last}) => [first, last]), [[null, null], [0, 
                 ' g.font = "60px sans-serif"; g.fillText("medir", 100, 200)', """
                 g.clearRect(0, 400, 1080, 200); g.fillText('Aqueça', 100, 500)
                 if (frame === 4) g.fillText('leve', 120, 200)""")}, [('fillText', 34)]),
+            ('a trail a mask fades', {'shot': ('g.canvas.width = 1080; g.canvas.height = 1920;'
+                ' g.font = "60px sans-serif"', """
+                g.globalCompositeOperation = 'destination-in'; g.fillStyle = 'rgba(0, 0, 0, .5)'
+                g.fillRect(0, 0, 1080, 1920); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#fff'
+                if (frame % 20 === 10) g.fillText('Aqueça', 100, 300)
+                if (frame % 20 === 19) g.fillText('leve', 120, 300)""")}, []),
+            ('a canvas an attribute wipes', {'shot': ('', """
+                g.canvas.setAttribute('width', 1080); g.font = '60px sans-serif'
+                g.fillText(frame < 9 ? 'Aqueça' : 'leve', 100, 100)""")}, []),
             ('a trail that fades', {'shot': ('g.canvas.width = 1080; g.canvas.height = 1920;'
                 ' g.font = "60px sans-serif"', """
                 g.fillStyle = 'rgba(0, 0, 0, .5)'; g.fillRect(0, 0, 1080, 1920)
