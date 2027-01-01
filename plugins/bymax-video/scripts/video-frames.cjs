@@ -34,71 +34,159 @@ const REGISTER_MS = 5000
 
 /**
  * Runs in the page: the texts standing on each canvas, and a note for each one drawn over another.
- * A text counts by the box of its ink, until something opaque is drawn over the whole of it. The same words drawn
- * again (an outline, the spoken word in its colour) are one text.
+ * A text counts by the box of its ink, until one call paints or clears the whole of it. The same words drawn again (an
+ * outline, the spoken word in its colour) are one text.
  */
-function watchTexts(note, sceneOf) {
-  const SEEN = .15, DEEP = .2
-  let standing = new WeakMap()
+function watchTexts(note, sceneOf, scope) {
+  const SEEN = .15, DEEP = .2, CELL = 120, LAST_CELL = 40, SHEET = 96, OPAQUE = 250
+  // The browser's own calls, read before the guard replaces them: what the check draws for itself is not the film's.
+  const own = Object.getOwnPropertyDescriptors(scope.OffscreenCanvasRenderingContext2D?.prototype ?? {})
+  let canvases = new WeakMap()
+  const fresh = () => ({texts: new Set(), cells: new Map(), beyond: new Set(), saved: []})
   const opacity = (g, paint) => {
     const [, alpha] = typeof paint === 'string' ? paint.match(/^(?:rgba\(.*,|color\(.*\/)\s*([\d.e-]+)\)$/) ?? [] : []
     return g.globalAlpha * (alpha === undefined ? 1 : Number(alpha))
   }
-  const corners = (g, left, top, right, bottom) => {
-    const m = g.getTransform()
-    return [[left, top], [right, top], [right, bottom], [left, bottom]]
+  const corners = (m, left, top, right, bottom) =>
+    [[left, top], [right, top], [right, bottom], [left, bottom]]
       .map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f])
-  }
   const sides = box => [0, 1].map(at => [box[at + 1][0] - box[at][0], box[at + 1][1] - box[at][1]])
   const size = ([x, y]) => Math.hypot(x, y)
+  const cross = ([a, b], [x, y]) => a * y - b * x
+  const spanOf = box => [0, 1].flatMap(at => {
+    const along = box.map(point => point[at])
+    return [Math.min(...along), Math.max(...along)]
+  })
   /** How far two boxes go into each other, along the direction in which they do so least. */
   const depth = (one, other) => Math.min(...[...sides(one), ...sides(other)].map(([x, y]) => {
-    const length = size([x, y]), along = box => box.map(([a, b]) => (a * x + b * y) / length)
+    // Square to a side: slanted text has no side in the direction its height is measured in.
+    const length = size([x, y]), along = box => box.map(([a, b]) => (b * x - a * y) / length)
     const a = along(one), b = along(other)
     return Math.min(Math.max(...a), Math.max(...b)) - Math.max(Math.min(...a), Math.min(...b))
   }))
-  const within = (g, [x, y, width, height]) => {
-    const box = corners(g, x, y, x + width, y + height)
-    return ([left, top]) => sides(box).every(([a, b]) => {
-      const at = (left - box[0][0]) * a + (top - box[0][1]) * b, whole = a * a + b * b
-      return whole > 0 && at >= 0 && at <= whole
-    })
+  /** Points all over a text, closer together than its strokes are long: a cover with a hole misses one of them. */
+  const pointsOf = text => {
+    if (text.points) return text.points
+    const [[x, y]] = text.box, [across, down] = sides(text.box), rows = 6
+    const columns = Math.min(90, Math.max(rows, Math.ceil(size(across) / size(down) * rows)))
+    text.points = []
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        const a = (column + .5) / columns, b = (row + .5) / rows
+        text.points.push([x + a * across[0] + b * down[0], y + a * across[1] + b * down[1]])
+      }
+    }
+    return text.points
+  }
+  const within = (m, [x, y, width, height]) => {
+    const box = corners(m, x, y, x + width, y + height), [across, down] = sides(box), whole = cross(across, down)
+    return ([left, top]) => {
+      const from = [left - box[0][0], top - box[0][1]]
+      const a = cross(from, down) / whole, b = cross(across, from) / whole
+      return a >= 0 && a <= 1 && b >= 0 && b <= 1
+    }
   }
   const withinPath = (g, args) => {
     const path = args.filter(each => typeof each === 'object'), rule = args.filter(each => typeof each === 'string')
     return at => g.isPointInPath(...path, ...at, ...rule)
   }
-  const cover = (g, holds) => {
-    const left = standing.get(g.canvas)?.filter(text => !text.box.every(holds))
-    if (left) standing.set(g.canvas, left)
+  /** Whether what `draw` paints lets nothing through on a text: it is painted again, on a small sheet of that place. */
+  const solid = (g, text, draw) => {
+    const sheet = new scope.OffscreenCanvas(SHEET, SHEET).getContext('2d', {willReadFrequently: true})
+    const [left, right, top, bottom] = text.span, x = SHEET / (right - left), y = SHEET / (bottom - top)
+    const m = g.getTransform()
+    const aim = () => own.setTransform.value.call(sheet, x * m.a, y * m.b, x * m.c, y * m.d, x * (m.e - left),
+      y * (m.f - top))
+    draw(sheet, aim)
+    let seen
+    // A picture of another site cannot be read back: it is taken for an opaque one.
+    try { seen = own.getImageData.value.call(sheet, 0, 0, SHEET, SHEET).data } catch { return true }
+    return pointsOf(text).every(([a, b]) =>
+      seen[(Math.floor((b - top) * y) * SHEET + Math.floor((a - left) * x)) * 4 + 3] >= OPAQUE)
   }
-  const write = (g, call, [written, x, y, widest = Infinity]) => {
+  /** A gradient or a pattern may let the text through; a colour's opacity is known. */
+  const solidPaint = (g, text) => typeof g.fillStyle === 'string' || solid(g, text, (sheet, aim) => {
+    own.rect.value.call(sheet, 0, 0, SHEET, SHEET)
+    aim()
+    own.fillStyle.set.call(sheet, g.fillStyle)
+    own.fill.value.call(sheet)
+  })
+  const picture = (g, args) => {
+    const [source] = args, [, ...place] = args
+    const wide = source.displayWidth ?? source.videoWidth ?? source.naturalWidth ?? source.width
+    const tall = source.displayHeight ?? source.videoHeight ?? source.naturalHeight ?? source.height
+    const holds = within(g.getTransform(), place.length === 2 ? [...place, wide, tall] : place.slice(-4))
+    return {holds, sure: text => solid(g, text, (sheet, aim) => { aim(); own.drawImage.value.call(sheet, ...args) })}
+  }
+  /** Drops each text all of whose points a call reached; a clip keeps the call off the texts that stand beyond it. */
+  const cover = (on, holds, {sure = () => true, clipped = true} = {}) => {
+    for (const text of on.texts) {
+      if (!(clipped && on.beyond.has(text)) && pointsOf(text).every(holds) && sure(text)) on.texts.delete(text)
+    }
+  }
+  const write = (g, on, call, [written, x, y, widest = Infinity]) => {
     const words = String(written).trim()
     if (!words || opacity(g, call === 'fillText' ? g.fillStyle : g.strokeStyle) < SEEN) return
     if (g.canvas.hasAttribute?.('data-allow-text-overlap')) return
     const ink = g.measureText(written), squeeze = Math.min(1, widest / ink.width)
-    const box = corners(g, x - ink.actualBoundingBoxLeft * squeeze, y - ink.actualBoundingBoxAscent,
+    const box = corners(g.getTransform(), x - ink.actualBoundingBoxLeft * squeeze, y - ink.actualBoundingBoxAscent,
       x + ink.actualBoundingBoxRight * squeeze, y + ink.actualBoundingBoxDescent)
-    const low = Math.min(...sides(box).map(size))
+    const edges = sides(box), low = Math.abs(cross(...edges)) / Math.max(...edges.map(size)), span = spanOf(box)
     if (!(low > 0)) return
-    const before = standing.get(g.canvas) ?? []
-    for (const text of before) {
-      if (text.words.includes(words) || words.includes(text.words)) continue
-      if (depth(text.box, box) > DEEP * Math.min(text.low, low)) {
-        note(sceneOf(g), call, `"${words}" is drawn over "${text.words}"`)
+    const text = {words, box, low, span}, met = new Set()
+    const [left, right, top, bottom] = span.map(at => Math.min(LAST_CELL, Math.max(-1, Math.floor(at / CELL))))
+    for (let row = top; row <= bottom; row++) {
+      for (let column = left; column <= right; column++) {
+        const key = row * 100 + column, cell = on.cells.get(key) ?? []
+        for (const other of cell) {
+          if (met.has(other) || !on.texts.has(other)) continue
+          met.add(other)
+          if (span[0] >= other.span[1] || span[1] <= other.span[0]) continue
+          if (span[2] >= other.span[3] || span[3] <= other.span[2]) continue
+          if (other.words.includes(words) || words.includes(other.words)) continue
+          if (depth(other.box, box) <= DEEP * Math.min(other.low, low)) continue
+          note(sceneOf(g), call, `"${words}" is drawn over "${other.words}"`)
+        }
+        cell.push(text)
+        on.cells.set(key, cell)
       }
     }
-    standing.set(g.canvas, [...before, {words, box, low}])
+    on.texts.add(text)
   }
   return {
-    clear() { standing = new WeakMap() },
+    clear() { canvases = new WeakMap() },
+    /** A canvas given a size starts again, empty. */
+    sized(canvas) { canvases.delete(canvas) },
+    /** Reads a call the canvas has just carried out. */
     seen(g, call, args) {
-      if (call === 'fillText' || call === 'strokeText') write(g, call, args)
-      else if (!standing.get(g.canvas)?.length) return
-      else if (call === 'clearRect') cover(g, within(g, args))
-      else if (g.globalCompositeOperation !== 'source-over' || opacity(g, g.fillStyle) < 1) return
-      else if (call === 'fillRect') cover(g, within(g, args))
-      else if (call === 'fill') cover(g, withinPath(g, args))
+      let on = canvases.get(g.canvas)
+      if (call === 'fillText' || call === 'strokeText') {
+        if (!on) canvases.set(g.canvas, on = fresh())
+        return write(g, on, call, args)
+      }
+      if (!on) return
+      if (call === 'reset') canvases.delete(g.canvas)
+      else if (call === 'save') on.saved.push(on.beyond)
+      else if (call === 'restore') on.beyond = on.saved.pop() ?? new Set()
+      else if (!on.texts.size) return
+      else if (call === 'clip') {
+        const holds = withinPath(g, args)
+        on.beyond = new Set([...on.beyond, ...[...on.texts].filter(text => !pointsOf(text).every(holds))])
+      } else if (call === 'clearRect') cover(on, within(g.getTransform(), args))
+      else if (call === 'putImageData') {
+        // It replaces what stands there, whatever the transform, the clip and the opacity are.
+        const [image, x, y, left = 0, top = 0, width = image.width, height = image.height] = args
+        cover(on, within({a: 1, b: 0, c: 0, d: 1, e: x, f: y}, [left, top, width, height]), {clipped: false})
+      } else if (g.globalCompositeOperation !== 'source-over') return
+      else if (call === 'drawImage') {
+        if (g.globalAlpha < 1) return
+        const {holds, sure} = picture(g, args)
+        cover(on, holds, {sure})
+      } else if (call !== 'fillRect' && call !== 'fill' || opacity(g, g.fillStyle) < 1) return
+      else {
+        const holds = call === 'fill' ? withinPath(g, args) : within(g.getTransform(), args)
+        cover(on, holds, {sure: text => solidPaint(g, text)})
+      }
     },
   }
 }
@@ -117,14 +205,17 @@ function installGuard(scope) {
     }
     note(scene, call, error?.message ?? String(error))
   }
-  const texts = watchTexts(note, sceneOf)
+  const texts = watchTexts(note, sceneOf, scope)
   const watch = (type, name, found) => {
     if (typeof found.value === 'function' && name !== 'constructor') {
       const real = found.value
       found.value = function (...args) {
-        if (args.flat().some(loose)) note(sceneOf(this), name, 'a value is not a finite number')
-        else texts.seen(this, name, args)
-        try { return real.apply(this, args) } catch (error) { noteError(sceneOf(this), name, error); throw error }
+        const dropped = args.flat().some(loose)
+        if (dropped) note(sceneOf(this), name, 'a value is not a finite number')
+        let answer
+        try { answer = real.apply(this, args) } catch (error) { noteError(sceneOf(this), name, error); throw error }
+        if (!dropped) texts.seen(this, name, args)
+        return answer
       }
     } else if (found.set) {
       const real = found.set
@@ -139,6 +230,15 @@ function installGuard(scope) {
     if (!scope[type]) continue
     for (const [name, found] of Object.entries(Object.getOwnPropertyDescriptors(scope[type].prototype))) {
       watch(scope[type], name, found)
+    }
+  }
+  for (const type of ['HTMLCanvasElement', 'OffscreenCanvas']) {
+    for (const side of ['width', 'height']) {
+      const found = scope[type] && Object.getOwnPropertyDescriptor(scope[type].prototype, side)
+      if (!found) continue
+      const real = found.set
+      found.set = function (value) { real.call(this, value); texts.sized(this) }
+      Object.defineProperty(scope[type].prototype, side, found)
     }
   }
   scope.addEventListener('error', event => noteError('film', 'script', event.error ?? event.message))

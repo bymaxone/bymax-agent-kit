@@ -69,11 +69,46 @@ class Writer extends Context {
   clearRect() {}
   fillRect() {}
   fill() {}
+  drawImage() {}
+  putImageData() {}
+  save() {}
+  restore() {}
+  clip() {}
+  reset() {}
 }
-scope.CanvasRenderingContext2D = Writer
+// The sheet a picture or a gradient is painted on again: what was painted last says how opaque each of its points is.
+class Sheet {
+  setTransform() {}
+  rect() {}
+  set fillStyle(paint) { this.paint = paint }
+  fill() { this.shown = this.paint }
+  drawImage(picture) { this.shown = picture }
+  getImageData(x, y, width, height) {
+    if (this.shown.foreign) throw Error('read from another site')
+    const data = new Uint8ClampedArray(width * height * 4)
+    for (let at = 0; at < width * height; at++) data[at * 4 + 3] = this.shown.alpha(at % width, Math.floor(at / width))
+    return {data}
+  }
+}
+class Screen {
+  get width() { return this.wide }
+  set width(value) { this.wide = value }
+}
+Object.assign(scope, {CanvasRenderingContext2D: Writer, OffscreenCanvasRenderingContext2D: Sheet,
+  OffscreenCanvas: class { getContext() { return new Sheet() } }, HTMLCanvasElement: Screen})
 frames.installGuard(scope)
 const p = new Writer({closest: () => scene})
 const say = (words, x, y, alpha = 1) => { p.globalAlpha = alpha; p.fillText(words, x, y); p.globalAlpha = 1 }
+/** The covers after which a text is still seen: each is drawn over one text, and a second one follows. */
+const seenAfter = async covers => {
+  const rows = await walk(at => {
+    p.reset()
+    say('Aqueça', 50, 100)
+    covers[at]()
+    say('medir', 50, 100)
+  }, covers.map((_, at) => at))
+  return rows.map(row => row.frame)
+}
 """
 
 # The part of a GSAP timeline the engine and the check rely on, so the test needs no network. The engine nudges a
@@ -166,23 +201,101 @@ walk(() => {
 """)
 
     def test_a_text_covered_whole_no_longer_counts(self):
-        """An opaque card over a text clears its place; a veil, a card with a hole or one over half of it does not."""
+        """An opaque card over a text clears its place; a veil, one over half of it and one with a hole do not."""
         self.run_js(TEXT + r"""
-const card = (style, fill) => { p.fillStyle = style; fill(); p.fillStyle = '#000000' }
-const covers = [
-  () => card('#ffffff', () => p.fillRect(0, 0, 500, 500)),
-  () => { p.path = ([x]) => x < 500; card({}, () => p.fill()) },
-  () => card('rgba(255, 255, 255, 0.5)', () => p.fillRect(0, 0, 500, 500)),
-  () => { p.path = ([x]) => x < 60; card('#ffffff', () => p.fill()) },
-  () => { p.path = (at, rule) => rule !== 'evenodd'; card('#ffffff', () => p.fill('evenodd')) },
-  () => card('#ffffff', () => p.fillRect(0, 0, 0, 500)),
-]
+const card = (style, fill) => () => { p.fillStyle = style; fill(); p.fillStyle = '#000000' }
+const shape = (path, ...rule) => () => { p.path = path; p.fill(...rule) }
+seenAfter([
+  card('#ffffff', () => p.fillRect(0, 0, 500, 500)),
+  card('#ffffff', shape(([x]) => x < 500)),
+  card('rgba(255, 255, 255, 0.5)', () => p.fillRect(0, 0, 500, 500)),
+  card('#ffffff', shape(([x]) => x < 60)),
+  card('#ffffff', shape((at, rule) => rule !== 'evenodd', 'evenodd')),
+  card('#ffffff', () => p.fillRect(0, 0, 0, 500)),
+  card('#ffffff', shape(([x, y]) => Math.hypot(x - 80, y - 90) > 8)),
+  card('#ffffff', () => { p.globalCompositeOperation = 'multiply'; p.fillRect(0, 0, 500, 500)
+    p.globalCompositeOperation = 'source-over' }),
+  card('#ffffff', shape(([, y]) => y > 85)),
+]).then(frames => assert.deepEqual(frames, [2, 3, 4, 5, 6, 7, 8]))
+""")
+
+    def test_a_picture_or_a_gradient_covers_only_where_it_is_opaque(self):
+        """What lets the text through anywhere leaves it standing, and so does a picture that stops before its end."""
+        self.run_js(TEXT + r"""
+const opaque = {alpha: () => 255, width: 400, height: 300}, holed = {...opaque, alpha: x => x > 40 && x < 50 ? 0 : 255}
+const gradient = paint => () => { p.fillStyle = paint; p.fillRect(0, 0, 500, 500); p.fillStyle = '#000000' }
+seenAfter([
+  () => p.drawImage(opaque, 0, 0),
+  () => p.drawImage(opaque, 0, 0, 500, 500),
+  () => p.drawImage(opaque, 9, 9, 9, 9, 0, 0, 500, 500),
+  () => p.drawImage({...opaque, foreign: true}, 0, 0),
+  () => p.drawImage({alpha: () => 255, videoWidth: 400, videoHeight: 300, width: 0, height: 0}, 0, 0),
+  gradient(opaque),
+  () => p.drawImage(holed, 0, 0),
+  () => p.drawImage(opaque, 0, 0, 70, 500),
+  () => p.drawImage(opaque, 0, 0, 500, 500, 0, 0, 70, 500),
+  () => { p.globalAlpha = .5; p.drawImage(opaque, 0, 0) },
+  gradient(holed),
+]).then(frames => assert.deepEqual(frames, [6, 7, 8, 9, 10]))
+""")
+
+    def test_a_cover_reaches_no_further_than_its_clip(self):
+        """A text that stands beyond the clip stays until the clip is lifted; one drawn inside it can be covered."""
+        self.run_js(TEXT + r"""
+const card = () => { p.fillStyle = '#ffffff'; p.fillRect(0, 0, 500, 500); p.fillStyle = '#000000' }
+const clip = path => { p.path = path; p.clip() }
+const narrow = ([x]) => x < 60, wide = ([x]) => x < 500
+seenAfter([
+  () => { p.save(); clip(wide); card(); p.restore() },
+  () => { p.save(); clip(narrow); p.restore(); card() },
+  () => { p.save(); clip(narrow); p.putImageData({width: 500, height: 500}, 0, 0); p.restore() },
+  () => { p.clearRect(0, 0, 500, 500); clip(narrow); say('forte', 50, 100); card() },
+  () => { p.save(); clip(narrow); card(); p.restore() },
+  () => { p.save(); clip(narrow); clip(wide); card(); p.restore() },
+  () => { clip(narrow); p.save(); p.restore(); card() },
+]).then(frames => assert.deepEqual(frames, [4, 5, 6]))
+""")
+
+    def test_a_canvas_emptied_another_way_has_no_text(self):
+        """A reset, a new size and pixels put in the place of the text each leave nothing to overlap."""
+        self.run_js(TEXT + r"""
+const pixels = {width: 500, height: 500}
+p.canvas = Object.assign(new Screen(), {closest: () => scene})
+seenAfter([
+  () => p.reset(),
+  () => { p.canvas.width = 1080 },
+  () => p.putImageData(pixels, 0, 0),
+  () => { p.m = {...p.m, e: 900}; p.globalAlpha = .5; p.putImageData(pixels, 0, 0); p.m = {...p.m, e: 0} },
+  () => p.putImageData(pixels, 300, 0),
+  () => p.putImageData(pixels, 0, 0, 0, 0, 60, 500),
+]).then(frames => assert.deepEqual(frames, [4, 5]))
+""")
+
+    def test_a_picture_made_of_letters_is_read_in_time(self):
+        """Letters by the thousand and a word far larger than the frame name nothing, and do not slow the check."""
+        self.run_js(TEXT + r"""
+const started = performance.now()
+walk(() => {
+  p.clearRect(0, 0, 2000, 4000)
+  for (let at = 0; at < 10800; at++) say('01/+-#%@'[at * 7 % 8], at % 90 * 12, Math.floor(at / 90) * 24)
+  p.m = {a: 3e4, b: 0, c: 0, d: 3e4, e: 3000, f: 9e5}
+  say('perto', 0, 0)
+  p.m = {a: 1, b: 0, c: 0, d: 1, e: 0, f: 0}
+}, [1]).then(rows => {
+  assert.deepEqual(rows, [])
+  assert.ok(performance.now() - started < 1200)
+})
+""")
+
+    def test_texts_far_apart_or_far_outside_are_told_apart(self):
+        """Long texts meet wherever they cross, and two texts that left the frame on one side are still two places."""
+        self.run_js(TEXT + r"""
 walk(at => {
-  p.clearRect(0, 0, 1000, 1000)
-  say('Aqueça', 50, 100)
-  covers[at]()
-  say('medir', 50, 100)
-}, [0, 1, 2, 3, 4, 5]).then(rows => assert.deepEqual(rows.map(row => row.frame), [2, 3, 4, 5]))
+  if (at === 1) { say('a'.repeat(90), 0, 500); p.m = {a: 0, b: 1, c: -1, d: 0, e: 700, f: 0}; say('b'.repeat(90), 0, 0) }
+  p.m = {a: 1, b: 0, c: 0, d: 1, e: 0, f: 0}
+  if (at === 2) { say('fora', 9000, 100); say('longe', 9100, 100); say('acima', -9000, -900); say('alto', -9000, -800) }
+  if (at === 3) { say('fora', 9000, 100); say('longe', 9020, 100) }
+}, [1, 2, 3]).then(rows => assert.deepEqual(rows.map(row => row.frame), [1, 3]))
 """)
 
     def test_a_frame_starts_without_the_texts_of_the_one_before(self):
@@ -215,6 +328,20 @@ walk(at => {
   say('medir', 50, at === 1 ? 400 : 100)
   p.m = {a: 1, b: 0, c: 0, d: 1, e: 0, f: 0}
 }, [1, 2]).then(rows => assert.deepEqual(rows.map(row => row.frame), [1]))
+""")
+
+    def test_slanted_texts_and_cards_are_read_by_their_own_shape(self):
+        """Two slanted lines meet only when their ink does, and a slanted card covers only what lies inside it."""
+        self.run_js(TEXT + r"""
+const slant = (by, draw) => { p.m = {...p.m, c: by}; draw(); p.m = {...p.m, c: 0} }
+const card = (...box) => { p.fillStyle = '#ffffff'; p.fillRect(...box); p.fillStyle = '#000000' }
+walk(at => {
+  p.clearRect(0, 0, 1000, 1000)
+  slant(at < 3 ? -1 : 0, () => say('Aqueça', 300, 100))
+  if (at === 3) slant(-1, () => card(300, 0, 100, 200))
+  if (at === 4) slant(-1, () => card(370, 0, 100, 200))
+  slant(at < 3 ? -1 : 0, () => say('moderado', at === 1 ? 365 : 340, 100))
+}).then(rows => assert.deepEqual(rows.map(row => row.frame), [2, 3]))
 """)
 
     def test_an_overlap_the_film_asks_for_passes(self):
@@ -392,6 +519,28 @@ assert.deepEqual(rows.map(({first, last}) => [first, last]), [[null, null], [0, 
             ('a phrase that enters before the last one has left', {'shot': ('g.font = "40px sans-serif"', """
                 g.clearRect(0, 0, 300, 150); if (frame < 6) g.fillText('medir', 10, 60)
                 if (frame > 3) g.fillText('Aqueça', 10, 70)""")}, [('fillText', 34)]),
+            *((f'a text over one that {name}', {'shot': (
+                'g.canvas.width = 1080; g.canvas.height = 1920; const pic = new OffscreenCanvas(400, 200),'
+                ' q = pic.getContext("2d"); q.fillRect(0, 0, 400, 200); q.clearRect(60, 60, 120, 70)',
+                f'g.clearRect(0, 0, 1080, 1920); g.font = "60px sans-serif"; g.fillText("medir", 100, 200); {cover};'
+                ' g.fillStyle = "#000"; g.fillText("Aqueça", 100, 200)')}, [('fillText', 30)] if named else [])
+              for name, cover, named in (
+                  ('a ring surrounds', 'g.beginPath(); g.rect(50, 100, 500, 200); g.rect(120, 150, 100, 55);'
+                   ' g.fill("evenodd")', True),
+                  ('shows through a picture', 'g.drawImage(pic, 50, 80)', True),
+                  ('is under the opaque part of a picture', 'g.drawImage(pic, 200, 0, 200, 200, 50, 80, 400, 200)',
+                   False),
+                  ('shows through a gradient', 'g.fillStyle = g.createLinearGradient(0, 100, 0, 300);'
+                   ' g.fillStyle.addColorStop(0, "transparent"); g.fillStyle.addColorStop(1, "#000");'
+                   ' g.fillRect(0, 0, 1080, 1920)', True),
+                  ('a clip keeps clear of a card', 'g.save(); g.beginPath(); g.rect(0, 0, 150, 1920); g.clip();'
+                   ' g.fillStyle = "#fff"; g.fillRect(0, 0, 1080, 1920); g.restore()', True),
+                  ('a new size wiped', 'g.canvas.width = 1080; g.font = "60px sans-serif"', False))),
+            ('a picture made of letters', {'shot': ('g.canvas.width = 1080; g.canvas.height = 1920', """
+                g.clearRect(0, 0, 1080, 1920); g.font = '12px monospace'
+                for (let at = 0; at < 10800; at++) {
+                  g.fillText('01/+-#%@'[(at * 7 + frame) % 8], at % 90 * 12 + 6, Math.floor(at / 90) * 16 + 8, 16)
+                }""")}, []),
             ('an error of the scene itself', {'shot': ('', 'if (frame === 6) throw Error("boom")')}, [('script', 36)]),
         )
         for name, scenes, expected in cases:
