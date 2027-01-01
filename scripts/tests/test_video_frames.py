@@ -418,7 +418,7 @@ walk(at => {
 """)
 
     def test_a_text_drawn_again_keeps_what_is_left_of_the_first(self):
-        """Inside a clip only that part is drawn again; elsewhere its ink adds up, and what was wiped is back."""
+        """Inside a clip only that part is drawn again and adds its ink, and what was wiped is back."""
         self.run_js(TEXT + r"""
 const wipe = (...box) => p.clearRect(...box)
 const veil = (ink = .7) => { p.fillStyle = `rgba(0, 0, 0, ${ink})`; p.fillRect(0, 0, 500, 500); p.fillStyle = '#000000' }
