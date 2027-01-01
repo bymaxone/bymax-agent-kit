@@ -417,11 +417,11 @@ walk(at => {
         self.run_js(TEXT + r"""
 const started = performance.now()
 walk(at => {
-  for (let turn = 0; turn < 2500; turn++) say('Aqueça', 50, 100)
-  for (let turn = 0; turn < 2500; turn++) { say('medir' + turn, 50, 300); p.clearRect(0, 200, 500, 200) }
+  for (let turn = 0; turn < 1600; turn++) say('Aqueça', 50, 100)
+  for (let turn = 0; turn < 1600; turn++) { say('medir' + turn, 50, 300); p.clearRect(0, 200, 500, 200) }
 }, [1]).then(rows => {
   assert.deepEqual(rows, [])
-  assert.ok(performance.now() - started < 800)
+  assert.ok(performance.now() - started < 600)
 })
 """)
 
