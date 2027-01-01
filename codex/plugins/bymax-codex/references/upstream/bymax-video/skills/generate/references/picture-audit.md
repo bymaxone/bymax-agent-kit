@@ -151,8 +151,8 @@ hide behind a limb. It may not appear on another part, split in two, or change
 side. Repair it in the cut-out, on the frames that have it: paint the stray
 patch and its soft edge with the colour right around it, leave the outline
 alone, and read those frames again enlarged. Measured: a run loop had a piece
-of the belly on the thigh in 7 of its 20 frames and passed the comparison with
-the original; the repair cost nothing.
+of the belly on the thigh and passed the comparison with the original; the
+repair cost nothing.
 
 A clip also shifts the character's flat colours by a few points. Fit them
 back to the approved still on the first frame, where the two line up, and

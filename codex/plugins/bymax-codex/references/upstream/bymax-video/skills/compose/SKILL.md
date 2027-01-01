@@ -160,10 +160,9 @@ until this exits 0, and it is run again after every change to a canvas scene.
 It also names each text drawn over another on the same canvas, with its
 frames: a phrase that enters before the last one has left. Let the old phrase
 leave first, or start the new one later; the word still lands on its time.
-Measured: in 6 of 10 finished films that write on a canvas, a change of
-phrase put two lines on top of each other for one to three frames, and each
-had passed its review. Texts on two canvases, or of the page, are not
-compared: look at those changes yourself. Texts that overlap because
+Measured: a change of phrase put two lines on top of each other in finished
+films that had passed their review. Texts on two canvases, or of the page,
+are not compared: look at those changes yourself. Texts that overlap because
 the brief asks for it go on a canvas of their own that carries
 `data-allow-text-overlap`, and the report names them.
 

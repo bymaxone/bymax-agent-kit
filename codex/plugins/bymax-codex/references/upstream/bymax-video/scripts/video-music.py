@@ -8,7 +8,7 @@ in that curve between 60 and 180 beats a minute, lays the beat grid on the onset
 and picks the loudest beat of four as the first beat of
 each bar. It says how clear the beat was: a weak beat is no grid to cut on. It also
 says when the track is flat, as loud from its first bar to its last: such a track
-marks no moment of the film until the mix gives it a stop or a quiet stretch.
+marks no moment of the film until it is given a stop or a quiet stretch.
 `fit` makes a copy of the track exactly as long as the film. A track longer than the
 film starts on a bar, or at its opening, so that the film ends where a bar of the track ends; a track
 shorter than the film repeats whole bars, so the loop point falls on a bar line.

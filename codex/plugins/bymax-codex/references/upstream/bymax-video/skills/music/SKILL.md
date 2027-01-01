@@ -61,10 +61,10 @@ and refuses a track shorter than the film. Do not `snap` to it.
 
 A `FLAT` line (`flat` in the file) means the track is as loud from its first
 bar to its last: fewer than two seconds of it, before the final fade, are 3 dB
-under its loud part. It runs under the film and marks nothing. This is common:
-22 of the 36 tracks of one brand's library are flat, among them one generated
-from a prompt that asked for a stop and a calm passage. Do not buy another
-take for it. Shape the fitted copy instead ("Shape", below).
+under its loud part. It runs under the film and marks nothing. This is common,
+even in a track generated from a prompt that asked for a stop and a calm
+passage. Do not buy another take for it. Shape the fitted copy instead
+("Shape", below).
 
 ## Fit
 
