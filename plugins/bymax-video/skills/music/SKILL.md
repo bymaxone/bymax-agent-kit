@@ -59,6 +59,13 @@ beat was found (a pad, a drone, a piano rubato): `beats.json` is still written
 with the length and no grid, so `fit` below trims the track from its opening,
 and refuses a track shorter than the film. Do not `snap` to it.
 
+A `FLAT` line (`flat` in the file) means the track is as loud from its first
+bar to its last: fewer than two seconds of it, before the final fade, are 3 dB
+under its loud part. It runs under the film and marks nothing. This is common,
+even in a track generated from a prompt that asked for a stop and a calm
+passage. Do not buy another take for it. Shape the fitted copy instead
+("Shape", below).
+
 ## Fit
 
 ```bash
@@ -77,6 +84,24 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/video-music.py" fit <film>/audio/source-m
 - `--fade 1.5` adds a fade at the end when the film's last frame is not a
   hit; the mix also fades the music for 1.2 s. `--dry-run` prints the
   command.
+
+### Shape
+
+A flat track gets its stops and its quiet stretches here, at moments of the
+film the brief names: a stop where the voice or the picture stops, a muffled
+stretch where the film is calm, the full band back on the payoff. Two or three
+are enough. Write them to a new file:
+
+```text
+ffmpeg -v error -y -i <film>/audio/music.wav -af "lowpass=f=650:enable='between(t,19.4,23.7)',volume='if(between(t,1.9,2.9),0,if(between(t,19.4,23.7),0.5,1))':eval=frame" <film>/audio/music-shaped.wav
+```
+
+`volume` at 0 is a stop; `lowpass` with half the volume is a muffled stretch
+(the filter alone leaves the bass, and the track stays as loud). The times are
+seconds of the film. Put the stops between words and the returns on a bar start of
+`music.beats.json` when the beat is clear. Run `beats` on the new file: the
+`FLAT` line is gone when the quiet parts add up to two seconds. Then the plan
+below names the shaped file.
 
 The fitted file goes into the voice mix plan as `"music": {"file":
 "music.wav", "volume": 0.42}` (`/bymax-video:voice`, "Mix"). Sound effects
@@ -100,9 +125,9 @@ change (the reveal, the product, the payoff) on a bar start.
 
 ## Report
 
-The track and where it came from, its tempo and how clear the beat was, the
-bar it starts on or how it was repeated, which cuts moved onto beats and
-which did not and why, and: "I did not listen to this; please play it once
+The track and where it came from, its tempo and how clear the beat was,
+whether it was flat and where it was shaped, the bar it starts on or how it
+was repeated, which cuts moved onto beats and which did not and why, and: "I did not listen to this; please play it once
 with the picture before it is published."
 
 ## Taste

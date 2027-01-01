@@ -141,6 +141,19 @@ stronger colour). Leave those frames out and join the good ones: the lid
 snaps shut, and dust, a squash or a cut covers the change of pose. That is
 free; another take is a spend and can bring the same frames back.
 
+A patch of colour can also leave its place: a piece of the belly's colour on
+the thigh, a stripe of the shoe on the ground, for a few frames of a stride.
+Each of those frames looks like a drawing of the character, so the comparison
+with the original passes. Read the numbered frames once more for the markings
+alone: take each colour that belongs to one part (the belly, the inside of an
+ear, a stripe, a strap) and follow it frame by frame. It may turn, shrink or
+hide behind a limb. It may not appear on another part, split in two, or change
+side. Repair it in the cut-out, on the frames that have it: paint the stray
+patch and its soft edge with the colour right around it, leave the outline
+alone, and read those frames again enlarged. Measured: a run loop had a piece
+of the belly on the thigh and passed the comparison with the original; the
+repair cost nothing.
+
 A clip also shifts the character's flat colours by a few points. Fit them
 back to the approved still on the first frame, where the two line up, and
 apply the same correction to the whole clip.
@@ -157,6 +170,7 @@ apply the same correction to the whole clip.
 | hair, fur | a solid helmet, or strands that boil | cut-outs, generated clips |
 | text and logos inside the picture | letters that are not letters, a brand's mark redrawn wrong | generated images and clips |
 | the product or the app's screen | a screen the generator invented instead of the real one | generated images and clips |
+| the markings of a character | a patch of one part's colour on another part, or one that changes side between frames | generated clips |
 | a character the brand already has | an outline, a colour, a proportion or an accessory that differs from the original drawing | generated images and clips |
 | the first and the last frames of a clip | a pose that jumps, a fade the generator added, a logo or watermark | generated clips |
 | the whole frame across the close-ups | flicker, a texture that crawls, an object that appears or vanishes | generated clips, upscaled footage |

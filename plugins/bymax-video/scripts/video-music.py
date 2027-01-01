@@ -6,7 +6,9 @@ Layer: plugin helper script of /bymax-video:music (the soundtrack).
 one short frame to the next (the onsets), finds the tempo whose period repeats best
 in that curve between 60 and 180 beats a minute, lays the beat grid on the onsets
 and picks the loudest beat of four as the first beat of
-each bar. It says how clear the beat was: a weak beat is no grid to cut on.
+each bar. It says how clear the beat was: a weak beat is no grid to cut on. It also
+says when the track is flat, as loud from its first bar to its last: such a track
+marks no moment of the film until it is given a stop or a quiet stretch.
 `fit` makes a copy of the track exactly as long as the film. A track longer than the
 film starts on a bar, or at its opening, so that the film ends where a bar of the track ends; a track
 shorter than the film repeats whole bars, so the loop point falls on a bar line.
@@ -42,6 +44,10 @@ CLEAR = 0.3
 ONSET_FLOOR = 0.1
 FEWEST_ONSETS = 4
 BEATS_PER_BAR = 4
+# A second this far under the loud part is heard as quieter; fewer of them than this is a flat track.
+QUIETER_DB = 3.0
+FEWEST_QUIET = 2
+SILENT_DB = 40.0
 # The frame whose loudness rises most sits a little before the attack it hears.
 LATENCY = (FRAME - HOP / 2) / RATE
 
@@ -135,21 +141,42 @@ def bars(levels, frames):
     return sums.index(max(sums))
 
 
+def quiet_seconds(levels, fps):
+    """How many seconds are clearly quieter than the loud part, or None when nothing sounds.
+
+    Silence before the track and the fade after its last loud second are left out: every track has them.
+    """
+    size = max(round(fps), 1)
+    seconds = [10 * math.log10(sum(10 ** level for level in levels[at:at + size]) / size)
+               for at in range(0, len(levels) - size + 1, size)]
+    if not seconds or max(seconds) <= 0:
+        return None
+    loud = sorted(seconds)[int(len(seconds) * 0.9)]
+    first = next(at for at, level in enumerate(seconds) if level > loud - SILENT_DB)
+    # The second the track comes in on is partly the silence before it.
+    first += first > 0
+    last = max(at for at, level in enumerate(seconds) if level > loud - QUIETER_DB)
+    return sum(1 for level in seconds[first:last + 1] if level <= loud - QUIETER_DB)
+
+
 def analyse(samples, rate=RATE):
-    """The tempo, the beats, the bar starts and how clear the beat is, from raw samples."""
+    """The tempo, the beats, the bar starts, how clear the beat is and how flat the track is, from raw samples."""
     levels = loudness(samples)
     curve = rises(levels)
     fps = rate / HOP
     duration = len(samples) / rate
     period, clarity = tempo(curve, fps)
+    quiet = quiet_seconds(levels, fps)
+    dynamics = {'quiet_seconds': quiet, 'flat': quiet is not None and quiet < FEWEST_QUIET}
     if period is None:
-        return {'duration': round(duration, 3), 'bpm': None, 'clarity': 0.0, 'clear': False,
+        return {'duration': round(duration, 3), **dynamics, 'bpm': None, 'clarity': 0.0, 'clear': False,
                 'beats': [], 'downbeats': []}
     frames = grid(curve, period)
     first = bars(levels, frames)
     beats = [round(frame / fps + LATENCY, 3) for frame in frames]
     return {
         'duration': round(duration, 3),
+        **dynamics,
         'bpm': round(60.0 * fps / period, 1),
         'clarity': round(clarity, 2),
         'clear': clarity >= CLEAR,
@@ -309,6 +336,9 @@ def main(argv=None, runner=subprocess.run):
         found = analyse(samples)
         # Written even without a beat: it holds the track's length, which fit needs to trim it.
         pathlib.Path(args.out).write_text(json.dumps(found, indent=1) + '\n')
+        if found['flat']:
+            print(f"FLAT: {found['quiet_seconds']} s of this track are {QUIETER_DB:.0f} dB under its loud part: "
+                  'give it its stops and quiet stretches in the film')
         if found['bpm'] is None:
             print('no beat found in this track: fit can still trim it by length', file=sys.stderr)
             return 1

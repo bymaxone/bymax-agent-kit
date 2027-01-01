@@ -157,6 +157,15 @@ frame just as unfinished, and is reported too. Exit 2 means the film was not
 checked; the reason is printed, and it is not a pass. A film is not rendered
 until this exits 0, and it is run again after every change to a canvas scene.
 
+It also names each text drawn over another on the same canvas, with its
+frames: a phrase that enters before the last one has left. Let the old phrase
+leave first, or start the new one later; the word still lands on its time.
+Measured: a change of phrase put two lines on top of each other in finished
+films that had passed their review. Texts on two canvases, or of the page,
+are not compared: look at those changes yourself. Texts that overlap because
+the brief asks for it go on a canvas of their own that carries
+`data-allow-text-overlap`, and the report names them.
+
 Then take snapshots at the middle of every beat and **look at them**: the
 check measures boxes, not whether a card covers the face or a caption sits on
 the app's button. A problem you can see and the check did not report is still
